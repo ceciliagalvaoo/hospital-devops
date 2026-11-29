@@ -1,0 +1,101 @@
+# Sprint 3 — Appointments and clinical workflow
+
+| | |
+| --- | --- |
+| Dates | 2026-11-29 to 2026-12-12 (two weeks) |
+| Goal | Deliver the appointment and consultation workflow with authorised access to medical history |
+| Planned stories | US-04, US-05, US-06, US-07, US-08, US-12 (24 points) |
+| Planning | Held and recorded on 2026-11-29 (#189) |
+| Review and retrospective | 2026-12-12 (#190) |
+| Release | `v0.4.0` (#190) |
+
+This file is the record of the sprint ceremonies required by [planning.md](../planning.md) §1.3: the planning, the work log that replaces the Daily Scrum, and the review and retrospective. The pull request of each task adds its own work-log entry.
+
+## 1. Sprint Planning
+
+### 1.1 Goal and selected stories
+
+The goal and the stories come from the projected sprint backlog in [planning.md](../planning.md) §2.5.
+
+| Story | Issue | Deliverable | Points | Priority |
+| --- | --- | --- | --- | --- |
+| US-04 | #73 | Schedule appointments with availability and double-booking protection | 8 | P1 |
+| US-05 | #82 | Show each doctor their own appointments | 2 | P1 |
+| US-06 | #103 | Allow doctors to open assigned patients' records | 3 | P1 |
+| US-07 | #108 | Record consultations and complete appointments | 5 | P1 |
+| US-08 | #115 | Read authorised patients' medical histories | 3 | P1 |
+| US-12 | #92 | Cancel appointments while preserving history and releasing slots | 3 | P2 |
+| **Total** | | | **24** | |
+
+**Refinement** ([planning.md](../planning.md) §1.4 and [estimation.md](../estimation.md) §6): every story has acceptance criteria in [backlog.md](../backlog.md) §3, and their dependencies on US-01, US-02 and US-03 are satisfied by Sprints 1 and 2. US-04 is the only 8-point story and was examined: its eight tasks (#74–#81) each fit a working session, and the booking rules, the transactional creation and the form are separate tasks, so it is kept whole. No story is larger than 8 points. All selected stories and their 30 tasks are assigned to Sprint 3 in the GitHub Project. The *Done when* conditions of each task are refined when the task starts, as in the previous sprints.
+
+### 1.2 Capacity
+
+The measured velocities are **26 points** in Sprint 1 and **23 points** in Sprint 2 (`docs/sprints/sprint-2.md` §4.1), 24.5 on average. The 24 planned points are within that range, so the projected scope of [planning.md](../planning.md) §2.5 is kept. The sprint also contains one small task without points from the Sprint 2 Review and the two ceremony tasks. If the capacity is not enough, US-12 and then US-08 are deferred first: US-12 is the only P2 story, and US-08 ends the clinical chain, so deferring it leaves no story half-done ([planning.md](../planning.md) §2.1).
+
+### 1.3 Work without story points
+
+| Item | Issue | Why it is in this sprint |
+| --- | --- | --- |
+| T-02.7 — Show the half-hour rule at the availability time fields | #280 | Feedback of the Sprint 2 Review (§1.5) |
+| SPRINT3-01 — Planning and work log | #189 | Ceremony (this record) |
+| SPRINT3-02 — Review, retrospective and release `v0.4.0` | #190 | Ceremony |
+
+### 1.4 Task sequence
+
+Dependencies were checked against [tasks.md](../tasks.md). Tasks are worked one at a time through the full cycle, and each task is refined when it starts. The order follows the implementation order of [planning.md](../planning.md) §2.5.
+
+1. #189 — this planning (closes on 2026-11-29).
+2. #280 — T-02.7, small and independent, before the booking form reuses the doctors' availability.
+3. Booking: US-04 (#74 → #75 → #81 → #76 → #78 → #77 → #79 → #80). The validator's unit tests (#81) follow the validator, and the acceptance tests (#78) follow the transactional creation, before the form.
+4. The doctor's view: US-05 (#83 → #84 → #85 → #86), then US-06 (#104 → #105 → #106 → #107).
+5. Clinical records: US-07 (#109 → #110 → #111 → #112 → #113 → #114), then US-08 (#116 → #117 → #118 → #119).
+6. Cancellation: US-12 (#93 → #94 → #95 → #96).
+7. #190 — review, retrospective and release `v0.4.0` on 2026-12-12.
+
+**Midpoint check** (Sprint 2 retrospective action, `docs/sprints/sprint-2.md` §5): on 2026-12-06 the work log records the points done. The target is US-04, US-05 and US-06 (13 points); with less than half of the forecast (12 points) done, the scope is re-planned with the Product Owner on that day.
+
+At the planning, the unblocked items #280 (T-02.7) and #74 (T-04.1) were moved to *Ready* ([github-project.md](../github-project.md) §4).
+
+### 1.5 Decisions
+
+Decisions on the findings of the Sprint 2 Review (`docs/sprints/sprint-2.md` §4.3):
+
+| Finding | Decision | Where |
+| --- | --- | --- |
+| The 30-minute rule of the availability is not visible enough before a time is entered | The rule is shown next to the start and end fields of each row, in the registration and edit forms | T-02.7 (#280) |
+| The time fields show AM/PM | Kept: Chrome's native time field follows the browser and the operating system's language; the behaviour is documented in the same task | T-02.7 (#280) |
+| No way to reactivate a deactivated account | New extra story US-27 (2 points, P3, E1) with four tasks, in the backlog without a sprint, outside the 102-point baseline; selected when capacity remains | #275 (#276–#279), [backlog.md](../backlog.md), [tasks.md](../tasks.md), [estimation.md](../estimation.md), [planning.md](../planning.md) §2.7 |
+| No appointments yet | Appointments are the goal of this sprint | US-04 |
+| US-13: the retention of existing appointments after a doctor update could not be tested | Tested with US-04: the acceptance tests of booking (T-04.5, #78) include a doctor update that keeps the doctor's existing appointments | #78 |
+
+Other decisions:
+
+- **Self-deactivation** (design choice of US-15, #20): an administrator cannot deactivate its own account, so at least one active administrator always remains. Confirmed by the Product Owner and kept.
+- **Review evidence** ([planning.md](../planning.md) §2.5): demonstrate booking, refusal of conflicting bookings, doctor-specific access, consultation completion, medical history and cancellation, including negative authorisation tests and concurrent-booking verification.
+- **Retrospective action from Sprint 2:** the midpoint check of §1.4 on 2026-12-06, and the review demonstration script prepared during the last week, before 2026-12-12. The result is checked in the Sprint 3 retrospective (#190).
+
+## 2. Work log
+
+Each entry records the completed work, the next action and any blockers.
+
+### 2026-11-29
+
+- **Done:**
+  - Sprint 3 planning (§1): the six stories of [planning.md](../planning.md) §2.5 selected (24 points), capacity checked against the velocities of 26 and 23 points, task sequence, decisions on the Sprint 2 Review findings and the midpoint check.
+  - Extra story US-27 (#275) and its tasks (#276–#279) created in the backlog; [backlog.md](../backlog.md), [tasks.md](../tasks.md), [estimation.md](../estimation.md), [planning.md](../planning.md) §2.7 and [github-project.md](../github-project.md) updated.
+  - T-02.7 (#280) created and assigned to Sprint 3; #280 and #74 moved to *Ready*.
+- **Next:** #280 T-02.7, then US-04 from #74 T-04.1.
+- **Blockers:** none.
+
+## 3. Increment
+
+To be completed in the Sprint Review (#190).
+
+## 4. Sprint Review
+
+To be completed on 2026-12-12 (#190).
+
+## 5. Sprint Retrospective
+
+To be completed on 2026-12-12 (#190).
