@@ -431,3 +431,41 @@ def test_unknown_doctors_have_no_edit_form(client, administrator, path):
     assert client.get(path).status_code == 404
     token = form_token(client.get("/login").text)
     assert client.post(path, data={"csrf_token": token}).status_code == 404
+
+
+# ---------------------------------------------------------------- half-hour rule (T-02.7)
+
+HALF_HOUR_HINT = "Start and end on the half hour (:00 or :30)."
+
+
+def assert_rows_state_the_half_hour_rule(html: str, rows: int) -> None:
+    for row in range(1, rows + 1):
+        hint = f'<p class="hint" id="availability_{row}-times">{HALF_HOUR_HINT}</p>'
+        assert hint in html
+        for field in ("start_time", "end_time"):
+            time_input = tag(html, "input", f"{field}_{row}")
+            assert f'aria-describedby="availability_{row}-times"' in time_input
+            assert 'step="1800"' in time_input
+    assert html.count(HALF_HOUR_HINT) == rows
+
+
+@pytest.mark.parametrize("form", ["registration", "edit"])
+def test_each_row_states_the_half_hour_rule_at_its_time_fields(
+    client, db_session, administrator, doctor, form
+):
+    path = "/doctors/new" if form == "registration" else f"/doctors/{doctor.id}/edit"
+
+    assert_rows_state_the_half_hour_rule(client.get(path).text, rows=6)
+
+
+def test_an_invalid_row_links_both_the_rule_and_its_error(
+    client, db_session, administrator, doctor
+):
+    data = EDIT | {"start_time": ["13:15", "", "09:00"]}
+
+    html = submit_edit(client, doctor, data).text
+
+    start = tag(html, "input", "start_time_1")
+    assert 'aria-describedby="availability_1-times availability_1-error"' in start
+    assert 'aria-invalid="true"' in start
+    assert 'aria-describedby="availability_3-times"' in tag(html, "input", "start_time_3")
