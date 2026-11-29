@@ -85,7 +85,8 @@ Each entry records the completed work, the next action and any blockers.
   - Sprint 3 planning (§1): the six stories of [planning.md](../planning.md) §2.5 selected (24 points), capacity checked against the velocities of 26 and 23 points, task sequence, decisions on the Sprint 2 Review findings and the midpoint check.
   - Extra story US-27 (#275) and its tasks (#276–#279) created in the backlog; [backlog.md](../backlog.md), [tasks.md](../tasks.md), [estimation.md](../estimation.md), [planning.md](../planning.md) §2.7 and [github-project.md](../github-project.md) updated.
   - T-02.7 (#280) created and assigned to Sprint 3; #280 and #74 moved to *Ready*.
-- **Next:** #280 T-02.7, then US-04 from #74 T-04.1.
+  - #280 T-02.7, from the Sprint 2 Review feedback: each availability row of the doctor registration and edit forms states "Start and end on the half hour (:00 or :30)." under its time fields, linked to both fields for screen readers (also next to a row's error). The time fields keep their 30-minute step; the AM/PM display, which follows the browser and the operating system, is documented in `docs/development/running-locally.md`. Checked in Chromium at 1000 px and 320 px.
+- **Next:** US-04 from #74 T-04.1, the appointment model and migration.
 - **Blockers:** none.
 
 ## 3. Increment
