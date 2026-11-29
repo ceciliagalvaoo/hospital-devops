@@ -60,6 +60,7 @@ Other stories are estimated by comparing their overall effort, risk and testing 
 | US-19 | Filter the appointment calendar [Extra] | E4 | 2 | Reuses existing appointment queries with date and doctor filters |
 | US-20 | Filter my medical records [Extra] | E5 | 2 | Reuses the authorised history query with date-boundary tests |
 | US-21 | Filter staff accounts [Extra] | E1 | 2 | Adds simple filters to existing administrative account data |
+| US-27 | Reactivate a staff account [Extra] | E1 | 2 | The reverse of US-15 on existing account data: one status change, a confirmation and access tests (added after the Sprint 2 Review) |
 | US-22 | Containerised application and database | E6 | 5 | Application scaffolding, containers, persistence, migrations and startup verification |
 | US-23 | Continuous integration and merge checks | E6 | 8 | Integrates isolated databases, multiple test runners, container builds and required checks |
 | US-24 | Automated container publication | E6 | 5 | Registry permissions, image tagging and verification of the published artifact |
@@ -70,15 +71,15 @@ Other stories are estimated by comparing their overall effort, risk and testing 
 
 | Epic | Points |
 | --- | --- |
-| E1 — Authentication and access | 18 |
+| E1 — Authentication and access | 20 |
 | E2 — Patient management | 10 |
 | E3 — Doctor management | 11 |
 | E4 — Appointment scheduling | 20 |
 | E5 — Medical records and export | 18 |
 | E6 — Platform and pipeline | 31 |
-| **Total including optional stories** | **108** |
-| **Required work excluding US-19 to US-21** | **102** |
-| **Optional stories US-19 to US-21** | **6** |
+| **Total including optional stories** | **110** |
+| **Required work excluding US-19 to US-21 and US-27** | **102** |
+| **Optional stories US-19 to US-21 and US-27** | **8** |
 
 These totals describe the backlog, not a guaranteed delivery commitment. The four-sprint forecast will be checked against available capacity and actual completed work.
 

@@ -8,6 +8,7 @@ The backlog is organised into epics, user stories and implementation tasks.
 - A user story describes an outcome and receives a story-point estimate.
 - A task describes a small, independently reviewable repository change.
 - Existing identifiers US-01 to US-21 remain unchanged.
+- US-27 was added after the Sprint 2 Review as an extra story.
 - US-22 to US-26 make the platform and pipeline requirements explicit.
 - Task identifiers follow T-XX.Y, where XX identifies the parent story.
 - Each task becomes a GitHub Issue titled `T-XX.Y — <short task description>`, worked on a branch named `<issue-number>-<task-id>-<short-description>` and merged through a pull request (see [github-project.md](github-project.md) §7).
@@ -31,7 +32,7 @@ The dependencies below describe implementation order. Completion also requires t
 
 | Epic | Name | User stories |
 | --- | --- | --- |
-| E1 | Authentication and access | US-01, US-14, US-15, US-21 |
+| E1 | Authentication and access | US-01, US-14, US-15, US-21, US-27 |
 | E2 | Patient management | US-03, US-09, US-10, US-17 |
 | E3 | Doctor management | US-02, US-13, US-16 |
 | E4 | Appointment scheduling | US-04, US-05, US-11, US-12, US-19 |
@@ -88,6 +89,17 @@ Blocked by: US-14, US-15.
 | T-21.2 | Add role and status controls with an empty-state message | Implementation | T-21.1 |
 | T-21.3 | Test individual and combined filters, empty results and denied access | Formal code test — automated | T-21.1 |
 | T-21.4 | Add an end-to-end test for changing and clearing filters | Formal code test — automated | T-21.2 |
+
+### US-27 — Reactivate a staff account [Extra: Administrator]
+
+Blocked by: US-15.
+
+| ID | Task | Classification | Blocked by |
+| --- | --- | --- | --- |
+| T-27.1 | Implement administrator-only reactivation of inactive staff accounts | Implementation | US-15 |
+| T-27.2 | Add a reactivation action and confirmation to the staff account interface | Implementation | T-27.1 |
+| T-27.3 | Test login after reactivation, unchanged active accounts and role restrictions | Formal code test — automated | T-27.1 |
+| T-27.4 | Add an end-to-end test for reactivating an account and logging in again | Formal code test — automated | T-27.2 |
 
 ## 4. E2 — Patient management
 
@@ -395,6 +407,6 @@ The decomposition is an initial implementation plan. Tasks will be refined befor
 - A task that takes more than a working session will be split.
 - Additional test cases will be added when implementation reveals new boundaries or risks.
 - Cross-story verification tasks must be completed before the parent story is counted as done.
-- Optional stories US-19 to US-21 are selected only if capacity remains after required work.
+- Optional stories US-19 to US-21 and US-27 are selected only if capacity remains after required work.
 - A story is complete only when its acceptance criteria and the Definition of Done are satisfied.
 - Story points include implementation, testing and review; test tasks are not added again as separate story-point estimates.
