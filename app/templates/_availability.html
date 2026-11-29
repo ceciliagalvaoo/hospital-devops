@@ -22,13 +22,14 @@
         </div>
         <div class="field">
           <label for="start_time_{{ loop.index }}">Start</label>
-          <input id="start_time_{{ loop.index }}" name="start_time" type="time" step="1800" value="{{ row.start }}"{% if invalid %} aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %}>
+          <input id="start_time_{{ loop.index }}" name="start_time" type="time" step="1800" value="{{ row.start }}" aria-describedby="{{ key }}-times{% if invalid %} {{ key }}-error{% endif %}"{% if invalid %} aria-invalid="true"{% endif %}>
         </div>
         <div class="field">
           <label for="end_time_{{ loop.index }}">End</label>
-          <input id="end_time_{{ loop.index }}" name="end_time" type="time" step="1800" value="{{ row.end }}"{% if invalid %} aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %}>
+          <input id="end_time_{{ loop.index }}" name="end_time" type="time" step="1800" value="{{ row.end }}" aria-describedby="{{ key }}-times{% if invalid %} {{ key }}-error{% endif %}"{% if invalid %} aria-invalid="true"{% endif %}>
         </div>
       </div>
+      <p class="hint" id="{{ key }}-times">Start and end on the half hour (:00 or :30).</p>
     </fieldset>
     {% endfor %}
   </fieldset>
