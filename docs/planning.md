@@ -203,7 +203,8 @@ The following stories are excluded from the 102-point baseline:
 | US-19 | Filter the appointment calendar by date and doctor | 2 |
 | US-20 | Filter authorised medical records by visit date | 2 |
 | US-21 | Filter staff accounts by role and active status | 2 |
-| **Total** | | **6** |
+| US-27 | Reactivate a deactivated staff account (added after the Sprint 2 Review) | 2 |
+| **Total** | | **8** |
 
 They may be selected when required work is complete and capacity remains. They will not replace required tests, monitoring or delivery work.
 

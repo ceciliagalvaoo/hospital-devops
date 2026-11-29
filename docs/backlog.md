@@ -132,6 +132,11 @@ if the backlog is reordered.
     active status, so that I can review access assignments
     efficiently.
 
+27. **US-27 — Reactivate a staff account [Extra: Administrator]**
+    As an administrator, I want to reactivate a deactivated staff
+    account, so that access removed by mistake or for a temporary
+    absence can be restored without creating a new account.
+
 ## 2. Prioritisation rationale
 
 Among the functional stories, login and role-based access come first
@@ -147,6 +152,9 @@ story needs the application, database and migration foundation.
 US-23 and US-24 follow login so that the Definition of Done checks
 exist from Sprint 1. US-25 and US-26 are placed after the functional
 workflows they measure, and the extra stories US-19 to US-21 come last.
+US-27 was added after the Sprint 2 Review, from the feedback that a
+deactivation made by mistake cannot be undone (`docs/sprints/sprint-2.md`
+§4.3); it is an extra story, outside the required baseline.
 
 ## 3. Acceptance criteria
 
@@ -364,6 +372,16 @@ workflows they measure, and the extra stories US-19 to US-21 come last.
   an empty-state message is displayed.
 - Given a receptionist or doctor, when they request the account list,
   then the system refuses the action.
+
+### US-27 — Reactivate a staff account [Extra: Administrator]
+
+- Given an inactive staff account, when an administrator reactivates
+  it, then the account can log in again with its existing login,
+  password and role.
+- Given an active staff account, when reactivation is requested, then
+  nothing changes.
+- Given a receptionist or doctor, when they attempt to reactivate a
+  staff account, then the system refuses the action.
 
 ### US-22 — Containerised application and database
 

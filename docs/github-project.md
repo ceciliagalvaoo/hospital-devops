@@ -18,7 +18,7 @@ Each issue carries exactly one level label:
 | `task` | Task | `T-XX.Y — <short description>` | #5 T-01.1 — Create staff account model and migration |
 
 - Test tasks are tagged in the title with `[TEST][auto]` (formal automated test) or `[TEST][manual]` (manual test case), for example #136 T-22.5 — [TEST][auto] Container startup, health and database smoke check. Searching issues for `[TEST]` lists all planned testing work.
-- The additional label `optional` marks the optional stories US-19 to US-21.
+- The additional label `optional` marks the optional stories US-19 to US-21 and US-27.
 - The hierarchy uses native sub-issues: **Epic → User story → Task**. Tasks are never attached directly to an epic. The *Parent issue* and *Sub-issues progress* columns show the tree and the progress of each story.
 - New issues are created from the templates in `.github/ISSUE_TEMPLATE/`: `epic.md`, `user-story.md`, `task.md` and `defect.md`. `config.yml` disables blank issues, so every new issue follows one of these templates.
 - Defects found during testing are task-level issues: they carry the `task` level label plus the `defect` label, are titled `T-XX.Y — [DEFECT] <description>`, are added as sub-issues of the affected user story and use Item type = defect. They receive no Story points.
@@ -38,7 +38,7 @@ Priority describes how soon a story is needed, independently of its size:
 - **P0 — Critical:** Sprint 1 foundation that every other story depends on (US-22, US-01, US-23, US-24).
 - **P1 — High:** required stories that are never deferred or are not in the deferral list of [planning.md](planning.md) §2.1 (US-02 to US-10, US-12, US-16, US-17, US-25, US-26).
 - **P2 — Medium:** required stories that are deferred first if velocity is insufficient (US-11, US-13, US-14, US-15, US-18).
-- **P3 — Low:** optional stories (US-19, US-20, US-21).
+- **P3 — Low:** optional stories (US-19, US-20, US-21, US-27).
 
 The optional stories US-19 to US-21 are intentionally left **without a sprint**. They stay in the backlog, outside the 102-point baseline, and are not artificially placed in one of the four sprints ([planning.md](planning.md) §2.7).
 
