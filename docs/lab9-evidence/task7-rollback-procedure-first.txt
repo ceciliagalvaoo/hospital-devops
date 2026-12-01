@@ -1,0 +1,44 @@
+# Lab 9, Task 7: the rollback procedure of docs/deployment.md §6, followed once as written
+# 2026-12-01 22:29 UTC, on the developer's machine (bash in WSL)
+
+## the situation: blue ran 0.4.0-dev.176, sha-934466f was deployed to green and is live
+blue and green run 0.4.0-dev.176; blue is live on http://localhost:8110
+live: blue   idle: green   deploying sha-934466f to green
+live environment: green
+rollback is one command:  deploy/switch.sh blue
+
+## 6.1 Which version runs?
+$ deploy/deploy-bluegreen.sh status
+live: green
+BLUE_VERSION=0.4.0-dev.176
+GREEN_VERSION=sha-934466f
+$ curl -s -o /dev/null -w '%{http_code} %header{x-environment}\n' http://localhost:8110/health
+200 blue
+# live: green (sha-934466f); the other environment, blue, runs 0.4.0-dev.176
+
+## 6.2 Go back (the other environment still runs the previous version)
+$ deploy/switch.sh blue
+live environment: blue
+# took 1.8 s
+
+## 6.3 Check that it worked
+$ deploy/deploy-bluegreen.sh status
+live: blue
+BLUE_VERSION=0.4.0-dev.176
+GREEN_VERSION=sha-934466f
+$ for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{http_code} %header{x-environment}\n' http://localhost:8110/login; done
+200 blue
+200 blue
+200 blue
+200 blue
+200 blue
+$ docker compose -p hospital-bluegreen logs --tail 3 blue
+blue-1  | INFO:     172.20.0.5:52568 - "GET /login HTTP/1.0" 200 OK
+blue-1  | INFO:     172.20.0.5:52578 - "GET /login HTTP/1.0" 200 OK
+blue-1  | INFO:     172.20.0.5:52594 - "GET /login HTTP/1.0" 200 OK
+
+# Finding: in 6.1, the status said "live: green" while the request was still answered by blue. The request
+# was sent right after the deployment's switch, and an nginx reload is graceful: the old workers keep
+# answering for a moment. Measured afterwards, three switches took effect for the first request after 0.16 s,
+# 0.21 s and 0.18 s. The procedure was changed so that 6.1 sends several requests and explains the
+# difference, and it was followed again as revised (task7-rollback-procedure.txt).
