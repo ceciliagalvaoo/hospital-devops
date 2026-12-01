@@ -48,8 +48,9 @@ The image is a multi-stage build (`Dockerfile`, `docs/docker-build.md`): a build
 | `app/routes/pages.py` | Pages: `/login`, `/logout`, `/` and the placeholder area pages generated from `app/navigation.py` |
 | `app/routes/patients.py`, `app/routes/patient_pages.py` | Patients (US-03, US-09, US-10): JSON API under `/api/patients` and the pages under `/patients` (registration, search, record, contact edit) |
 | `app/routes/doctors.py`, `app/routes/doctor_pages.py` | Doctors (US-02, US-13): JSON API under `/api/doctors` and the pages under `/doctors` (list, registration, profile, edit) |
+| `app/routes/appointments.py` | Appointments (US-04): JSON API under `/api/appointments` (booking) |
 | `app/routes/staff.py`, `app/routes/staff_pages.py` | Staff accounts (US-14, US-15): JSON API under `/api/staff` and the pages under `/staff` (list, creation, deactivation confirmation) |
-| `app/patients.py`, `app/doctors.py`, `app/accounts.py` | Business rules of each area, shared by its JSON API and its pages: validation that reports every invalid field at once (`Invalid*` errors with a message per field), registration, search, updates, account creation and deactivation |
+| `app/patients.py`, `app/doctors.py`, `app/accounts.py`, `app/appointments.py` | Business rules of each area, shared by its JSON API and its pages: validation that reports every invalid field at once (`Invalid*` errors with a message per field), registration, search, updates, account creation and deactivation |
 | `app/access.py` | Reusable dependencies: `CurrentAccount` (HTTP 401) and `require_roles(...)` (HTTP 403) |
 | `app/auth.py` | Credential check, server-side session creation, lookup and deletion, session cookie helpers |
 | `app/csrf.py` | CSRF token issue and check, applied to every state-changing request |
@@ -216,6 +217,7 @@ The `Tests` job fails below 100 % line and branch coverage of `app/` (`.coverage
 | `SESSION_COOKIE_SECURE` | application | Marks the session and CSRF cookies `Secure`; must be `true` behind HTTPS |
 | `APP_ENV`, `SEED_PASSWORD` | application, `app.seed` | With `APP_ENV=development` the application serves the API documentation (`/docs`, `/redoc`, `/openapi.json`) and the seed may run, with a password; otherwise neither is available |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `APP_PORT`, `TEST_DB_PORT` | Compose | Database credentials and host ports (`.env`, documented in `.env.example`) |
+| `HOSPITAL_TIMEZONE` | application | The hospital's time zone (IANA name, default `Europe/Zagreb`, decided by the Product Owner on 2026-12-01): it decides which appointment slots have passed; appointment dates and times are stored as local times |
 | `TEST_DATABASE_URL` | tests | Test database; defaults to the `test-db` service |
 
 No secret is stored in the repository or the image. The CSRF key is generated at start-up, and CI uses the workflow's `GITHUB_TOKEN`.
