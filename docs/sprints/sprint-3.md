@@ -111,6 +111,13 @@ Each entry records the completed work, the next action and any blockers.
 - **Next:** US-05 (#83–#86), the doctor's own appointment list.
 - **Blockers:** none. The local test environment had been removed with the session's temporary files and was recreated from `requirements-dev.txt`; port 5433 was taken on the host, so the test database ran on port 5434 (`TEST_DB_PORT` and `TEST_DATABASE_URL`).
 
+### 2026-12-02
+
+- **Done:**
+  - #83 T-05.1, the appointments each account may see (`app/appointments.py`): a doctor sees only the appointments of their own profile, by date and time with every status, and none when the account has no profile; receptionists and administrators see all of them (RBAC matrix). `GET /api/appointments` lists them and `GET /api/appointments/<id>` returns one: a doctor asking for another doctor's appointment receives HTTP 403, also through a direct request (docs/requirements.md §2.4). Checked with curl in a running stack with two doctors.
+- **Next:** #84 T-05.2, the doctor's appointment list page.
+- **Blockers:** none.
+
 ## 3. Increment
 
 To be completed in the Sprint Review (#190).
