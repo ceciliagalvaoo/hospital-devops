@@ -12,8 +12,8 @@ from app.appointments import (
     MESSAGES,
     BookingDetails,
     InvalidBooking,
+    booked_slots,
     fits_availability,
-    slot_is_taken,
     validate_booking,
 )
 from app.models import (
@@ -240,8 +240,9 @@ def test_other_slots_and_other_doctors_are_free(db_session, patient, doctor):
 
     validate(db_session, booking(patient, doctor, start_time="09:30"))
     validate(db_session, booking(patient, other))
-    assert slot_is_taken(db_session, doctor.id, MONDAY, time(9))
-    assert not slot_is_taken(db_session, other.id, MONDAY, time(9))
+    assert booked_slots(db_session, doctor.id, MONDAY) == [(time(9), AppointmentStatus.SCHEDULED)]
+    assert booked_slots(db_session, other.id, MONDAY) == []
+    assert booked_slots(db_session, doctor.id, date(2027, 3, 8)) == []
 
 
 def test_the_slot_is_checked_only_when_its_parts_are_valid(db_session, patient, doctor):
@@ -262,3 +263,14 @@ def test_fits_availability_compares_whole_slots():
     # The database accepts ranges off the half-hour grid (only the forms enforce it), so a
     # slot must end within the range, not only start in it.
     assert not fits_availability([(Weekday.MONDAY, time(8), time(9, 15))], MONDAY, time(9))
+
+
+def test_a_past_slot_is_reported_even_with_an_unknown_doctor(db_session, patient, doctor):
+    data = booking(patient, doctor, doctor_id="999999")
+
+    errors = errors_of(db_session, data, datetime(2027, 3, 1, 9, 10))
+
+    assert errors == {
+        "doctor_id": MESSAGES["doctor_unavailable"],
+        "start_time": MESSAGES["time_past"],
+    }
