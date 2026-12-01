@@ -11,7 +11,9 @@ protected by default. Safe methods are not checked and must not change state.
 
 import hashlib
 import hmac
+import os
 import secrets
+from collections.abc import Mapping
 
 from fastapi import HTTPException, Request, Response, status
 
@@ -26,8 +28,27 @@ FORM_CONTENT_TYPES = ("application/x-www-form-urlencoded", "multipart/form-data"
 INVALID_TOKEN = "CSRF token missing or invalid."
 CROSS_ORIGIN = "Cross-origin request refused."
 
-# Generated per process: a restart only invalidates forms that were open at that moment.
-_KEY = secrets.token_bytes(32)
+SECRET_VARIABLE = "CSRF_SECRET"
+SECRET_MIN_LENGTH = 32
+
+
+def signing_key(environ: Mapping[str, str] = os.environ) -> bytes:
+    """The key that signs the CSRF tokens.
+
+    Instances that serve the same users at once, such as the blue and green environments of a
+    blue-green deployment, must share it: a form opened on one instance is submitted to the
+    other after a switch. ``CSRF_SECRET`` gives that shared key; it must have at least 32
+    characters. Without it, the key is generated per process, which suits a single instance:
+    a restart only invalidates the forms that were open at that moment."""
+    secret = environ.get(SECRET_VARIABLE, "")
+    if not secret:
+        return secrets.token_bytes(32)
+    if len(secret) < SECRET_MIN_LENGTH:
+        raise ValueError(f"{SECRET_VARIABLE} must have at least {SECRET_MIN_LENGTH} characters.")
+    return hashlib.sha256(secret.encode("utf-8")).digest()
+
+
+_KEY = signing_key()
 
 
 def _sign(binding: str) -> str:

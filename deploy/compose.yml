@@ -33,6 +33,7 @@ services:
       APP_ENV: production
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       HOSPITAL_TIMEZONE: ${HOSPITAL_TIMEZONE:-Europe/Zagreb}
+      CSRF_SECRET: ${CSRF_SECRET:-}  # optional with one instance; keeps open forms valid across a deployment
     ports:
       - "${PORT:?Set PORT}:8000"
     # Readiness: /health answers 200 only when the application can reach its database. Defined
