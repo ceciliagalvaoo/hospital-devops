@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app import db
 from app.main import app
 from app.models import (
+    Appointment,
     AvailabilityRange,
     Doctor,
     Patient,
@@ -190,4 +191,15 @@ def receptionist_to_deactivate(db_engine: Engine) -> E2EAccount:
     yield account
     with Session(db_engine) as session:
         session.execute(delete(StaffAccount).where(StaffAccount.login == account.login))
+        session.commit()
+
+
+@pytest.fixture
+def booked_appointments(db_engine: Engine, doctor_profile: int, patient_name: str) -> int:
+    """The doctor of ``doctor_profile`` for a booking test; return its id. Appointments are
+    never deleted by the application and keep their doctor and patient from being deleted,
+    so the test's appointments are deleted first, before the profile and the patients."""
+    yield doctor_profile
+    with Session(db_engine) as session:
+        session.execute(delete(Appointment).where(Appointment.doctor_id == doctor_profile))
         session.commit()
