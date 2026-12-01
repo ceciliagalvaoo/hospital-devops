@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_form.html" import field, select_field, error_summary %}
+{% block title %}{% if errors %}Error: {% endif %}Book an appointment{% endblock %}
+{% block content %}
+<h1>Book an appointment</h1>
+{{ error_summary(errors, "The appointment was not booked. Check these fields:") }}
+{% set first_error = (errors | list | first) if errors else "patient_id" %}
+{% if not patients %}
+<p class="message notice" role="status">There are no active patients. <a href="/patients/new">Register a patient</a> first.</p>
+{% endif %}
+{% if not doctors %}
+<p class="message notice" role="status">There are no active doctors. An administrator registers doctors and their availability.</p>
+{% endif %}
+<form class="card patient-form" method="post" action="/appointments/new" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ select_field("patient_id", "Patient", patients, values, errors, placeholder="Choose a patient…", hint="Active patients, by name, with their record number.", required=True, autofocus=first_error == "patient_id") }}
+  {{ select_field("doctor_id", "Doctor", doctors, values, errors, placeholder="Choose a doctor…", hint="Active doctors, by name, with their specialisation.", required=True, autofocus=first_error == "doctor_id") }}
+  {% if availability %}
+  <details class="availability-summary">
+    <summary>Weekly availability of the doctors</summary>
+    <ul>
+      {% for name, ranges in availability %}
+      <li><strong>{{ name }}:</strong> {{ ranges | join(", ") }}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {{ field("appointment_date", "Date", "date", values, errors, required=True, autofocus=first_error == "appointment_date") }}
+  {{ field("start_time", "Start time", "time", values, errors, hint="On the half hour (:00 or :30), within the doctor's weekly availability. The appointment lasts 30 minutes.", required=True, autofocus=first_error == "start_time", attrs='step="1800"') }}
+  {{ field("reason", "Reason", "text", values, errors, hint="Administrative reason only, for example \"Follow-up visit\"; no clinical details.", required=True, autofocus=first_error == "reason", attrs='maxlength="200"') }}
+  <div class="actions">
+    <button type="submit">Book appointment</button>
+    <a href="/appointments">Cancel</a>
+  </div>
+</form>
+{% endblock %}
