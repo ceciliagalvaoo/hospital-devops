@@ -1,0 +1,24 @@
+# Lab 9, Task 7: downtime of a regular deployment in prod, measured with deploy/probe.sh
+# 2026-12-01 20:00 UTC; the probe sends GET /health every 0.1 s during the deployment
+
+## run 1: 0.4.0-dev.174 -> 0.4.0-dev.172
+$ deploy/deploy-regular.sh 0.4.0-dev.172 prod   (probe running in the background)
+[prod] deploying 0.4.0-dev.172 (currently: 0.4.0-dev.174) on http://localhost:8100
+[prod] 0.4.0-dev.172 is live on http://localhost:8100
+deployment script: 27.2 s
+--- summary (status: count; 000 = no answer) ---
+    218 200
+     32 000
+unanswered requests: 32  ->  about 3.2 s of downtime
+migrations: INFO  [alembic.runtime.migration] Will assume transactional DDL.
+
+## run 2: 0.4.0-dev.172 -> 0.4.0-dev.174
+$ deploy/deploy-regular.sh 0.4.0-dev.174 prod   (probe running in the background)
+[prod] deploying 0.4.0-dev.174 (currently: 0.4.0-dev.172) on http://localhost:8100
+[prod] 0.4.0-dev.174 is live on http://localhost:8100
+deployment script: 10.7 s
+--- summary (status: count; 000 = no answer) ---
+    214 200
+     36 000
+unanswered requests: 36  ->  about 3.6 s of downtime
+migrations: INFO  [alembic.runtime.migration] Will assume transactional DDL.
