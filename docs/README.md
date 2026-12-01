@@ -46,3 +46,4 @@ Index of the project documentation. The [README](../README.md) has the project o
 - Lab 6: [Docker build report](docker-build-lab.md).
 - Lab 7: [testing report](testing-lab.md) ([evidence](lab7-evidence/)).
 - Lab 8: [publishing report](publishing-lab.md) ([evidence](lab8-evidence/)).
+- Lab 9: [delivery report](delivery-lab.md) (Tasks 0–6, evidence in `deploy-demo`); Task 7 in [deployment.md](deployment.md) ([evidence](lab9-evidence/)).
