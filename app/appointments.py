@@ -1,4 +1,5 @@
-"""Appointment booking rules (US-04), shared by the JSON API and the pages.
+"""Appointment rules: booking (US-04) and the appointments each account may see (US-05), shared by
+the JSON API and the pages.
 
 A booking names an active patient, an active doctor, the hospital's local date and a start
 time on the half hour, and a required reason. The appointment takes one 30-minute slot, which
@@ -21,10 +22,18 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.doctors import HALF_HOUR
-from app.models import APPOINTMENT_LENGTH, Appointment, AppointmentStatus, Doctor, Patient
+from app.models import (
+    APPOINTMENT_LENGTH,
+    Appointment,
+    AppointmentStatus,
+    Doctor,
+    Patient,
+    Role,
+    StaffAccount,
+)
 
 REASON_MAX_LENGTH = 200  # the length of appointments.reason
 # The hospital's time zone, decided by the Product Owner on 2026-12-01 (#76). Appointment dates
@@ -218,4 +227,49 @@ def create_appointment(db: Session, details: BookingDetails) -> Appointment:
         if SLOT_INDEX in str(error.orig):
             raise InvalidBooking({"start_time": MESSAGES["slot_taken"]}) from error
         raise
+    return appointment
+
+
+class NotYourAppointment(PermissionError):
+    """A doctor asked for an appointment of another doctor (docs/requirements.md §2.4)."""
+
+
+def doctor_profile_of(db: Session, account: StaffAccount) -> Doctor | None:
+    """The doctor profile of a staff account, or None when the account has none."""
+    return db.scalar(select(Doctor).where(Doctor.staff_account_id == account.id))
+
+
+def _with_people(statement):
+    return statement.options(selectinload(Appointment.patient), selectinload(Appointment.doctor))
+
+
+def appointments_for(db: Session, account: StaffAccount) -> list[Appointment]:
+    """The appointments the account may see, by date and time, with every status (US-05): a
+    doctor sees only the appointments of their own profile, and none without a profile;
+    receptionists and administrators see all of them (RBAC matrix, docs/requirements.md §2.2)."""
+    statement = select(Appointment).order_by(
+        Appointment.appointment_date, Appointment.start_time, Appointment.id
+    )
+    if account.role is Role.DOCTOR:
+        profile = doctor_profile_of(db, account)
+        if profile is None:
+            return []
+        statement = statement.where(Appointment.doctor_id == profile.id)
+    return list(db.scalars(_with_people(statement)))
+
+
+def visible_appointment(
+    db: Session, account: StaffAccount, appointment_id: int
+) -> Appointment | None:
+    """One appointment for the account: None when it does not exist, NotYourAppointment when a
+    doctor asks for an appointment that is not theirs, also through a direct request."""
+    appointment = db.scalar(
+        _with_people(select(Appointment).where(Appointment.id == appointment_id))
+    )
+    if appointment is None:
+        return None
+    if account.role is Role.DOCTOR:
+        profile = doctor_profile_of(db, account)
+        if profile is None or appointment.doctor_id != profile.id:
+            raise NotYourAppointment(appointment_id)
     return appointment
