@@ -393,3 +393,13 @@ th {
 tr.highlight {
   background: var(--notice-background);
 }
+
+/* Booking form: the doctors' weekly availability, collapsed by default (US-04). */
+.availability-summary {
+  margin: 0 0 1rem;
+}
+
+.availability-summary ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}

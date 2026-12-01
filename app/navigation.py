@@ -42,6 +42,7 @@ AREAS = (
         frozenset({Role.RECEPTIONIST, Role.DOCTOR, Role.ADMINISTRATOR}),
         "Schedule, view, update and cancel appointments.",
         "US-04, US-05, US-11, US-12",
+        placeholder=False,  # app/routes/appointment_pages.py (US-04); doctors' list is US-05
     ),
     Area(
         "/records",

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Appointments{% endblock %}
+{% block content %}
+{% if booked %}
+<p class="message notice" role="status">Appointment booked: {{ booked.patient.full_name }} <span class="nowrap">({{ booked.patient.record_number }})</span> with {{ booked.doctor.full_name }} on {{ weekday_label(booked.appointment_date.weekday()) }}, <span class="nowrap">{{ booked.appointment_date.isoformat() }},</span> from {{ booked.start_time.strftime("%H:%M") }} to {{ booked.end_time.strftime("%H:%M") }}.</p>
+{% endif %}
+<h1>Appointments</h1>
+<p><a href="/appointments/new">Book an appointment</a></p>
+<p>Book 30-minute appointments for active patients within each doctor's weekly availability.</p>
+{% endblock %}
