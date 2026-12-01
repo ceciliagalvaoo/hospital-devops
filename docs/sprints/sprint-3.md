@@ -115,7 +115,8 @@ Each entry records the completed work, the next action and any blockers.
 
 - **Done:**
   - #83 T-05.1, the appointments each account may see (`app/appointments.py`): a doctor sees only the appointments of their own profile, by date and time with every status, and none when the account has no profile; receptionists and administrators see all of them (RBAC matrix). `GET /api/appointments` lists them and `GET /api/appointments/<id>` returns one: a doctor asking for another doctor's appointment receives HTTP 403, also through a direct request (docs/requirements.md §2.4). Checked with curl in a running stack with two doctors.
-- **Next:** #84 T-05.2, the doctor's appointment list page.
+  - #84 T-05.2, the appointment list in the appointments area: doctors see only their own appointments, by date and time with the 30-minute slot, the patient, the reason and the status, an empty state and a notice when their account has no profile (the placeholder is gone). Receptionists and administrators see every appointment with its doctor under the booking link, which the RBAC matrix allows and the cancellation of US-12 will use; the booking confirmation highlights the new appointment and is never shown to doctors. Checked in Chromium at 1000 px and 320 px as a doctor and as a receptionist.
+- **Next:** #85 T-05.3, the scoping and access tests of US-05.
 - **Blockers:** none.
 
 ## 3. Increment
