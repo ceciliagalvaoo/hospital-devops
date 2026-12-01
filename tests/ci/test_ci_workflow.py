@@ -263,3 +263,40 @@ def test_workflow_uses_application_image_python_version(workflow):
 )
 def test_deliberate_failure_marks_check_as_failed():
     pytest.fail("Deliberate failure requested with CI_FORCE_FAILURE=true.")
+
+
+def test_the_published_image_is_deployed_to_an_ephemeral_environment_after_its_checks(workflow):
+    # Lab 9, Task 7 (#291): continuous delivery to an environment that exists only on the runner.
+    job = workflow["jobs"]["deploy"]
+
+    assert job["name"] == "Deploy (ephemeral)"
+    assert set(job["needs"]) == {"test", "publish", "verify-image"}
+    assert "needs.test.result == 'success'" in job["if"]
+    assert "needs.verify-image.result == 'success'" in job["if"]
+    assert job["permissions"] == {"contents": "read"}  # it deploys, it never publishes
+    assert "sha-{0}" in job["env"]["VERSION"]  # the commit tag that Publish pushed
+    commands = _commands(job)
+    assert "docker build" not in commands
+    assert 'deploy/deploy-regular.sh "$VERSION" test' in commands
+    assert 'deploy/deploy-bluegreen.sh "$VERSION"' in commands
+
+
+def test_the_ephemeral_deployment_asserts_its_strategy_and_is_always_removed(workflow):
+    steps = workflow["jobs"]["deploy"]["steps"]
+    by_name = {step.get("name"): step for step in steps}
+
+    bluegreen = by_name["Blue-green deployment from the latest release, with traffic"]["run"]
+    assert 'test "$failed" -eq 0' in bluegreen  # zero failed requests during the switch
+    removal = by_name["Remove the ephemeral environment"]
+    assert removal["if"] == "always()"
+    assert "down --volumes" in removal["run"] and "rm -f .env" in removal["run"]
+    logs = by_name["Keep the deployment logs"]
+    assert logs["if"] == "always()" and logs["uses"].startswith("actions/upload-artifact@")
+
+
+def test_pull_requests_never_deploy(workflow):
+    condition = workflow["jobs"]["deploy"]["if"]
+
+    # Publish and Verify image run only on main, and a manual run needs an explicit version.
+    assert "pull_request" not in condition
+    assert "inputs.deploy_version != ''" in condition

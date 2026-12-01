@@ -60,7 +60,7 @@ deploy() {
 case "${1:-}" in
   init)   shift; init "$@" ;;
   status) echo "live: $(cat .live 2>/dev/null || echo none)"; cat "$VERSIONS" 2>/dev/null ;;
-  down)   compose down --volumes; rm -f .live "$VERSIONS" router/default.conf ;;
+  down)   if [ -f "$VERSIONS" ]; then compose down --volumes; fi; rm -f .live "$VERSIONS" router/default.conf ;;
   ""|-*)  echo "usage: deploy-bluegreen.sh init <version> | <version> | status | down" >&2; exit 1 ;;
   *)      deploy "$1" ;;
 esac

@@ -12,6 +12,10 @@ on:
         description: Run a deliberately failing test to verify that the Tests check fails
         type: boolean
         default: false
+      deploy_version:
+        description: Deploy this published image version in the ephemeral environment (empty = none)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -327,3 +331,78 @@ jobs:
           export PUBLISHED_IMAGE="$IMAGE_NAME:sha-${GITHUB_SHA::7}"
           echo "Checking $PUBLISHED_IMAGE"
           pytest -m published -v
+
+  deploy:
+    name: Deploy (ephemeral)
+    # Continuous delivery (Lab 9, Task 7): the image that Publish pushed and Verify image checked
+    # is deployed to an ephemeral environment on this runner with the deployment scripts of
+    # deploy/, verified, and removed. A manual run can deploy another published version
+    # (deploy_version), for example to show that a failing deployment fails this job.
+    if: >-
+      !cancelled() && needs.test.result == 'success' && (
+        needs.verify-image.result == 'success' ||
+        (github.event_name == 'workflow_dispatch' && inputs.deploy_version != ''))
+    needs: [test, publish, verify-image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ inputs.deploy_version || format('sha-{0}', github.sha) }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Prepare the ephemeral environment
+        run: |
+          # Synthetic credentials that exist only on this runner, for this run.
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          {
+            echo "POSTGRES_DB=hospital"
+            echo "POSTGRES_USER=hospital"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "CSRF_SECRET=$secret"
+          } > .env
+          # sha-<full commit> -> sha-<7 characters>, the commit tag that Publish pushes
+          if [[ "$VERSION" =~ ^sha-[0-9a-f]{40}$ ]]; then echo "VERSION=${VERSION:0:11}" >> "$GITHUB_ENV"; fi
+
+      - name: Regular deployment to test, verified by its health check and smoke test
+        run: deploy/deploy-regular.sh "$VERSION" test
+
+      - name: Blue-green deployment from the latest release, with traffic
+        run: |
+          deploy/deploy-bluegreen.sh init latest
+          PROBE_LOG=deploy/probe-bluegreen.log deploy/probe.sh http://localhost:8110/health 600 0.1 &
+          probe=$!
+          sleep 3
+          deploy/deploy-bluegreen.sh "$VERSION"
+          sleep 3
+          kill "$probe" 2>/dev/null || true
+          wait "$probe" 2>/dev/null || true
+          failed="$(grep -cvE '^200 ' deploy/probe-bluegreen.log || true)"
+          echo "requests=$(wc -l < deploy/probe-bluegreen.log) failed=$failed live=$(cat deploy/.live)"
+          test "$failed" -eq 0 || { echo "::error::$failed requests failed during the blue-green deployment"; exit 1; }
+          tail -n 5 deploy/probe-bluegreen.log | grep -q "^200 $(cat deploy/.live)$" \
+            || { echo "::error::the last answers do not come from the new live environment"; exit 1; }
+          {
+            echo "### Deployment (ephemeral environment)"
+            echo
+            echo "- Version: \`$VERSION\`"
+            echo "- Regular deployment to test: verified"
+            echo "- Blue-green from \`latest\`: $(wc -l < deploy/probe-bluegreen.log) requests, $failed failed, live: $(cat deploy/.live)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the ephemeral environment
+        if: always()
+        run: |
+          PORT=8101 docker compose --project-name hospital-test --env-file .env --file deploy/compose.yml down --volumes || true
+          deploy/deploy-bluegreen.sh down || true
+          rm -f .env
+
+      - name: Keep the deployment logs
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: deployment-logs
+          path: deploy/*.log
+          if-no-files-found: ignore
