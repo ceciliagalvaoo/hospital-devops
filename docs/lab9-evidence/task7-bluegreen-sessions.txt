@@ -1,0 +1,44 @@
+# Lab 9, Task 7: sessions and open forms across a blue-green switch
+# 2026-12-01 20:49 UTC; curl acting as a browser through the router (port 8110); a synthetic administrator created for the test
+
+## 1. published version 0.4.0-dev.176 in both environments (each process signs CSRF tokens with its own random key)
+live: blue   idle: green   deploying 0.4.0-dev.176 to green
+live environment: green
+rollback is one command:  deploy/switch.sh blue
+live: green   idle: blue   deploying 0.4.0-dev.176 to blue
+live environment: blue
+rollback is one command:  deploy/switch.sh green
+$ deploy/deploy-bluegreen.sh status: live: blue GREEN_VERSION=0.4.0-dev.176 BLUE_VERSION=0.4.0-dev.176 
+login 303 via blue
+form /patients/new opened via blue (token of 64 characters)
+$ deploy/switch.sh green
+live environment: green
+session after the switch: GET /patients 200 via green
+form submitted after the switch: 403 via green
+
+## 2. this branch, built locally as 0.4.0-local-a and 0.4.0-local-b, with CSRF_SECRET shared by both environments
+live: green   idle: blue   deploying 0.4.0-local-a to blue
+live environment: blue
+rollback is one command:  deploy/switch.sh green
+live: blue   idle: green   deploying 0.4.0-local-b to green
+live environment: green
+rollback is one command:  deploy/switch.sh blue
+$ deploy/deploy-bluegreen.sh status: live: green BLUE_VERSION=0.4.0-local-a GREEN_VERSION=0.4.0-local-b 
+login 303 via green
+form /patients/new opened via green (token of 64 characters)
+$ deploy/switch.sh blue
+live environment: blue
+session after the switch: GET /patients 200 via blue
+form submitted after the switch: 303 via blue
+
+patients in the shared database: Synthetic Bluegreen two, Synthetic Bluegreen two
+
+Observations:
+- In both cases the session survives the switch (GET /patients 200 from the other environment), because
+  sessions are stored in the shared database.
+- With the published version, the form opened before the switch is refused (HTTP 403, invalid CSRF token):
+  each environment signs CSRF tokens with its own random key.
+- With this branch and CSRF_SECRET shared by blue and green, the same form is accepted (HTTP 303, the patient
+  is registered).
+- The first "Synthetic Bluegreen two" comes from an earlier attempt of this test, whose output was discarded
+  because the script read the CSRF tokens of two forms of the page at once; the second one is from this run.

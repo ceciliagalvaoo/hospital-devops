@@ -1,0 +1,26 @@
+# Lab 9, Task 7: blue-green deployment with traffic, measured with deploy/probe.sh
+# 2026-12-01 20:39 UTC; the probe sends GET /health through the router (port 8110) every 0.1 s
+
+$ deploy/deploy-bluegreen.sh status
+live: blue
+BLUE_VERSION=0.4.0-dev.174
+GREEN_VERSION=0.4.0-dev.174
+
+$ deploy/deploy-bluegreen.sh 0.4.0-dev.176   (probe running in the background)
+live: blue   idle: green   deploying 0.4.0-dev.176 to green
+  [during the deployment] curl localhost:8112/health (green, idle, direct port): 200 | curl localhost:8110/health (users): 200 blue
+2026/12/01 20:39:46 [notice] 39#39: signal process started
+live environment: green
+rollback is one command:  deploy/switch.sh blue
+deployment script: 40.5 s
+
+--- summary (status: count; 000 = no answer) ---
+    240 200 blue
+    160 200 green
+first green answer at request: 241; last blue answer at request: 240
+failed or unanswered requests: 0
+
+$ deploy/deploy-bluegreen.sh status
+live: green
+BLUE_VERSION=0.4.0-dev.174
+GREEN_VERSION=0.4.0-dev.176

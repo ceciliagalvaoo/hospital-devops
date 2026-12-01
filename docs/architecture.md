@@ -217,6 +217,7 @@ The `Tests` job fails below 100 % line and branch coverage of `app/` (`.coverage
 | `SESSION_COOKIE_SECURE` | application | Marks the session and CSRF cookies `Secure`; must be `true` behind HTTPS |
 | `APP_ENV`, `SEED_PASSWORD` | application, `app.seed` | With `APP_ENV=development` the application serves the API documentation (`/docs`, `/redoc`, `/openapi.json`) and the seed may run, with a password; otherwise neither is available |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `APP_PORT`, `TEST_DB_PORT` | Compose | Database credentials and host ports (`.env`, documented in `.env.example`) |
+| `CSRF_SECRET` | application | Key of the CSRF tokens, at least 32 characters; required by the blue-green deployment, whose two environments must accept each other's tokens; without it, each process uses a random key (#290) |
 | `HOSPITAL_TIMEZONE` | application | The hospital's time zone (IANA name, default `Europe/Zagreb`, decided by the Product Owner on 2026-12-01): it decides which appointment slots have passed; appointment dates and times are stored as local times |
 | `TEST_DATABASE_URL` | tests | Test database; defaults to the `test-db` service |
 
