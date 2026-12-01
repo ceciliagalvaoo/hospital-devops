@@ -1,0 +1,42 @@
+# Lab 9, Task 7: the rollback procedure of docs/deployment.md §6 (revised 6.1), followed as written
+# 2026-12-01 22:31 UTC, on the developer's machine (bash in WSL)
+
+## the situation: blue runs 0.4.0-dev.176 and green runs sha-934466f, which is live
+
+## 6.1 Which version runs?
+$ deploy/deploy-bluegreen.sh status
+live: green
+BLUE_VERSION=0.4.0-dev.176
+GREEN_VERSION=sha-934466f
+$ for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{http_code} %header{x-environment}\n' http://localhost:8110/health; done
+200 green
+200 green
+200 green
+200 green
+200 green
+# status and requests agree: green (sha-934466f) is live; the other environment, blue, runs 0.4.0-dev.176
+
+## 6.2 Go back (the other environment still runs the previous version)
+$ deploy/switch.sh blue
+live environment: blue
+# took 1.5 s
+
+## 6.3 Check that it worked
+$ deploy/deploy-bluegreen.sh status
+live: blue
+BLUE_VERSION=0.4.0-dev.176
+GREEN_VERSION=sha-934466f
+$ for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{http_code} %header{x-environment}\n' http://localhost:8110/login; done
+200 blue
+200 blue
+200 blue
+200 blue
+200 blue
+$ docker compose -p hospital-bluegreen logs --tail 3 blue
+blue-1  | INFO:     172.20.0.5:60966 - "GET /login HTTP/1.0" 200 OK
+blue-1  | INFO:     172.20.0.5:60978 - "GET /login HTTP/1.0" 200 OK
+blue-1  | INFO:     172.20.0.5:60980 - "GET /login HTTP/1.0" 200 OK
+
+# Not done in this run: the browser login of 6.3. The blue-green environment had just been created from
+# empty databases, and production images do not seed accounts, so there was no staff account to log in with;
+# the five requests and the log of blue were the checks.

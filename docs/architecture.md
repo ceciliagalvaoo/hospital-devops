@@ -4,7 +4,7 @@ This document describes the architecture **as implemented**, at the end of Sprin
 
 ## 1. Overview
 
-The application is a single FastAPI service with server-rendered Jinja2 pages and a PostgreSQL database, packaged as one container image. Docker Compose runs it locally with the database and a one-off migration step; GitHub Actions checks every pull request and publishes the image to GitHub Container Registry (GHCR) from `main`. There is no production deployment: publication to GHCR is the delivery target ([tooling.md](tooling.md) §3).
+The application is a single FastAPI service with server-rendered Jinja2 pages and a PostgreSQL database, packaged as one container image. Docker Compose runs it locally with the database and a one-off migration step; GitHub Actions checks every pull request and publishes the image to GitHub Container Registry (GHCR) from `main`. The published image is deployed with the scripts of `deploy/`: to `test` and `prod` environments on the developer's machine (regular and blue-green, behind nginx) and to an ephemeral environment on the runner after every publication ([deployment.md](deployment.md)); there is no hosted production server ([tooling.md](tooling.md) §3).
 
 ```mermaid
 flowchart LR
