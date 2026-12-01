@@ -29,6 +29,7 @@ services:
       APP_ENV: ${APP_ENV:-production}
       SEED_PASSWORD: ${SEED_PASSWORD:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      HOSPITAL_TIMEZONE: ${HOSPITAL_TIMEZONE:-Europe/Zagreb}
     ports:
       - "${APP_PORT:-8000}:8000"
     depends_on:

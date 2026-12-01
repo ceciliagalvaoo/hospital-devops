@@ -10,6 +10,7 @@ from starlette.responses import Response
 from app.access import NOT_PERMITTED
 from app.csrf import CROSS_ORIGIN, INVALID_TOKEN, csrf_protect
 from app.routes import (
+    appointments,
     auth,
     doctor_pages,
     doctors,
@@ -90,6 +91,7 @@ def create_app() -> FastAPI:
     application.include_router(patients.router)
     application.include_router(doctors.router)
     application.include_router(staff.router)
+    application.include_router(appointments.router)
     application.middleware("http")(do_not_store_responses)
     application.add_exception_handler(StarletteHTTPException, page_errors)
     return application
