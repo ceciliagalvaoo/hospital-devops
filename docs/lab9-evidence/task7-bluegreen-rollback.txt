@@ -1,0 +1,30 @@
+# Lab 9, Task 7: blue-green rollback and a refused switch, measured with deploy/probe.sh
+# 2026-12-01 20:40 UTC; GET /health through the router (port 8110) every 0.1 s
+
+## rollback: green (0.4.0-dev.176) is live, blue (0.4.0-dev.174) still runs
+$ deploy/switch.sh blue   (probe running in the background)
+live environment: blue
+switch: 2.8 s
+--- summary (status: count; 000 = no answer) ---
+     33 200 green
+     27 200 blue
+failed or unanswered requests: 0
+
+$ deploy/switch.sh green   (forward again)
+live environment: green
+
+## a release that never becomes healthy
+# 0.4.0-broken built locally from deploy/broken.Dockerfile (BASE=0.4.0-dev.176); green is live
+$ deploy/deploy-bluegreen.sh 0.4.0-broken   (probe running in the background)
+live: green   idle: blue   deploying 0.4.0-broken to blue
+!! blue did not become healthy. Nothing was switched: green is still live.
+exit code: 1
+--- probe summary (status environment: count) ---
+    536 200 green
+failed or unanswered requests: 0
+
+$ deploy/deploy-bluegreen.sh status
+live: green
+GREEN_VERSION=0.4.0-dev.176
+BLUE_VERSION=0.4.0-broken
+# blue now holds the broken version and never served; the next deployment replaces it

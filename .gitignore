@@ -34,3 +34,6 @@ test-reports/
 deploy/.deployed-*
 deploy/*.log
 deploy/*.out
+deploy/.live
+deploy/.bluegreen.env
+deploy/router/

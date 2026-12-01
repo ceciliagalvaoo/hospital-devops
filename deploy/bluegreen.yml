@@ -1,0 +1,71 @@
+# Blue-green deployment of the application (Lab 9, Task 7, #290): two application environments,
+# blue and green, share one database; nginx sends all the traffic to the live one. Run it as the
+# Compose project `hospital-bluegreen` through deploy/deploy-bluegreen.sh and deploy/switch.sh.
+x-app: &app
+  environment:
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    APP_ENV: production
+    SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    HOSPITAL_TIMEZONE: ${HOSPITAL_TIMEZONE:-Europe/Zagreb}
+    # Shared by blue and green: a form opened on one is submitted to the other after a switch.
+    CSRF_SECRET: ${CSRF_SECRET:?Set CSRF_SECRET in .env (see .env.example)}
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - -c
+      - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+    interval: 2s
+    timeout: 3s
+    start_period: 5s
+    retries: 3
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Run by the deployment script with the version being deployed, before its environment starts.
+  # The migrations must be compatible with the live version (expand/contract, docs/deployment.md).
+  migrate:
+    image: ${IMAGE:-ghcr.io/ceciliagalvaoo/hospital-devops}:${MIGRATE_VERSION:-${BLUE_VERSION:?Set BLUE_VERSION}}
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    profiles: ["migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  blue:
+    <<: *app
+    image: ${IMAGE:-ghcr.io/ceciliagalvaoo/hospital-devops}:${BLUE_VERSION:?Set BLUE_VERSION}
+    ports: ["8111:8000"]          # direct access, to test blue while it is idle
+
+  green:
+    <<: *app
+    image: ${IMAGE:-ghcr.io/ceciliagalvaoo/hospital-devops}:${GREEN_VERSION:?Set GREEN_VERSION}
+    ports: ["8112:8000"]          # direct access, to test green while it is idle
+
+  router:
+    image: nginx:1.27-alpine
+    ports: ["8110:80"]            # the only entrance for users
+    volumes:
+      - ./router:/etc/nginx/conf.d:ro
+    depends_on: [blue, green]
+
+volumes:
+  db-data:
