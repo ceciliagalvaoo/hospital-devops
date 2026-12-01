@@ -17,7 +17,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, time
 
-from sqlalchemy import exists, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.doctors import HALF_HOUR
@@ -81,19 +81,34 @@ def fits_availability(ranges: Iterable[tuple[int, time, time]], day: date, start
     )
 
 
-def slot_is_taken(db: Session, doctor_id: int, day: date, start: time) -> bool:
-    """Whether the doctor has a scheduled appointment in that slot. Cancelled and completed
-    appointments do not hold their slot."""
-    return db.scalar(
-        select(
-            exists().where(
-                Appointment.doctor_id == doctor_id,
-                Appointment.appointment_date == day,
-                Appointment.start_time == start,
-                Appointment.status == AppointmentStatus.SCHEDULED,
-            )
+def slot_error(
+    day: date,
+    start: time,
+    now: datetime,
+    ranges: Iterable[tuple[int, time, time]],
+    booked: Iterable[tuple[time, AppointmentStatus]],
+) -> str | None:
+    """The reason why the slot cannot be booked, as a key of MESSAGES, or None when it can.
+    ``ranges`` are the doctor's weekly ranges and ``booked`` the start and status of the
+    doctor's appointments on ``day``. A slot that starts now or earlier has passed; only a
+    scheduled appointment holds its slot, so cancelled and completed ones release it."""
+    if datetime.combine(day, start) <= now:
+        return "time_past"
+    if not fits_availability(ranges, day, start):
+        return "outside_availability"
+    if any(begin == start and status is AppointmentStatus.SCHEDULED for begin, status in booked):
+        return "slot_taken"
+    return None
+
+
+def booked_slots(db: Session, doctor_id: int, day: date) -> list[tuple[time, AppointmentStatus]]:
+    """The start and status of every appointment of the doctor on ``day``."""
+    rows = db.execute(
+        select(Appointment.start_time, Appointment.status).where(
+            Appointment.doctor_id == doctor_id, Appointment.appointment_date == day
         )
     )
+    return [(start, status) for start, status in rows]
 
 
 def _active(db: Session, model, value: str | None, missing: str, unavailable: str, errors, key):
@@ -150,15 +165,13 @@ def validate_booking(
 
     if day is not None and day < now.date():
         errors["appointment_date"] = MESSAGES["date_past"]
-    elif day is not None and start is not None:
-        if datetime.combine(day, start) <= now:
-            errors["start_time"] = MESSAGES["time_past"]
-        elif doctor is not None:
-            ranges = [(r.weekday, r.start_time, r.end_time) for r in doctor.availability]
-            if not fits_availability(ranges, day, start):
-                errors["start_time"] = MESSAGES["outside_availability"]
-            elif slot_is_taken(db, doctor.id, day, start):
-                errors["start_time"] = MESSAGES["slot_taken"]
+    elif day is not None and start is not None and doctor is not None:
+        ranges = [(r.weekday, r.start_time, r.end_time) for r in doctor.availability]
+        problem = slot_error(day, start, now, ranges, booked_slots(db, doctor.id, day))
+        if problem:
+            errors["start_time"] = MESSAGES[problem]
+    elif day is not None and start is not None and datetime.combine(day, start) <= now:
+        errors["start_time"] = MESSAGES["time_past"]
 
     text = (reason or "").strip()
     if not text:
