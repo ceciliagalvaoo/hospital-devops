@@ -1,0 +1,27 @@
+# Lab 9, Task 7: a regular deployment of a version older than the schema, refused and rolled back
+# 2026-12-01 19:59 UTC; the probe sends GET /health every 0.1 s during the deployment
+
+$ deploy/probe.sh http://localhost:8100/health 300 0.1   (in the background)
+$ deploy/deploy-regular.sh 0.3.0 prod   (back to the release 0.3.0, as the experiment; prod runs 0.4.0-dev.174 with migration 0006)
+[prod] deploying 0.3.0 (currently: 0.4.0-dev.174) on http://localhost:8100
+[prod] verification FAILED for 0.3.0
+[prod] rolling back to 0.4.0-dev.174
+[prod] 0.4.0-dev.174 is live again
+deployment script: 14.0 s
+
+200
+--- summary (status: count; 000 = no answer) ---
+    235 200
+     65 000
+unanswered requests: 65  ->  about 6.5 s of downtime at one request per 0.1 s (plus the time of each request)
+first and last unanswered request (line numbers in the probe log): 33 97 
+
+# Why the verification failed: the migration step of 0.3.0 does not know revision 0006, which
+# 0.4.0-dev.174 had applied, so it exits with an error and the application never starts.
+$ VERSION=0.3.0 docker compose -p hospital-prod -f deploy/compose.yml run --rm --no-deps migrate
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+ERROR [alembic.util.messaging] Can't locate revision identified by '0006'
+FAILED: Can't locate revision identified by '0006'
+
+# The users were without an answer for about 6.5 s (65 requests): the old version was stopped,
+# the failed version never started, and the rollback started the previous version again.

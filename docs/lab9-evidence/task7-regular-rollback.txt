@@ -1,0 +1,16 @@
+# Lab 9, Task 7: a failed regular deployment and the automatic rollback
+# 2026-12-01 20:02 UTC; 0.4.0-broken is built locally from deploy/broken.Dockerfile and never becomes healthy
+
+$ deploy/deploy-regular.sh 0.4.0-broken prod   (probe running in the background); prod runs 0.4.0-dev.174
+[prod] deploying 0.4.0-broken (currently: 0.4.0-dev.174) on http://localhost:8100
+[prod] verification FAILED for 0.4.0-broken
+[prod] rolling back to 0.4.0-dev.174
+[prod] 0.4.0-dev.174 is live again
+exit code: 1; deployment script with the rollback: 80.0 s
+deployed in prod afterwards: 0.4.0-dev.174
+--- probe summary (status: count; 000 = no answer) ---
+    583 000
+     88 200
+unanswered requests: 583  ->  about 58.3 s without service
+$ curl localhost:8100/health
+{"status":"ok","database":"ok"}

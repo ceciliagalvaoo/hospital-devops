@@ -1,0 +1,117 @@
+# Lab 9, Task 7: regular deployment, two environments and a promotion
+# 2026-12-01 19:57 UTC on the developer's machine (Docker Desktop, WSL2)
+
+$ deploy/deploy-regular.sh 0.3.0 test
+[test] deploying 0.3.0 (currently: nothing) on http://localhost:8101
+ app Pulling 
+ migrate Pulling 
+ app Pulled 
+ migrate Pulled 
+ Network hospital-test_default  Creating
+ Network hospital-test_default  Created
+ Volume hospital-test_db-data  Creating
+ Volume hospital-test_db-data  Created
+ Container hospital-test-db-1  Creating
+ Container hospital-test-db-1  Created
+ Container hospital-test-migrate-1  Creating
+ Container hospital-test-migrate-1  Created
+ Container hospital-test-app-1  Creating
+ Container hospital-test-app-1  Created
+ Container hospital-test-db-1  Starting
+ Container hospital-test-db-1  Started
+ Container hospital-test-db-1  Waiting
+ Container hospital-test-db-1  Healthy
+ Container hospital-test-migrate-1  Starting
+ Container hospital-test-migrate-1  Started
+ Container hospital-test-migrate-1  Waiting
+ Container hospital-test-db-1  Waiting
+ Container hospital-test-db-1  Healthy
+ Container hospital-test-migrate-1  Exited
+ Container hospital-test-app-1  Starting
+ Container hospital-test-app-1  Started
+[test] 0.3.0 is live on http://localhost:8101
+
+$ deploy/deploy-regular.sh 0.3.0 prod
+[prod] deploying 0.3.0 (currently: nothing) on http://localhost:8100
+ Network hospital-prod_default  Creating
+ Network hospital-prod_default  Created
+ Volume hospital-prod_db-data  Creating
+ Volume hospital-prod_db-data  Created
+ Container hospital-prod-db-1  Creating
+ Container hospital-prod-db-1  Created
+ Container hospital-prod-migrate-1  Creating
+ Container hospital-prod-migrate-1  Created
+ Container hospital-prod-app-1  Creating
+ Container hospital-prod-app-1  Created
+ Container hospital-prod-db-1  Starting
+ Container hospital-prod-db-1  Started
+ Container hospital-prod-db-1  Waiting
+ Container hospital-prod-db-1  Healthy
+ Container hospital-prod-migrate-1  Starting
+ Container hospital-prod-migrate-1  Started
+ Container hospital-prod-migrate-1  Waiting
+ Container hospital-prod-db-1  Waiting
+ Container hospital-prod-db-1  Healthy
+ Container hospital-prod-migrate-1  Exited
+ Container hospital-prod-app-1  Starting
+ Container hospital-prod-app-1  Started
+[prod] 0.3.0 is live on http://localhost:8100
+
+$ docker compose ls (the environments)
+NAME                STATUS              CONFIG FILES
+hospital-devops     running(3)          C:\Users\Inteli\Documents\GitHub\hospital-devops\docker-compose.yml,/mnt/c/Users/Inteli/Documents/GitHub/hospital-devops/docker-compose.yml
+hospital-prod       running(2)          /mnt/c/Users/Inteli/Documents/GitHub/hospital-devops/deploy/compose.yml
+hospital-test       running(2)          /mnt/c/Users/Inteli/Documents/GitHub/hospital-devops/deploy/compose.yml
+
+# promote 0.4.0-dev.174 (sha-f157b2f, with migration 0006): test first, production untouched
+$ deploy/deploy-regular.sh 0.4.0-dev.174 test
+[test] deploying 0.4.0-dev.174 (currently: 0.3.0) on http://localhost:8101
+ migrate Pulling 
+ app Pulling 
+ app Pulled 
+ migrate Pulled 
+ Container hospital-test-db-1  Running
+ Container hospital-test-migrate-1  Recreate
+ Container hospital-test-migrate-1  Recreated
+ Container hospital-test-app-1  Recreate
+ Container hospital-test-app-1  Recreated
+ Container hospital-test-db-1  Waiting
+ Container hospital-test-db-1  Healthy
+ Container hospital-test-migrate-1  Starting
+ Container hospital-test-migrate-1  Started
+ Container hospital-test-migrate-1  Waiting
+ Container hospital-test-db-1  Waiting
+ Container hospital-test-db-1  Healthy
+ Container hospital-test-migrate-1  Exited
+ Container hospital-test-app-1  Starting
+ Container hospital-test-app-1  Started
+[test] 0.4.0-dev.174 is live on http://localhost:8101
+
+$ curl -s localhost:8101/api/appointments (403 = the route exists and refuses a POST without a CSRF token; 404 = the route does not exist)
+403
+  deployed in test: 0.4.0-dev.174
+$ curl -s localhost:8100/api/appointments (403 = the route exists and refuses a POST without a CSRF token; 404 = the route does not exist)
+404
+  deployed in prod: 0.3.0
+
+$ deploy/deploy-regular.sh 0.4.0-dev.174 prod
+[prod] deploying 0.4.0-dev.174 (currently: 0.3.0) on http://localhost:8100
+ Container hospital-prod-db-1  Running
+ Container hospital-prod-migrate-1  Recreate
+ Container hospital-prod-migrate-1  Recreated
+ Container hospital-prod-app-1  Recreate
+ Container hospital-prod-app-1  Recreated
+ Container hospital-prod-db-1  Waiting
+ Container hospital-prod-db-1  Healthy
+ Container hospital-prod-migrate-1  Starting
+ Container hospital-prod-migrate-1  Started
+ Container hospital-prod-migrate-1  Waiting
+ Container hospital-prod-db-1  Waiting
+ Container hospital-prod-db-1  Healthy
+ Container hospital-prod-migrate-1  Exited
+ Container hospital-prod-app-1  Starting
+ Container hospital-prod-app-1  Started
+[prod] 0.4.0-dev.174 is live on http://localhost:8100
+
+  deployed in test: 0.4.0-dev.174 | migrations: 0006
+  deployed in prod: 0.4.0-dev.174 | migrations: 0006

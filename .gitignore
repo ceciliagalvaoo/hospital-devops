@@ -29,3 +29,8 @@ Thumbs.db
 # JUnit test reports written by pytest --junitxml
 test-reports/
 
+
+# Lab 9: deployment records and probe logs of the local environments
+deploy/.deployed-*
+deploy/*.log
+deploy/*.out
