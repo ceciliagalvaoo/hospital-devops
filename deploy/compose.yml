@@ -1,0 +1,57 @@
+# One deployment environment of the application (Lab 9, Task 7): run it as its own Compose
+# project, `hospital-test` or `hospital-prod`, through deploy/deploy-regular.sh. It runs the
+# image published to GHCR for VERSION; nothing is built here.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Applies the migrations of the deployed version before the application starts.
+  migrate:
+    image: ${IMAGE:-ghcr.io/ceciliagalvaoo/hospital-devops}:${VERSION:?Set VERSION to the image version}
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: ${IMAGE:-ghcr.io/ceciliagalvaoo/hospital-devops}:${VERSION:?Set VERSION to the image version}
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      APP_ENV: production
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      HOSPITAL_TIMEZONE: ${HOSPITAL_TIMEZONE:-Europe/Zagreb}
+    ports:
+      - "${PORT:?Set PORT}:8000"
+    # Readiness: /health answers 200 only when the application can reach its database. Defined
+    # here rather than in the image, so it also applies to versions published before it.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 2s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:
