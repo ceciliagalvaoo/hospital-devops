@@ -56,11 +56,11 @@ The image is a multi-stage build (`Dockerfile`, `docs/docker-build.md`): a build
 | `app/navigation.py` | The areas of the application and the roles that may open them (RBAC matrix, [requirements.md](requirements.md) §2.2) |
 | `app/templating.py` | Renders Jinja2 pages with the CSRF token, the logged-in account and its navigation |
 | `app/security.py` | bcrypt hashing and verification (cost factor 12, at most 72 bytes) |
-| `app/models/` | SQLAlchemy models: `StaffAccount`, `StaffSession`, `Role`, `Patient`, `Doctor`, `AvailabilityRange`, `Specialisation`, `Weekday` |
+| `app/models/` | SQLAlchemy models: `StaffAccount`, `StaffSession`, `Role`, `Patient`, `Doctor`, `AvailabilityRange`, `Specialisation`, `Weekday`, `Appointment`, `AppointmentStatus` |
 | `app/db.py` | Engine from `DATABASE_URL`, per-request database session, naming convention of constraints, database availability check |
 | `app/seed.py` | Development-only command that creates one account per role |
 | `app/templates/`, `app/static/` | Page templates, with shared form macros (`_form.html`, `_availability.html`), and the stylesheet |
-| `migrations/` | Alembic environment and revisions `0001` (baseline), `0002` (staff accounts), `0003` (staff sessions), `0004` (patients), `0005` (doctors and availability) |
+| `migrations/` | Alembic environment and revisions `0001` (baseline), `0002` (staff accounts), `0003` (staff sessions), `0004` (patients), `0005` (doctors and availability), `0006` (appointments) |
 | `scripts/image_metadata.py` | Computes the version label and the image tags of a CI publication |
 | `tests/` | Unit, integration, end-to-end, container smoke, published-image and CI contract tests (§6) |
 
@@ -73,6 +73,8 @@ erDiagram
     staff_accounts ||--o{ staff_sessions : "has"
     staff_accounts ||--o| doctors : "has a profile"
     doctors ||--o{ doctor_availability : "works"
+    patients ||--o{ appointments : "has"
+    doctors ||--o{ appointments : "attends"
     staff_accounts {
         integer id PK
         varchar_64 login UK "unique"
@@ -112,11 +114,22 @@ erDiagram
         time start_time
         time end_time "after start_time (check constraint)"
     }
+    appointments {
+        integer id PK
+        integer patient_id FK "on delete restrict, indexed"
+        integer doctor_id FK "on delete restrict, indexed"
+        date appointment_date "hospital's local date"
+        time start_time "local time on the half hour (check constraint)"
+        varchar_200 reason "required, administrative only (check constraint)"
+        varchar_20 status "scheduled | completed | cancelled (check constraint)"
+        timestamptz created_at "default now()"
+    }
 ```
 
 - **Staff accounts** are the only users; patients are data, not users ([requirements.md](requirements.md) §2.1). The role is stored as text with a check constraint (`native_enum=False`), so new roles need no PostgreSQL enum migration. Logins are stored and compared in lower case (decided in the Sprint 2 planning, #15). Administrators create accounts (US-14) and deactivate them (US-15); an account is never deleted, and an administrator cannot deactivate its own account, so at least one active administrator remains.
 - **Patients** hold administrative data only, never clinical notes. Only the name and the date of birth are required (US-03); the contact details are an optional phone and e-mail. The identifier used by staff and by patient search (US-09) is the **record number** `P-` followed by the id with six digits, derived from the id assigned by the database, so it is unique, never changes and needs no column; no national document number is collected (data minimisation). Both choices were made by the Product Owner on 2026-11-18 (#31). Patients are deactivated instead of deleted, so their history remains (US-17).
 - **Doctors** are profiles of staff accounts with the doctor role, at most one per account, so a doctor logs in with that account; the account cannot be deleted while it has a profile. The specialisation comes from a fixed list in `app/models/doctor.py`, and the availability is a set of **weekly ranges** (weekday, start and end time) that repeat every week and are removed with the profile; the database rejects malformed ranges, and the registration and update rules (#56, #62) also require ranges on a 30-minute grid that do not overlap on the same day. An update replaces the name, the specialisation and the ranges; the profile stays linked to its account (US-13). Choosing an existing doctor account, the fixed list and weekly ranges were decided by the Product Owner on 2026-11-26 (#55). Doctors are deactivated instead of deleted, so their appointments remain (US-16).
+- **Appointments** (US-04) book one 30-minute slot of a doctor for a patient, on the hospital's local date and time, the same clock as the weekly availability, so no time-zone conversion is needed. The reason is required and administrative, never clinical. A partial unique index on doctor, date and start time, for scheduled appointments only, refuses a second booking of a slot even when two bookings arrive at the same time; a cancelled or completed appointment no longer holds its slot (US-12). Appointments are never deleted, and patients and doctors with appointments cannot be deleted. The fixed length, the local date and time and the required reason were decided by the Product Owner on 2026-12-01 (#74).
 - **Sessions** are stored server-side, so logout and deactivation take effect immediately: deactivating an account deletes its sessions, and a session of an inactive account is rejected in any case. Only a hash of the random cookie token is stored; a database leak does not reveal usable tokens.
 - **Migrations** are the only way to change the schema. Constraint names follow a fixed naming convention (`pk_`, `uq_`, `ck_`, `fk_`, `ix_` in `app/db.py`), so migrations are reviewable and reversible. A test compares the models with the migrations (`alembic check` equivalent) and every revision is applied and rolled back in the test database.
 

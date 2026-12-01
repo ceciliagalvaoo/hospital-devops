@@ -89,6 +89,13 @@ Each entry records the completed work, the next action and any blockers.
 - **Next:** US-04 from #74 T-04.1, the appointment model and migration.
 - **Blockers:** none.
 
+### 2026-12-01
+
+- **Done:**
+  - #74 T-04.1, the appointment model and migration `0006`: patient, doctor, the hospital's local date and start time, a required administrative reason and the status (scheduled, completed, cancelled). Product Owner decisions for US-04: an appointment takes one 30-minute slot of the availability grid; the date and time are local, like the weekly availability; the reason is required (up to 200 characters) and past dates and times are refused by the booking rules (#75). The database keeps the start on the half hour and refuses a second scheduled appointment for the same doctor and slot with a partial unique index, which also protects concurrent bookings; cancelled and completed appointments release the slot. Applied, rolled back and applied again on a clean Compose stack.
+- **Next:** #75 T-04.2, the availability and booking-conflict validator.
+- **Blockers:** none. The local test environment had been removed with the session's temporary files and was recreated from `requirements-dev.txt`; port 5433 was taken on the host, so the test database ran on port 5434 (`TEST_DB_PORT` and `TEST_DATABASE_URL`).
+
 ## 3. Increment
 
 To be completed in the Sprint Review (#190).
