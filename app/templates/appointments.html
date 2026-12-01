@@ -5,6 +5,38 @@
 <p class="message notice" role="status">Appointment booked: {{ booked.patient.full_name }} <span class="nowrap">({{ booked.patient.record_number }})</span> with {{ booked.doctor.full_name }} on {{ weekday_label(booked.appointment_date.weekday()) }}, <span class="nowrap">{{ booked.appointment_date.isoformat() }},</span> from {{ booked.start_time.strftime("%H:%M") }} to {{ booked.end_time.strftime("%H:%M") }}.</p>
 {% endif %}
 <h1>Appointments</h1>
+{% if is_doctor %}
+<p>Your own appointments: only the patients booked with you.</p>
+{% if not has_profile %}
+<p class="message notice" role="status">Your account has no doctor profile yet, so no appointments can be booked with you. An administrator registers doctor profiles.</p>
+{% endif %}
+{% else %}
 <p><a href="/appointments/new">Book an appointment</a></p>
-<p>Book 30-minute appointments for active patients within each doctor's weekly availability.</p>
+{% endif %}
+{% if appointments %}
+<div class="results" role="region" aria-labelledby="appointments-summary" tabindex="0">
+  <p id="appointments-summary">{{ appointments | length }} appointment{{ "" if appointments | length == 1 else "s" }}, by date and time.</p>
+  <table>
+    <thead>
+      <tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Patient</th>{% if not is_doctor %}<th scope="col">Doctor</th>{% endif %}<th scope="col">Reason</th><th scope="col">Status</th></tr>
+    </thead>
+    <tbody>
+      {% for item in appointments %}
+      <tr{% if booked and item.id == booked.id %} class="highlight"{% endif %}>
+        <td class="nowrap">{{ weekday_label(item.appointment_date.weekday())[:3] }} {{ item.appointment_date.isoformat() }}</td>
+        <td class="nowrap">{{ item.start_time.strftime("%H:%M") }}–{{ item.end_time.strftime("%H:%M") }}</td>
+        <td>{{ item.patient.full_name }} <span class="nowrap">({{ item.patient.record_number }})</span></td>
+        {% if not is_doctor %}<td>{{ item.doctor.full_name }}</td>{% endif %}
+        <td>{{ item.reason }}</td>
+        <td>{{ item.status.label }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif is_doctor and has_profile %}
+<p class="message notice" role="status">You have no appointments.</p>
+{% elif not is_doctor %}
+<p class="message notice" role="status">No appointments are booked yet.</p>
+{% endif %}
 {% endblock %}
