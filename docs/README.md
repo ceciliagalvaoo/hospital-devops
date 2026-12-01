@@ -28,6 +28,7 @@ Index of the project documentation. The [README](../README.md) has the project o
 - [Running locally](development/running-locally.md): install, run, containers, Docker Compose, development accounts and the pages.
 - [Testing and code quality](development/testing.md): unit, integration, smoke, end-to-end and published-image tests, Ruff and the coverage gate.
 - [Continuous integration](development/ci.md): the CI jobs, required checks and deliberate failures.
+- [Deployment](deployment.md): environments, the regular and blue-green strategies and why, expand/contract, evidence and the rollback procedure.
 - [Database migrations](development/migrations.md): Alembic commands and conventions.
 - [Accounts, sessions and access control](development/authentication.md): staff accounts, login endpoints, sessions, route protection and CSRF.
 - [Branching strategy](development/branching-strategy.md): branches, pull requests, releases and tags.

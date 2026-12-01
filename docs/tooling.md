@@ -50,7 +50,7 @@ Runtime and development dependencies will be maintained separately. Selected ver
 
 Pull-request workflows will run linting, unit tests, integration tests, end-to-end tests and container builds. Required failed checks will prevent merging.
 
-Successful main-branch checks will trigger image publication to GHCR. Every published image will include a commit-SHA tag and source metadata. Publication is the delivery target; a running production deployment is outside the current defined scope.
+Successful main-branch checks will trigger image publication to GHCR. Every published image will include a commit-SHA tag and source metadata. Publication to GHCR is the delivery target of the pipeline. Since Lab 9 (Sprint 3), the published image is also deployed: to `test` and `prod` environments with Docker Compose on the developer's machine, with a regular and a blue-green strategy, and to an ephemeral environment on the runner by the pipeline ([deployment.md](deployment.md)). A hosted production server remains outside the defined scope.
 
 ## 4. Monitoring
 
