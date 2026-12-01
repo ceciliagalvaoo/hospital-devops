@@ -66,3 +66,51 @@ def test_the_regular_deployment_verifies_records_and_rolls_back():
     assert 'echo "$NEW" > "$STATE"' in script  # the deployment record
     assert 'deploy "$PREVIOUS" && verified "$PREVIOUS"' in script  # the rollback
     assert script.rstrip().endswith("exit 1")  # a failed deployment fails the caller
+
+
+@pytest.fixture(scope="module")
+def bluegreen() -> dict:
+    return yaml.safe_load((DEPLOY / "bluegreen.yml").read_text(encoding="utf-8"))
+
+
+def test_blue_and_green_share_one_database_and_the_csrf_key(bluegreen):
+    services = bluegreen["services"]
+
+    for color in ("blue", "green"):
+        environment = services[color]["environment"]
+        assert "@db:5432/" in environment["DATABASE_URL"]  # the one database of the project
+        assert environment["CSRF_SECRET"].startswith("${CSRF_SECRET:?")  # required and shared
+        assert "/health" in " ".join(services[color]["healthcheck"]["test"])
+    assert services["blue"]["ports"] == ["8111:8000"]
+    assert services["green"]["ports"] == ["8112:8000"]
+
+
+def test_users_reach_the_environments_only_through_the_router(bluegreen):
+    router = bluegreen["services"]["router"]
+
+    assert router["ports"] == ["8110:80"]
+    assert router["volumes"] == ["./router:/etc/nginx/conf.d:ro"]
+    assert bluegreen["services"]["migrate"]["profiles"] == ["migrate"]  # run by the script only
+
+
+def test_the_switch_reloads_nginx_gracefully_and_records_the_live_environment():
+    script = (DEPLOY / "switch.sh").read_text(encoding="utf-8")
+
+    assert "server ${TARGET}:8000;" in script
+    assert "nginx -t -q" in script and "nginx -s reload" in script
+    assert 'echo "$TARGET" > .live' in script
+
+
+def test_the_blue_green_deployment_switches_only_after_the_idle_environment_passed():
+    script = (DEPLOY / "deploy-bluegreen.sh").read_text(encoding="utf-8")
+    order = [
+        'migrate "$new"',
+        'compose up --detach --no-deps --quiet-pull "$idle"',
+        "wait_healthy",
+        'smoke "http://localhost:$(port_of_color "$idle")" 10',
+        './switch.sh "$idle"',
+    ]
+
+    positions = [script.index(step) for step in order]
+    assert positions == sorted(positions)
+    assert script.count("Nothing was switched") == 2  # both failures leave the live one untouched
