@@ -13,17 +13,24 @@ arriving at the same time; the transactional creation (T-04.3) reports that case
 same message.
 """
 
+import os
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.doctors import HALF_HOUR
 from app.models import APPOINTMENT_LENGTH, Appointment, AppointmentStatus, Doctor, Patient
 
 REASON_MAX_LENGTH = 200  # the length of appointments.reason
+# The hospital's time zone, decided by the Product Owner on 2026-12-01 (#76). Appointment dates
+# and times are local and stored without a zone; the zone only says what "now" is.
+DEFAULT_TIMEZONE = "Europe/Zagreb"
+SLOT_INDEX = "uq_appointments_doctor_slot"
 SLOT_MINUTES = int(APPOINTMENT_LENGTH.total_seconds() // 60)
 
 MESSAGES = {
@@ -182,3 +189,33 @@ def validate_booking(
     if errors:
         raise InvalidBooking(errors)
     return BookingDetails(patient.id, doctor.id, day, start, text)
+
+
+def hospital_now() -> datetime:
+    """The current local date and time of the hospital, without a zone, like the appointment
+    dates and times. The zone comes from ``HOSPITAL_TIMEZONE`` (default Europe/Zagreb)."""
+    zone = ZoneInfo(os.environ.get("HOSPITAL_TIMEZONE", DEFAULT_TIMEZONE))
+    return datetime.now(zone).replace(tzinfo=None)
+
+
+def create_appointment(db: Session, details: BookingDetails) -> Appointment:
+    """Save a validated booking as a scheduled appointment, in one transaction. If another
+    booking took the slot after the rules checked it, the partial unique index refuses the
+    insert; the transaction is rolled back and the conflict is reported like any other."""
+    appointment = Appointment(
+        patient_id=details.patient_id,
+        doctor_id=details.doctor_id,
+        appointment_date=details.appointment_date,
+        start_time=details.start_time,
+        reason=details.reason,
+        status=AppointmentStatus.SCHEDULED,
+    )
+    db.add(appointment)
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        if SLOT_INDEX in str(error.orig):
+            raise InvalidBooking({"start_time": MESSAGES["slot_taken"]}) from error
+        raise
+    return appointment
