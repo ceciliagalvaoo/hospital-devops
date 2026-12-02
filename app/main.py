@@ -19,9 +19,11 @@ from app.routes import (
     pages,
     patient_pages,
     patients,
+    record_pages,
     staff,
     staff_pages,
 )
+from app.routes.patients import NOT_YOUR_PATIENT
 from app.templating import render, wants_html
 
 # Title and message of the browser error page for each API detail text, so that the
@@ -33,6 +35,10 @@ PAGE_ERRORS = {
         "The form has expired. Go back, reload the page and try again.",
     ),
     CROSS_ORIGIN: ("Request refused", "The request came from another site and was refused."),
+    NOT_YOUR_PATIENT: (
+        "Access denied",
+        "You can open only the records of patients who have an appointment with you.",
+    ),
     "Not Found": ("Page not found", "This page does not exist."),
 }
 GENERIC_ERROR_TITLE = "Something went wrong"
@@ -90,6 +96,7 @@ def create_app() -> FastAPI:
     application.include_router(doctor_pages.router)
     application.include_router(staff_pages.router)
     application.include_router(appointment_pages.router)
+    application.include_router(record_pages.router)
     application.include_router(patients.router)
     application.include_router(doctors.router)
     application.include_router(staff.router)

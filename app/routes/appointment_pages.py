@@ -17,6 +17,7 @@ from starlette.responses import Response
 
 from app.access import DbSession, require_roles
 from app.appointments import (
+    RELATING_STATUSES,
     InvalidBooking,
     appointments_for,
     create_appointment,
@@ -43,10 +44,18 @@ def appointments_area(
 ) -> Response:
     is_doctor = account.role is Role.DOCTOR
     appointment = db.get(Appointment, booked) if booked and not is_doctor else None
+    appointments = appointments_for(db, account)
+    # A doctor opens the record of a patient with a scheduled or completed appointment (US-06).
+    openable = (
+        {a.patient_id for a in appointments if a.status in RELATING_STATUSES}
+        if is_doctor
+        else set()
+    )
     context = {
         "is_doctor": is_doctor,
         "has_profile": is_doctor and doctor_profile_of(db, account) is not None,
-        "appointments": appointments_for(db, account),
+        "appointments": appointments,
+        "openable": openable,
         "booked": appointment,
         "weekday_label": lambda day: Weekday(day).label,
     }

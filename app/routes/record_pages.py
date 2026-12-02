@@ -1,0 +1,45 @@
+"""Medical records pages for doctors: the patient's record (US-06).
+
+A doctor opens the record of a patient from their appointment list, only when the patient has a
+scheduled or completed appointment with them (app/appointments.py); otherwise, and for an id
+that does not exist, the page answers HTTP 403. Receptionists and administrators open patient
+records in the patients area instead (US-03).
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import select
+from starlette.responses import Response
+
+from app.access import DbSession, require_roles
+from app.appointments import NotYourPatient, doctor_profile_of, patient_for
+from app.models import Appointment, Role, StaffAccount, Weekday
+from app.routes.patients import NOT_YOUR_PATIENT
+from app.templating import render
+
+router = APIRouter(include_in_schema=False)
+
+DoctorAccount = Annotated[StaffAccount, Depends(require_roles(Role.DOCTOR))]
+
+
+@router.get("/records/patients/{patient_id:int}")
+def patient_record(
+    request: Request, db: DbSession, account: DoctorAccount, patient_id: int
+) -> Response:
+    try:
+        patient = patient_for(db, account, patient_id)
+    except NotYourPatient as refused:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, NOT_YOUR_PATIENT) from refused
+    profile = doctor_profile_of(db, account)  # exists: the relationship needs it
+    appointments = db.scalars(
+        select(Appointment)
+        .where(Appointment.patient_id == patient.id, Appointment.doctor_id == profile.id)
+        .order_by(Appointment.appointment_date, Appointment.start_time)
+    ).all()
+    context = {
+        "patient": patient,
+        "appointments": appointments,
+        "weekday_label": lambda day: Weekday(day).label,
+    }
+    return render(request, "record_patient.html", context, account=account)
