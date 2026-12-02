@@ -209,8 +209,9 @@ def booked_appointments(db_engine: Engine, doctor_profile: int, patient_name: st
 
 @pytest.fixture
 def two_doctors(db_engine: Engine, patient_name: str):
-    """Two synthetic doctors with their own accounts and appointments for one test (US-05):
-    the first has a scheduled and a completed appointment, the second a scheduled one. The
+    """Two synthetic doctors with their own accounts and appointments for one test (US-05,
+    US-06): the first has a scheduled appointment with Ana and a completed one with Bruno, the
+    second a scheduled one with Carla. The
     appointments are deleted first, then the profiles and accounts; the patients are deleted by
     ``patient_name``."""
     tag = uuid.uuid4().hex[:8]
@@ -247,7 +248,14 @@ def two_doctors(db_engine: Engine, patient_name: str):
         session.commit()
         ids = [doctor.id for doctor in doctors]
         appointment_ids = [appointment.id for appointment in appointments]
-    yield {"accounts": accounts, "appointments": appointment_ids, "patients": patient_name}
+        patient_ids = [patient.id for patient in patients]
+    yield {
+        "accounts": accounts,
+        "appointments": appointment_ids,
+        "patients": patient_name,
+        "patient_ids": patient_ids,
+        "doctor_ids": ids,
+    }
     with Session(db_engine) as session:
         session.execute(delete(Appointment).where(Appointment.doctor_id.in_(ids)))
         session.execute(delete(Doctor).where(Doctor.id.in_(ids)))
