@@ -1,8 +1,9 @@
-"""JSON API for patient records: registration (US-03), search (US-09) and contact updates
-(US-10).
+"""JSON API for patient records: registration (US-03), search (US-09), contact updates (US-10)
+and opening a record (US-06).
 
-Receptionists and administrators only, following the RBAC matrix (docs/requirements.md §2.2);
-doctors receive HTTP 403."""
+Receptionists and administrators register, search and edit patients, following the RBAC matrix
+(docs/requirements.md §2.2); doctors receive HTTP 403. Doctors open only the records of patients
+with a scheduled or completed appointment with them (§2.4)."""
 
 from datetime import date
 from typing import Annotated
@@ -12,6 +13,7 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from app.access import DbSession, require_roles
+from app.appointments import NotYourPatient, patient_for
 from app.models import Patient, Role, StaffAccount
 from app.patients import (
     InvalidPatient,
@@ -30,6 +32,10 @@ INVALID_PATIENT = "Invalid patient data."
 PatientStaff = Annotated[
     StaffAccount, Depends(require_roles(Role.RECEPTIONIST, Role.ADMINISTRATOR))
 ]
+RecordReader = Annotated[
+    StaffAccount, Depends(require_roles(Role.RECEPTIONIST, Role.DOCTOR, Role.ADMINISTRATOR))
+]
+NOT_YOUR_PATIENT = "You have no appointment with this patient."
 
 
 def patient_response(patient: Patient) -> dict[str, str | bool | None]:
@@ -99,3 +105,18 @@ def update_patient_contacts(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
     return patient_response(update_contacts(db, patient, contacts))
+
+
+@router.get("/{patient_id}")
+def open_record(
+    db: DbSession, account: RecordReader, patient_id: int
+) -> dict[str, str | bool | None]:
+    """A patient's record. A doctor without a scheduled or completed appointment with the patient
+    receives HTTP 403, also for an id that does not exist; staff receive HTTP 404 for it."""
+    try:
+        patient = patient_for(db, account, patient_id)
+    except NotYourPatient as refused:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, NOT_YOUR_PATIENT) from refused
+    if patient is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return patient_response(patient)

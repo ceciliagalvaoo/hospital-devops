@@ -1,5 +1,5 @@
-"""Appointment rules: booking (US-04) and the appointments each account may see (US-05), shared by
-the JSON API and the pages.
+"""Appointment rules: booking (US-04), the appointments each account may see (US-05) and the
+patients a doctor may open (US-06), shared by the JSON API and the pages.
 
 A booking names an active patient, an active doctor, the hospital's local date and a start
 time on the half hour, and a required reason. The appointment takes one 30-minute slot, which
@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -273,3 +273,37 @@ def visible_appointment(
         if profile is None or appointment.doctor_id != profile.id:
             raise NotYourAppointment(appointment_id)
     return appointment
+
+
+# Decision of the Product Owner for US-06 (2026-12-02): a scheduled or completed appointment
+# relates a doctor to a patient; a cancelled one does not, because the doctor never saw them.
+RELATING_STATUSES = (AppointmentStatus.SCHEDULED, AppointmentStatus.COMPLETED)
+
+
+class NotYourPatient(PermissionError):
+    """A doctor asked for a patient without an appointment relationship (§2.4)."""
+
+
+def has_appointment_with(db: Session, doctor_id: int, patient_id: int) -> bool:
+    """Whether the doctor has a scheduled or completed appointment with the patient."""
+    return db.scalar(
+        select(
+            exists().where(
+                Appointment.doctor_id == doctor_id,
+                Appointment.patient_id == patient_id,
+                Appointment.status.in_(RELATING_STATUSES),
+            )
+        )
+    )
+
+
+def patient_for(db: Session, account: StaffAccount, patient_id: int) -> Patient | None:
+    """A patient's record for the account (US-06). Receptionists and administrators open any
+    patient (None when unknown). A doctor opens only a patient with a scheduled or completed
+    appointment with them; otherwise NotYourPatient, also for an id that does not exist, so a
+    doctor cannot learn which records exist by altering the identifier."""
+    if account.role is Role.DOCTOR:
+        profile = doctor_profile_of(db, account)
+        if profile is None or not has_appointment_with(db, profile.id, patient_id):
+            raise NotYourPatient(patient_id)
+    return db.get(Patient, patient_id)
