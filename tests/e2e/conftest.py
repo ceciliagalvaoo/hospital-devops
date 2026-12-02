@@ -11,6 +11,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import date
 from datetime import time as clock
 
 import pytest
@@ -23,6 +24,7 @@ from app import db
 from app.main import app
 from app.models import (
     Appointment,
+    AppointmentStatus,
     AvailabilityRange,
     Doctor,
     Patient,
@@ -202,4 +204,53 @@ def booked_appointments(db_engine: Engine, doctor_profile: int, patient_name: st
     yield doctor_profile
     with Session(db_engine) as session:
         session.execute(delete(Appointment).where(Appointment.doctor_id == doctor_profile))
+        session.commit()
+
+
+@pytest.fixture
+def two_doctors(db_engine: Engine, patient_name: str):
+    """Two synthetic doctors with their own accounts and appointments for one test (US-05):
+    the first has a scheduled and a completed appointment, the second a scheduled one. The
+    appointments are deleted first, then the profiles and accounts; the patients are deleted by
+    ``patient_name``."""
+    tag = uuid.uuid4().hex[:8]
+    accounts = [E2EAccount(f"e2e.doctor.{n}.{tag}", Role.DOCTOR) for n in ("one", "two")]
+    with Session(db_engine) as session:
+        patients = [
+            Patient(full_name=f"{patient_name} {name}", date_of_birth=date(1990, 5, 17))
+            for name in ("Ana", "Bruno", "Carla")
+        ]
+        doctors = []
+        for account, name in zip(accounts, ("Dr One Synthetic", "Dr Two Synthetic"), strict=True):
+            staff = StaffAccount(login=account.login, role=account.role)
+            staff.set_password(account.password)
+            doctors.append(
+                Doctor(account=staff, full_name=name, specialisation=Specialisation.CARDIOLOGY)
+            )
+        plan = [
+            (doctors[0], patients[0], date(2027, 3, 1), clock(9), AppointmentStatus.SCHEDULED),
+            (doctors[0], patients[1], date(2027, 3, 2), clock(10), AppointmentStatus.COMPLETED),
+            (doctors[1], patients[2], date(2027, 3, 1), clock(8, 30), AppointmentStatus.SCHEDULED),
+        ]
+        appointments = [
+            Appointment(
+                doctor=doctor,
+                patient=patient,
+                appointment_date=day,
+                start_time=start,
+                reason="Synthetic reason",
+                status=status,
+            )
+            for doctor, patient, day, start, status in plan
+        ]
+        session.add_all([*patients, *doctors, *appointments])
+        session.commit()
+        ids = [doctor.id for doctor in doctors]
+        appointment_ids = [appointment.id for appointment in appointments]
+    yield {"accounts": accounts, "appointments": appointment_ids, "patients": patient_name}
+    with Session(db_engine) as session:
+        session.execute(delete(Appointment).where(Appointment.doctor_id.in_(ids)))
+        session.execute(delete(Doctor).where(Doctor.id.in_(ids)))
+        logins = [account.login for account in accounts]
+        session.execute(delete(StaffAccount).where(StaffAccount.login.in_(logins)))
         session.commit()
