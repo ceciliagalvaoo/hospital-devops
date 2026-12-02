@@ -1,10 +1,11 @@
-"""Appointment pages: the appointments area and the booking form (US-04).
+"""Appointment pages: the appointments area with the appointment list (US-04, US-05) and the
+booking form (US-04).
 
 Receptionists and administrators book appointments, like the API (docs/requirements.md §2.2).
 The form applies the rules of app/appointments.py, so the page and the API accept exactly the
 same bookings; it offers only active patients and active doctors, with each doctor's weekly
-availability. Doctors open the appointments area too: their own list arrives with US-05, so
-until then they see the area's placeholder.
+availability. The appointments area lists the appointments the account may see (US-05):
+doctors only their own, receptionists and administrators all of them, with a link to book.
 """
 
 from typing import Annotated
@@ -15,9 +16,15 @@ from sqlalchemy import func, select
 from starlette.responses import Response
 
 from app.access import DbSession, require_roles
-from app.appointments import InvalidBooking, create_appointment, hospital_now, validate_booking
+from app.appointments import (
+    InvalidBooking,
+    appointments_for,
+    create_appointment,
+    doctor_profile_of,
+    hospital_now,
+    validate_booking,
+)
 from app.models import Appointment, Doctor, Patient, Role, StaffAccount, Weekday
-from app.navigation import AREAS
 from app.templating import render
 
 router = APIRouter(include_in_schema=False)
@@ -27,7 +34,6 @@ AreaAccount = Annotated[
     StaffAccount, Depends(require_roles(Role.RECEPTIONIST, Role.DOCTOR, Role.ADMINISTRATOR))
 ]
 
-APPOINTMENTS_AREA = next(area for area in AREAS if area.path == "/appointments")
 FIELDS = ("patient_id", "doctor_id", "appointment_date", "start_time", "reason")
 
 
@@ -35,10 +41,15 @@ FIELDS = ("patient_id", "doctor_id", "appointment_date", "start_time", "reason")
 def appointments_area(
     request: Request, db: DbSession, account: AreaAccount, booked: int | None = None
 ) -> Response:
-    if account.role is Role.DOCTOR:  # the doctor's own list is US-05
-        return render(request, "area.html", {"area": APPOINTMENTS_AREA}, account=account)
-    appointment = db.get(Appointment, booked) if booked else None
-    context = {"booked": appointment, "weekday_label": lambda day: Weekday(day).label}
+    is_doctor = account.role is Role.DOCTOR
+    appointment = db.get(Appointment, booked) if booked and not is_doctor else None
+    context = {
+        "is_doctor": is_doctor,
+        "has_profile": is_doctor and doctor_profile_of(db, account) is not None,
+        "appointments": appointments_for(db, account),
+        "booked": appointment,
+        "weekday_label": lambda day: Weekday(day).label,
+    }
     return render(request, "appointments.html", context, account=account)
 
 

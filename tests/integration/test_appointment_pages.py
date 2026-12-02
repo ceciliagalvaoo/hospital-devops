@@ -1,4 +1,5 @@
-"""Integration tests for the appointments area and the booking form (T-04.4).
+"""Integration tests for the appointments area and the booking form (T-04.4), and the
+appointment list of the area (T-05.2).
 
 Synthetic data only. The acceptance tests of US-04 through the API are T-04.5 (#78).
 """
@@ -151,21 +152,12 @@ def test_the_area_links_to_the_booking_form(client, db_session, role):
     assert response.status_code == 200
     assert '<a href="/appointments/new">Book an appointment</a>' in response.text
     assert "under construction" not in response.text
-    assert 'role="status"' not in response.text
-
-
-def test_doctors_still_see_the_placeholder_until_their_list_arrives(client, db_session):
-    log_in(client, db_session, Role.DOCTOR)
-
-    response = client.get("/appointments")
-
-    assert response.status_code == 200
-    assert "under construction" in response.text
-    assert "/appointments/new" not in response.text
+    assert "Appointment booked" not in response.text
+    assert "No appointments are booked yet." in text_of(response.text)
 
 
 def test_an_unknown_booking_shows_no_confirmation(client, receptionist):
-    assert 'role="status"' not in client.get("/appointments?booked=999999").text
+    assert "Appointment booked" not in client.get("/appointments?booked=999999").text
 
 
 # ---------------------------------------------------------------- booking form
@@ -294,3 +286,113 @@ def test_the_page_decides_what_has_passed_with_the_hospital_clock(
 
     assert response.status_code == 422
     assert escape(MESSAGES["date_past"]) in response.text
+
+
+# ---------------------------------------------------------------- appointment list (T-05.2)
+
+
+def book_directly(db_session, patient, doctor, day, start, status=AppointmentStatus.SCHEDULED):
+    appointment = Appointment(
+        patient=patient,
+        doctor=doctor,
+        appointment_date=day,
+        start_time=start,
+        reason=f"Synthetic reason {start:%H%M}",
+        status=status,
+    )
+    db_session.add(appointment)
+    db_session.commit()
+    return appointment
+
+
+def log_in_as_doctor(client, login: str) -> None:
+    data = {
+        "login": login,
+        "password": PASSWORD,
+        "csrf_token": form_token(client.get("/login").text),
+    }
+    assert client.post("/login", data=data, follow_redirects=False).status_code == 303
+
+
+def rows(html: str) -> list[str]:
+    body = re.search(r"<tbody>(.*?)</tbody>", html, re.S).group(1)
+    return [text_of(row) for row in re.findall(r"<tr[^>]*>.*?</tr>", body, re.S)]
+
+
+def test_a_doctor_sees_only_their_own_appointments_with_date_time_and_status(
+    client, db_session, patient, doctor
+):
+    other = make_doctor(db_session, "synthetic.doctor.other", "Dr Other")
+    book_directly(
+        db_session, patient, doctor, date(2027, 3, 3), time(14), AppointmentStatus.COMPLETED
+    )
+    book_directly(db_session, patient, doctor, date(2027, 3, 1), time(9, 30))
+    book_directly(db_session, patient, other, date(2027, 3, 1), time(8))
+    book_directly(
+        db_session, patient, doctor, date(2027, 3, 1), time(9), AppointmentStatus.CANCELLED
+    )
+    log_in_as_doctor(client, "synthetic.doctor")
+
+    html = client.get("/appointments").text
+
+    record = patient.record_number
+    assert "<h1>Appointments</h1>" in html  # the heading matches the navigation link
+    assert "Your own appointments: only the patients booked with you." in html
+    assert rows(html) == [
+        f"Mon 2027-03-01 09:00–09:30 Synthetic Patient ({record}) Synthetic reason 0900 Cancelled",
+        f"Mon 2027-03-01 09:30–10:00 Synthetic Patient ({record}) Synthetic reason 0930 Scheduled",
+        f"Wed 2027-03-03 14:00–14:30 Synthetic Patient ({record}) Synthetic reason 1400 Completed",
+    ]
+    assert "3 appointments, by date and time." in html
+    assert "Dr Other" not in html
+    assert '<th scope="col">Doctor</th>' not in html  # the doctor's own list
+    assert "/appointments/new" not in html
+
+
+def test_a_doctor_without_appointments_sees_an_empty_state(client, db_session, doctor):
+    log_in_as_doctor(client, "synthetic.doctor")
+
+    page = text_of(client.get("/appointments").text)
+
+    assert "You have no appointments." in page
+    assert "no doctor profile" not in page
+
+
+def test_a_doctor_account_without_a_profile_is_told_why_the_list_is_empty(client, db_session):
+    log_in(client, db_session, Role.DOCTOR)
+
+    page = text_of(client.get("/appointments").text)
+
+    assert "Your account has no doctor profile yet" in page
+    assert "You have no appointments." not in page
+
+
+def test_staff_see_every_appointment_with_its_doctor(
+    client, db_session, receptionist, patient, doctor
+):
+    other = make_doctor(db_session, "synthetic.doctor.other", "Dr Other")
+    book_directly(db_session, patient, other, date(2027, 3, 1), time(8))
+    booked = book_directly(db_session, patient, doctor, date(2027, 3, 1), time(9))
+
+    html = client.get(f"/appointments?booked={booked.id}").text
+
+    assert '<th scope="col">Doctor</th>' in html
+    assert [row.split(") ")[1].split(" Synthetic reason")[0] for row in rows(html)] == [
+        "Dr Other",
+        "Dr Synthetic",
+    ]
+    assert re.search(
+        r'<tr class="highlight">\s*<td class="nowrap">Mon 2027-03-01</td>'
+        r'\s*<td class="nowrap">09:00',
+        html,
+    )
+
+
+def test_doctors_never_see_a_booking_confirmation(client, db_session, patient, doctor):
+    booked = book_directly(db_session, patient, doctor, date(2027, 3, 1), time(9))
+    log_in_as_doctor(client, "synthetic.doctor")
+
+    html = client.get(f"/appointments?booked={booked.id}").text
+
+    assert "Appointment booked" not in html
+    assert 'class="highlight"' not in html
