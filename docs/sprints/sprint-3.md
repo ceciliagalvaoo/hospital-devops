@@ -120,7 +120,8 @@ Each entry records the completed work, the next action and any blockers.
   - #86 T-05.4, the end-to-end test of US-05 in Chromium: two doctors with their own appointments log in one after the other, and each sees from the navigation only their own patients with the date, the slot and the status, and no booking link; the first doctor's browser session requesting the second doctor's appointment by its id is refused with HTTP 403. With it, every task of US-05 is done.
   - US-05 (2 points) closed after every criterion was checked, with the image `sha-469c487` (`0.4.0-dev.193`) published, verified and deployed to the ephemeral environment; the sprint has 10 of 24 points done.
   - #104 T-06.1, opening a patient's record: `GET /api/patients/<id>` for every role. Product Owner decision: a scheduled or completed appointment relates a doctor to a patient, a cancelled one does not. A doctor without that relationship receives HTTP 403, also for an id that does not exist, so that an altered identifier does not reveal which records exist; receptionists and administrators open any record (HTTP 404 when unknown). Checked with curl in a running stack.
-- **Next:** #105 T-06.2, the patient view linked from the doctor's appointment list.
+  - #105 T-06.2, the patient view for doctors: in their appointment list, the patient's name links to `/records/patients/<id>` when the patient has a scheduled or completed appointment with them (not when the only one was cancelled). The page, in the medical records area, shows the record and the doctor's own appointments with the patient, read-only; without the relationship, and for an unknown id, "Access denied" explains that only patients with an appointment can be opened (HTTP 403). Receptionists and administrators keep `/patients/<id>`. Checked in Chromium at 1000 px and 320 px.
+- **Next:** #106 T-06.3, the authorisation tests of US-06.
 - **Blockers:** none.
 
 ## 3. Increment
