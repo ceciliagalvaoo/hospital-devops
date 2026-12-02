@@ -25,7 +25,7 @@
       <tr{% if booked and item.id == booked.id %} class="highlight"{% endif %}>
         <td class="nowrap">{{ weekday_label(item.appointment_date.weekday())[:3] }} {{ item.appointment_date.isoformat() }}</td>
         <td class="nowrap">{{ item.start_time.strftime("%H:%M") }}–{{ item.end_time.strftime("%H:%M") }}</td>
-        <td>{{ item.patient.full_name }} <span class="nowrap">({{ item.patient.record_number }})</span></td>
+        <td>{% if item.patient_id in openable %}<a href="/records/patients/{{ item.patient_id }}">{{ item.patient.full_name }}</a>{% else %}{{ item.patient.full_name }}{% endif %} <span class="nowrap">({{ item.patient.record_number }})</span></td>
         {% if not is_doctor %}<td>{{ item.doctor.full_name }}</td>{% endif %}
         <td>{{ item.reason }}</td>
         <td>{{ item.status.label }}</td>
