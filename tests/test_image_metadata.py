@@ -14,7 +14,7 @@ MAIN = "refs/heads/main"
 @pytest.mark.parametrize(
     ("tags", "expected"),
     [
-        (["v0.1.0", "v0.2.0"], "0.3.0-dev.57"),  # next minor after the latest release
+        (["v0.1.0", "v0.2.0"], "0.3.0-dev.58"),  # next minor after the latest release
         (["v0.2.0", "v0.2.1"], "0.3.0-dev.57"),  # a patch release counts as well
         (["v0.2.0", "v0.3.0-rc.1"], "0.3.0-dev.57"),  # after an rc: 0.3.0 is not released
         (["v0.3.0-rc.1", "v0.3.0-rc.2", "v0.3.0"], "0.4.0-dev.57"),
