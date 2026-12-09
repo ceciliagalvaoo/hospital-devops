@@ -30,6 +30,7 @@ STATE_CHANGING_ROUTES = [
     ("POST", "/api/doctors/{doctor_id}"),
     ("POST", "/api/patients"),
     ("POST", "/api/appointments"),
+    ("POST", "/api/appointments/{appointment_id}/consultation"),
     ("POST", "/appointments/new"),
     ("POST", "/api/staff"),
     ("POST", "/api/staff/{account_id}/deactivate"),

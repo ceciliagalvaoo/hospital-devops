@@ -140,7 +140,8 @@ Each entry records the completed work, the next action and any blockers.
 - **Done:**
   - Lab 10 (a complete CI/CD pipeline with GitHub Actions) planned like Labs 8 and 9, without story points: #309 (scripts and CI stages), #310 (end-to-end tests against the running container), #311 (secrets, variables and environments), #312 (reusable deployment workflow and release bundle, Options A and D of the lab), #313 (full lifecycle and failure drills) and #314 (pipeline documentation, maintenance and the report), in Sprint 3. The release of Sprint 3 (`v0.4.0`, #190) serves as the release steps of #313.
   - #109 T-07.1, the medical record model and migration `0007`: one record per appointment with the visit date, the diagnosis and the notes, its patient and doctor kept equal to the appointment's by a composite foreign key, and records, appointments, patients and doctors that cannot be deleted. Product Owner decisions for US-07: the diagnosis (up to 200 characters) and the notes (up to 4000) are required, the visit date lies between the appointment's date and today, and a saved record is never changed. The migration was applied, rolled back and applied again on a clean development database.
-- **Next:** #110 T-07.2, recording a consultation with the atomic completion of the appointment.
+  - #110 T-07.2, recording a consultation (`app/consultations.py`, `POST /api/appointments/<id>/consultation`): only the appointment's doctor, only while it is scheduled; the visit date between the appointment's date and today, a required diagnosis and notes, every invalid field reported at once. The appointment row is locked, and the record and the status `completed` are saved in one transaction, so a second submission is refused (HTTP 409) and a failed save leaves the appointment scheduled. Checked with curl in a running stack.
+- **Next:** #111 T-07.3, the consultation form and the completion confirmation.
 - **Blockers:** none.
 
 ## 3. Increment
