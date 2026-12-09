@@ -48,7 +48,7 @@ The image is a multi-stage build (`Dockerfile`, `docs/docker-build.md`): a build
 | `app/routes/pages.py` | Pages: `/login`, `/logout`, `/` and the placeholder area pages generated from `app/navigation.py` |
 | `app/routes/patients.py`, `app/routes/patient_pages.py` | Patients (US-03, US-09, US-10): JSON API under `/api/patients` and the pages under `/patients` (registration, search, record, contact edit) |
 | `app/routes/doctors.py`, `app/routes/doctor_pages.py` | Doctors (US-02, US-13): JSON API under `/api/doctors` and the pages under `/doctors` (list, registration, profile, edit) |
-| `app/routes/appointments.py`, `app/routes/appointment_pages.py` | Appointments (US-04, US-05): JSON API under `/api/appointments` (booking, the appointments each account may see) and the pages under `/appointments` (area, booking form) |
+| `app/routes/appointments.py`, `app/routes/appointment_pages.py` | Appointments (US-04, US-05, US-12): JSON API under `/api/appointments` (booking, the appointments each account may see, cancellation) and the pages under `/appointments` (area, booking form, cancellation confirmation) |
 | `app/routes/record_pages.py` | Medical records pages for doctors: the patient's record under `/records/patients/<id>` (US-06) and the patient's medical history under `/records/patients/<id>/history` (US-08) |
 | `app/routes/consultation_pages.py` | Consultation pages for doctors (US-07): the consultation form under `/appointments/<id>/consultation` and the completion confirmation in the appointment list |
 | `app/routes/staff.py`, `app/routes/staff_pages.py` | Staff accounts (US-14, US-15): JSON API under `/api/staff` and the pages under `/staff` (list, creation, deactivation confirmation) |
