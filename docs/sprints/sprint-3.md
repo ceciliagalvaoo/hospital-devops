@@ -124,7 +124,23 @@ Each entry records the completed work, the next action and any blockers.
   - #106 T-06.3, the authorisation tests of US-06: 20 tests, each through the API and the doctor's record page, mapped in `docs/testing/us-06-automated-tests.md`: scheduled and completed appointments give access, a patient of another doctor and a cancelled appointment do not, cancelling the last appointment ends the access, and altered identifiers (other patients and a missing id) get the same HTTP 403, so that the answer does not reveal which records exist. Six faults each fail them.
   - #107 T-06.4, the end-to-end test of US-06 in a browser: a doctor opens an assigned patient's record from their appointment list and sees only their own appointments with the patient, and is refused another doctor's patient and a missing id through direct requests (page and API). The first run showed that a page listing other doctors' appointments would pass, because the synthetic patient saw only one doctor; the test now books the patient with the second doctor too. Six faults each fail it.
   - Product Owner decision: the midpoint check of 2026-12-06 (§1.4) is recorded in the work log with the first task of US-07 rather than in a pull request of its own.
-- **Next:** close US-06 (13 of 24 points), then US-07 (#109–#114).
+  - US-06 (3 points) closed after every criterion was checked, with the image `sha-b078bc9` (`0.4.0-dev.201`) published, verified and deployed to the ephemeral environment.
+- **Next:** US-07 (#109–#114).
+- **Blockers:** none.
+
+### 2026-12-06
+
+- **Done:**
+  - Midpoint check (§1.4, the improvement action of the Sprint 2 retrospective): US-04 (8), US-05 (2) and US-06 (3) are done, 13 of the 24 forecast points, which meets the midpoint target of 13 points and is above the 12-point threshold, so the scope is not re-planned. Remaining: US-07 (5), US-08 (3) and US-12 (3), 11 points in 14 tasks. Recorded with #109 on 2026-12-09, by the Product Owner's decision of 2026-12-02.
+- **Next:** US-07 (#109–#114).
+- **Blockers:** none.
+
+### 2026-12-09
+
+- **Done:**
+  - Lab 10 (a complete CI/CD pipeline with GitHub Actions) planned like Labs 8 and 9, without story points: #309 (scripts and CI stages), #310 (end-to-end tests against the running container), #311 (secrets, variables and environments), #312 (reusable deployment workflow and release bundle, Options A and D of the lab), #313 (full lifecycle and failure drills) and #314 (pipeline documentation, maintenance and the report), in Sprint 3. The release of Sprint 3 (`v0.4.0`, #190) serves as the release steps of #313.
+  - #109 T-07.1, the medical record model and migration `0007`: one record per appointment with the visit date, the diagnosis and the notes, its patient and doctor kept equal to the appointment's by a composite foreign key, and records, appointments, patients and doctors that cannot be deleted. Product Owner decisions for US-07: the diagnosis (up to 200 characters) and the notes (up to 4000) are required, the visit date lies between the appointment's date and today, and a saved record is never changed. The migration was applied, rolled back and applied again on a clean development database.
+- **Next:** #110 T-07.2, recording a consultation with the atomic completion of the appointment.
 - **Blockers:** none.
 
 ## 3. Increment

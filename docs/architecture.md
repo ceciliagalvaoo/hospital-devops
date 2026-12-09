@@ -62,7 +62,7 @@ The image is a multi-stage build (`Dockerfile`, `docs/docker-build.md`): a build
 | `app/db.py` | Engine from `DATABASE_URL`, per-request database session, naming convention of constraints, database availability check |
 | `app/seed.py` | Development-only command that creates one account per role |
 | `app/templates/`, `app/static/` | Page templates, with shared form macros (`_form.html`, `_availability.html`), and the stylesheet |
-| `migrations/` | Alembic environment and revisions `0001` (baseline), `0002` (staff accounts), `0003` (staff sessions), `0004` (patients), `0005` (doctors and availability), `0006` (appointments) |
+| `migrations/` | Alembic environment and revisions `0001` (baseline), `0002` (staff accounts), `0003` (staff sessions), `0004` (patients), `0005` (doctors and availability), `0006` (appointments), `0007` (medical records) |
 | `scripts/image_metadata.py` | Computes the version label and the image tags of a CI publication |
 | `tests/` | Unit, integration, end-to-end, container smoke, published-image and CI contract tests (§6) |
 
@@ -77,6 +77,7 @@ erDiagram
     doctors ||--o{ doctor_availability : "works"
     patients ||--o{ appointments : "has"
     doctors ||--o{ appointments : "attends"
+    appointments ||--o| medical_records : "is recorded in"
     staff_accounts {
         integer id PK
         varchar_64 login UK "unique"
@@ -126,6 +127,16 @@ erDiagram
         varchar_20 status "scheduled | completed | cancelled (check constraint)"
         timestamptz created_at "default now()"
     }
+    medical_records {
+        integer id PK
+        integer appointment_id FK "unique: one record per appointment; on delete restrict"
+        integer patient_id FK "the appointment's patient (composite key), indexed"
+        integer doctor_id FK "the appointment's doctor (composite key), indexed"
+        date visit_date "from the appointment's date to today (rule of #110)"
+        varchar_200 diagnosis "required, not blank (check constraint)"
+        varchar_4000 notes "required, not blank (check constraint)"
+        timestamptz created_at "default now()"
+    }
 ```
 
 - **Staff accounts** are the only users; patients are data, not users ([requirements.md](requirements.md) §2.1). The role is stored as text with a check constraint (`native_enum=False`), so new roles need no PostgreSQL enum migration. Logins are stored and compared in lower case (decided in the Sprint 2 planning, #15). Administrators create accounts (US-14) and deactivate them (US-15); an account is never deleted, and an administrator cannot deactivate its own account, so at least one active administrator remains.
@@ -133,6 +144,7 @@ erDiagram
 - **Doctors** are profiles of staff accounts with the doctor role, at most one per account, so a doctor logs in with that account; the account cannot be deleted while it has a profile. The specialisation comes from a fixed list in `app/models/doctor.py`, and the availability is a set of **weekly ranges** (weekday, start and end time) that repeat every week and are removed with the profile; the database rejects malformed ranges, and the registration and update rules (#56, #62) also require ranges on a 30-minute grid that do not overlap on the same day. An update replaces the name, the specialisation and the ranges; the profile stays linked to its account (US-13). Choosing an existing doctor account, the fixed list and weekly ranges were decided by the Product Owner on 2026-11-26 (#55). Doctors are deactivated instead of deleted, so their appointments remain (US-16).
 - **Appointments** (US-04) book one 30-minute slot of a doctor for a patient, on the hospital's local date and time, the same clock as the weekly availability, so no time-zone conversion is needed. The reason is required and administrative, never clinical. A partial unique index on doctor, date and start time, for scheduled appointments only, refuses a second booking of a slot even when two bookings arrive at the same time; a cancelled or completed appointment no longer holds its slot (US-12). Appointments are never deleted, and patients and doctors with appointments cannot be deleted. The fixed length, the local date and time and the required reason were decided by the Product Owner on 2026-12-01 (#74).
 - **Doctor-patient relationship** (US-06): a doctor opens a patient's record only with a scheduled or completed appointment with that patient; a cancelled appointment does not count (Product Owner decision of 2026-12-02, #104). The check runs on the server for every request, and a doctor receives HTTP 403 also for an unknown patient id.
+- **Medical records** (US-07) hold the clinical outcome of one consultation: the visit date, the diagnosis and the notes, all required, recorded by the appointment's doctor when completing it. There is at most one record per appointment. Its patient and doctor are stored for reading a patient's history (US-08), and a composite foreign key to the appointment's `(id, patient_id, doctor_id)` makes the database refuse a record whose patient or doctor differs from the appointment's. A record is never edited or deleted, and an appointment with a record cannot be deleted. Required notes, the visit date between the appointment's date and today, and records that are never changed were decided by the Product Owner on 2026-12-09 (#109). Clinical data lives only in this table: patients and appointments stay administrative.
 - **Sessions** are stored server-side, so logout and deactivation take effect immediately: deactivating an account deletes its sessions, and a session of an inactive account is rejected in any case. Only a hash of the random cookie token is stored; a database leak does not reveal usable tokens.
 - **Migrations** are the only way to change the schema. Constraint names follow a fixed naming convention (`pk_`, `uq_`, `ck_`, `fk_`, `ix_` in `app/db.py`), so migrations are reviewable and reversible. A test compares the models with the migrations (`alembic check` equivalent) and every revision is applied and rolled back in the test database.
 

@@ -10,6 +10,7 @@ from sqlalchemy import (
     Index,
     String,
     Time,
+    UniqueConstraint,
     func,
     text,
 )
@@ -61,6 +62,9 @@ class Appointment(Base):
             unique=True,
             postgresql_where=text("status = 'scheduled'"),
         ),
+        # The target of the medical record's composite foreign key (US-07): a record's patient
+        # and doctor are always those of its appointment.
+        UniqueConstraint("id", "patient_id", "doctor_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
