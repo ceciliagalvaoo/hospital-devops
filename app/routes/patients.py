@@ -1,9 +1,10 @@
-"""JSON API for patient records: registration (US-03), search (US-09), contact updates (US-10)
-and opening a record (US-06).
+"""JSON API for patient records: registration (US-03), search (US-09), contact updates (US-10),
+opening a record (US-06) and the medical history (US-08).
 
 Receptionists and administrators register, search and edit patients, following the RBAC matrix
 (docs/requirements.md §2.2); doctors receive HTTP 403. Doctors open only the records of patients
-with a scheduled or completed appointment with them (§2.4)."""
+with a scheduled or completed appointment with them (§2.4); only doctors read medical histories,
+and only of those patients."""
 
 from datetime import date
 from typing import Annotated
@@ -14,7 +15,8 @@ from starlette.responses import Response
 
 from app.access import DbSession, require_roles
 from app.appointments import NotYourPatient, patient_for
-from app.models import Patient, Role, StaffAccount
+from app.medical_history import medical_history
+from app.models import MedicalRecord, Patient, Role, StaffAccount
 from app.patients import (
     InvalidPatient,
     InvalidSearch,
@@ -35,6 +37,7 @@ PatientStaff = Annotated[
 RecordReader = Annotated[
     StaffAccount, Depends(require_roles(Role.RECEPTIONIST, Role.DOCTOR, Role.ADMINISTRATOR))
 ]
+HistoryReader = Annotated[StaffAccount, Depends(require_roles(Role.DOCTOR))]
 NOT_YOUR_PATIENT = "You have no appointment with this patient."
 
 
@@ -120,3 +123,36 @@ def open_record(
     if patient is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     return patient_response(patient)
+
+
+def record_response(record: MedicalRecord) -> dict[str, object]:
+    return {
+        "id": record.id,
+        "appointment_id": record.appointment_id,
+        "visit_date": record.visit_date.isoformat(),
+        "doctor": {
+            "id": record.doctor.id,
+            "full_name": record.doctor.full_name,
+            "specialisation": record.doctor.specialisation.value,
+        },
+        "diagnosis": record.diagnosis,
+        "notes": record.notes,
+        "recorded_at": record.created_at.isoformat(),
+    }
+
+
+@router.get("/{patient_id}/medical-history")
+def read_medical_history(
+    db: DbSession, account: HistoryReader, patient_id: int
+) -> dict[str, object]:
+    """The patient's medical records, oldest first, with the doctor who wrote each (US-08).
+    Receptionists and administrators receive HTTP 403; so does a doctor without a scheduled or
+    completed appointment with the patient, also for an id that does not exist."""
+    try:
+        history = medical_history(db, account, patient_id)
+    except NotYourPatient as refused:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, NOT_YOUR_PATIENT) from refused
+    return {
+        "patient": patient_response(history.patient),
+        "records": [record_response(record) for record in history.records],
+    }
