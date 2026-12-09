@@ -116,7 +116,7 @@ Verified: `main` is protected by the repository ruleset **Protect main** (active
 - a pull request is required before merging, with 0 required approvals;
 - force pushes (non-fast-forward updates) are blocked;
 - deletion of `main` is blocked.
-- since 2026-11-07 (#141), the CI checks `Lint`, `Tests`, `E2E` and `Container` must pass, with the branch up to date with `main`, and only merge commits are allowed (see docs/development/branching-strategy.md §3 and §7).
+- since 2026-11-07 (#141), the CI checks must pass, with the branch up to date with `main`, and only merge commits are allowed (see docs/development/branching-strategy.md §3 and §7); since #309 (Lab 10) they are `Version`, `Lint`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` and `Container`, before that `Lint`, `Tests`, `E2E` and `Container`.
 
 This is an individual project, so there is no second reviewer. Each pull request is reviewed by its author: the full diff is checked and a comment records what was verified before merging. Verified: review comments on #163 and #165. Pull requests are merged with a merge commit to preserve the branch history.
 

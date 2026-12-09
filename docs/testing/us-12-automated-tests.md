@@ -1,6 +1,6 @@
 # US-12 automated tests
 
-This document maps each acceptance criterion of US-12, cancel an appointment ([backlog.md](../backlog.md) §3), and each case of T-12.3 (#95) to the automated tests that verify it. All tests use synthetic accounts, patients and doctors, never real data. The integration tests run in the `Tests` job of CI and the browser end-to-end tests in the `E2E` job, on every pull request. No manual test cases are defined for US-12 ([testing.md](../testing.md)): cancelling is a single confirmed action, and its confirmation, refusals and status display are automated.
+This document maps each acceptance criterion of US-12, cancel an appointment ([backlog.md](../backlog.md) §3), and each case of T-12.3 (#95) to the automated tests that verify it. All tests use synthetic accounts, patients and doctors, never real data. The integration tests run in the `Integration tests` job of CI and the browser end-to-end tests in the `E2E` job, on every pull request. No manual test cases are defined for US-12 ([testing.md](../testing.md)): cancelling is a single confirmed action, and its confirmation, refusals and status display are automated.
 
 Run them locally against the test database ([testing.md](../development/testing.md)):
 

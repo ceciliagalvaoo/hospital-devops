@@ -1,6 +1,6 @@
 # US-15 automated tests
 
-This document maps each acceptance criterion of US-15, deactivate a staff account ([backlog.md](../backlog.md) §3), and each case of T-15.3 (#22) to the automated tests that verify it. All tests use synthetic accounts and passwords, never real data. The unit and integration tests run in the `Tests` job of CI on every pull request; the browser end-to-end tests (T-15.4, #23) run with `pytest -m e2e` in the `E2E` job.
+This document maps each acceptance criterion of US-15, deactivate a staff account ([backlog.md](../backlog.md) §3), and each case of T-15.3 (#22) to the automated tests that verify it. All tests use synthetic accounts and passwords, never real data. The unit and integration tests run in the `Unit tests` and `Integration tests` jobs of CI on every pull request; the browser end-to-end tests (T-15.4, #23) run with `pytest -m e2e` in the `E2E` job.
 
 Run them locally against the test database ([testing.md](../development/testing.md)):
 
