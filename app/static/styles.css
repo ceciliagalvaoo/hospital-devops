@@ -410,3 +410,29 @@ tr.highlight {
 textarea {
   resize: vertical;
 }
+
+/* Medical history: one card per consultation, oldest first (US-08). */
+.history {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.history .record {
+  max-width: none;
+}
+
+.history dd {
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  white-space: pre-line;
+}

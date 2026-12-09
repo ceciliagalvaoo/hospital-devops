@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Medical history of {{ patient.full_name }}{% endblock %}
+{% block content %}
+<h1>Medical history of {{ patient.full_name }}</h1>
+<p>Record number <span class="nowrap" data-testid="record-number">{{ patient.record_number }}</span>, born <span class="nowrap">{{ patient.date_of_birth.isoformat() }}</span>.</p>
+{% if records %}
+<p>{{ records | length }} {{ "consultation" if records | length == 1 else "consultations" }}, from the oldest to the most recent, by every doctor who recorded one.</p>
+<ol class="history">
+  {% for record in records %}
+  <li class="card">
+    <h2>{{ weekday_label(record.visit_date.weekday()) }}, <span class="nowrap">{{ record.visit_date.isoformat() }}</span></h2>
+    <dl class="record">
+      <dt>Diagnosis</dt>
+      <dd>{{ record.diagnosis }}</dd>
+      <dt>Notes</dt>
+      <dd class="notes">{{ record.notes }}</dd>
+      <dt>Doctor</dt>
+      <dd>{{ record.doctor.full_name }}, {{ record.doctor.specialisation.label }}</dd>
+      <dt>Recorded</dt>
+      {% set saved = hospital_time(record.created_at) %}
+      <dd class="nowrap">{{ saved.date().isoformat() }} {{ saved.strftime("%H:%M") }}</dd>
+    </dl>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="message notice" role="status">No medical records yet. A record is added here when a doctor completes a consultation with this patient.</p>
+{% endif %}
+<p class="actions"><a href="/records/patients/{{ patient.id }}">Back to the patient's record</a> <a href="/appointments">Back to your appointments</a></p>
+{% endblock %}
