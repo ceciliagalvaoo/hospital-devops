@@ -50,6 +50,7 @@ The image is a multi-stage build (`Dockerfile`, `docs/docker-build.md`): a build
 | `app/routes/doctors.py`, `app/routes/doctor_pages.py` | Doctors (US-02, US-13): JSON API under `/api/doctors` and the pages under `/doctors` (list, registration, profile, edit) |
 | `app/routes/appointments.py`, `app/routes/appointment_pages.py` | Appointments (US-04, US-05): JSON API under `/api/appointments` (booking, the appointments each account may see) and the pages under `/appointments` (area, booking form) |
 | `app/routes/record_pages.py` | Medical records pages for doctors (US-06): the patient's record under `/records/patients/<id>` |
+| `app/routes/consultation_pages.py` | Consultation pages for doctors (US-07): the consultation form under `/appointments/<id>/consultation` and the completion confirmation in the appointment list |
 | `app/routes/staff.py`, `app/routes/staff_pages.py` | Staff accounts (US-14, US-15): JSON API under `/api/staff` and the pages under `/staff` (list, creation, deactivation confirmation) |
 | `app/patients.py`, `app/doctors.py`, `app/accounts.py`, `app/appointments.py`, `app/consultations.py` | Business rules of each area, shared by its JSON API and its pages: validation that reports every invalid field at once (`Invalid*` errors with a message per field), registration, search, updates, account creation and deactivation |
 | `app/access.py` | Reusable dependencies: `CurrentAccount` (HTTP 401) and `require_roles(...)` (HTTP 403) |

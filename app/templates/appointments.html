@@ -4,6 +4,9 @@
 {% if booked %}
 <p class="message notice" role="status">Appointment booked: {{ booked.patient.full_name }} <span class="nowrap">({{ booked.patient.record_number }})</span> with {{ booked.doctor.full_name }} on {{ weekday_label(booked.appointment_date.weekday()) }}, <span class="nowrap">{{ booked.appointment_date.isoformat() }},</span> from {{ booked.start_time.strftime("%H:%M") }} to {{ booked.end_time.strftime("%H:%M") }}.</p>
 {% endif %}
+{% if completed %}
+<p class="message notice" role="status">Consultation recorded: {{ completed.patient.full_name }} <span class="nowrap">({{ completed.patient.record_number }})</span> on {{ weekday_label(completed.appointment_date.weekday()) }}, <span class="nowrap">{{ completed.appointment_date.isoformat() }}.</span> The appointment is completed.</p>
+{% endif %}
 <h1>Appointments</h1>
 {% if is_doctor %}
 <p>Your own appointments: only the patients booked with you.</p>
@@ -22,13 +25,13 @@
     </thead>
     <tbody>
       {% for item in appointments %}
-      <tr{% if booked and item.id == booked.id %} class="highlight"{% endif %}>
+      <tr{% if (booked and item.id == booked.id) or (completed and item.id == completed.id) %} class="highlight"{% endif %}>
         <td class="nowrap">{{ weekday_label(item.appointment_date.weekday())[:3] }} {{ item.appointment_date.isoformat() }}</td>
         <td class="nowrap">{{ item.start_time.strftime("%H:%M") }}–{{ item.end_time.strftime("%H:%M") }}</td>
         <td>{% if item.patient_id in openable %}<a href="/records/patients/{{ item.patient_id }}">{{ item.patient.full_name }}</a>{% else %}{{ item.patient.full_name }}{% endif %} <span class="nowrap">({{ item.patient.record_number }})</span></td>
         {% if not is_doctor %}<td>{{ item.doctor.full_name }}</td>{% endif %}
         <td>{{ item.reason }}</td>
-        <td>{{ item.status.label }}</td>
+        <td>{{ item.status.label }}{% if item.id in recordable %} <a class="nowrap" href="/appointments/{{ item.id }}/consultation">Record consultation<span class="visually-hidden"> for {{ item.patient.full_name }}, {{ item.appointment_date.isoformat() }} {{ item.start_time.strftime("%H:%M") }}</span></a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

@@ -8,11 +8,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
 from app.access import NOT_PERMITTED
+from app.consultations import NOT_SCHEDULED
 from app.csrf import CROSS_ORIGIN, INVALID_TOKEN, csrf_protect
+from app.models import AppointmentStatus
 from app.routes import (
     appointment_pages,
     appointments,
     auth,
+    consultation_pages,
     doctor_pages,
     doctors,
     health,
@@ -23,6 +26,7 @@ from app.routes import (
     staff,
     staff_pages,
 )
+from app.routes.appointments import NOT_YOUR_APPOINTMENT
 from app.routes.patients import NOT_YOUR_PATIENT
 from app.templating import render, wants_html
 
@@ -38,6 +42,18 @@ PAGE_ERRORS = {
     NOT_YOUR_PATIENT: (
         "Access denied",
         "You can open only the records of patients who have an appointment with you.",
+    ),
+    NOT_YOUR_APPOINTMENT: (
+        "Access denied",
+        "You can record consultations only for your own appointments.",
+    ),
+    NOT_SCHEDULED[AppointmentStatus.COMPLETED]: (
+        "Consultation already recorded",
+        NOT_SCHEDULED[AppointmentStatus.COMPLETED],
+    ),
+    NOT_SCHEDULED[AppointmentStatus.CANCELLED]: (
+        "Appointment cancelled",
+        NOT_SCHEDULED[AppointmentStatus.CANCELLED],
     ),
     "Not Found": ("Page not found", "This page does not exist."),
 }
@@ -97,6 +113,7 @@ def create_app() -> FastAPI:
     application.include_router(staff_pages.router)
     application.include_router(appointment_pages.router)
     application.include_router(record_pages.router)
+    application.include_router(consultation_pages.router)
     application.include_router(patients.router)
     application.include_router(doctors.router)
     application.include_router(staff.router)

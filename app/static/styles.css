@@ -132,7 +132,8 @@ input[type="date"],
 input[type="tel"],
 input[type="email"],
 input[type="time"],
-select {
+select,
+textarea {
   width: 100%;
   padding: 0.6rem 0.75rem;
   font: inherit;
@@ -220,7 +221,8 @@ button:hover {
   font-weight: 600;
 }
 
-.field.invalid input {
+.field.invalid input,
+.field.invalid textarea {
   border: 2px solid var(--error);
 }
 
@@ -402,4 +404,9 @@ tr.highlight {
 .availability-summary ul {
   margin: 0.5rem 0 0;
   padding-left: 1.25rem;
+}
+
+/* Consultation form: the appointment being completed (US-07). */
+textarea {
+  resize: vertical;
 }

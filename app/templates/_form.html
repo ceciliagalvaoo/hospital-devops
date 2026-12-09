@@ -13,6 +13,19 @@
 </div>
 {% endmacro %}
 
+{% macro textarea_field(name, label, values, errors, hint=None, required=False, autofocus=False, attrs="", rows=6) %}
+<div class="field{% if errors[name] %} invalid{% endif %}">
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="required">(required)</span>{% endif %}</label>
+  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+  {% if errors[name] %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+  <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}"
+    {%- if required %} aria-required="true"{% endif %}
+    {%- if errors[name] %} aria-invalid="true"{% endif %}
+    {%- if hint or errors[name] %} aria-describedby="{% if hint %}{{ name }}-hint{% endif %}{% if hint and errors[name] %} {% endif %}{% if errors[name] %}{{ name }}-error{% endif %}"{% endif %}
+    {%- if autofocus %} autofocus{% endif %} {{ attrs | safe }}>{{ values.get(name, '') }}</textarea>
+</div>
+{% endmacro %}
+
 {% macro error_summary(errors, heading) %}
 {% if errors %}
 <div class="message error" role="alert" id="error-summary">
