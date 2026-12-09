@@ -7,24 +7,30 @@ same bookings; it offers only active patients and active doctors, with each doct
 availability. The appointments area lists the appointments the account may see (US-05):
 doctors only their own, receptionists and administrators all of them, with a link to book.
 A doctor's scheduled appointments link to the consultation form from their date on, and the
-list confirms a recorded consultation (US-07).
+list confirms a recorded consultation (US-07). Receptionists and administrators cancel a
+scheduled appointment after a confirmation page (US-12); the list shows who cancelled each
+cancelled appointment and when, in hospital time, and confirms the cancellation.
 """
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from starlette.responses import Response
 
 from app.access import DbSession, require_roles
 from app.appointments import (
+    NOT_CANCELLABLE,
     RELATING_STATUSES,
     InvalidBooking,
+    NotCancellable,
     appointments_for,
+    cancel_appointment,
     create_appointment,
     doctor_profile_of,
     hospital_now,
+    hospital_time,
     validate_booking,
 )
 from app.models import (
@@ -55,6 +61,7 @@ def appointments_area(
     account: AreaAccount,
     booked: int | None = None,
     completed: int | None = None,
+    cancelled: int | None = None,
 ) -> Response:
     is_doctor = account.role is Role.DOCTOR
     appointment = db.get(Appointment, booked) if booked and not is_doctor else None
@@ -81,7 +88,13 @@ def appointments_area(
             and a.status is AppointmentStatus.SCHEDULED
             and a.appointment_date <= hospital_now().date()
         },
+        # Receptionists and administrators cancel scheduled appointments (US-12).
+        "cancellable": {
+            a.id for a in appointments if not is_doctor and a.status is AppointmentStatus.SCHEDULED
+        },
+        "cancelled": next((a for a in appointments if not is_doctor and a.id == cancelled), None),
         "weekday_label": lambda day: Weekday(day).label,
+        "hospital_time": hospital_time,
     }
     return render(request, "appointments.html", context, account=account)
 
@@ -144,3 +157,50 @@ def booking_submit(
         )
     # Post/Redirect/Get: reloading the confirmation never books the slot twice.
     return RedirectResponse(f"/appointments?booked={appointment.id}", status.HTTP_303_SEE_OTHER)
+
+
+def _cancellation(request, account, appointment, refused=None, status_code=status.HTTP_200_OK):
+    context = {
+        "appointment": appointment,
+        "weekday_label": Weekday(appointment.appointment_date.weekday()).label,
+        "refused": refused,
+    }
+    return render(
+        request, "appointment_cancel.html", context, account=account, status_code=status_code
+    )
+
+
+def _appointment_or_404(db: DbSession, appointment_id: int) -> Appointment:
+    appointment = db.get(Appointment, appointment_id)
+    if appointment is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return appointment
+
+
+@router.get("/appointments/{appointment_id:int}/cancel")
+def cancellation_confirmation(
+    request: Request, db: DbSession, account: Scheduler, appointment_id: int
+) -> Response:
+    """Ask for confirmation before cancelling; explain when the appointment cannot be."""
+    appointment = _appointment_or_404(db, appointment_id)
+    if appointment.status is not AppointmentStatus.SCHEDULED:
+        refused = NOT_CANCELLABLE[appointment.status]
+        return _cancellation(request, account, appointment, refused, status.HTTP_409_CONFLICT)
+    return _cancellation(request, account, appointment)
+
+
+@router.post("/appointments/{appointment_id:int}/cancel")
+def cancellation_submit(
+    request: Request, db: DbSession, account: Scheduler, appointment_id: int
+) -> Response:
+    try:
+        appointment = cancel_appointment(db, account, appointment_id)
+    except NotCancellable as refused:
+        appointment = _appointment_or_404(db, appointment_id)
+        return _cancellation(
+            request, account, appointment, refused.message, status.HTTP_409_CONFLICT
+        )
+    if appointment is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    # Post/Redirect/Get: reloading the confirmation never submits twice.
+    return RedirectResponse(f"/appointments?cancelled={appointment.id}", status.HTTP_303_SEE_OTHER)

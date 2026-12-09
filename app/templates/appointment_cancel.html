@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{% if refused %}Error: {% endif %}Cancel an appointment{% endblock %}
+{% block content %}
+<h1>Cancel an appointment</h1>
+{% if refused %}
+<p class="message error" role="alert">{{ refused }}</p>
+{% endif %}
+<dl class="card record">
+  <dt>Patient</dt>
+  <dd>{{ appointment.patient.full_name }} <span class="nowrap">({{ appointment.patient.record_number }})</span></dd>
+  <dt>Doctor</dt>
+  <dd>{{ appointment.doctor.full_name }}</dd>
+  <dt>Date and time</dt>
+  <dd>{{ weekday_label }}, <span class="nowrap">{{ appointment.appointment_date.isoformat() }},</span> <span class="nowrap">{{ appointment.start_time.strftime("%H:%M") }}–{{ appointment.end_time.strftime("%H:%M") }}</span></dd>
+  <dt>Reason</dt>
+  <dd>{{ appointment.reason }}</dd>
+  <dt>Status</dt>
+  <dd>{{ appointment.status.label }}</dd>
+</dl>
+{% if refused %}
+<p class="actions"><a href="/appointments">Back to appointments</a></p>
+{% else %}
+<div class="card">
+  <p>Cancel this appointment?</p>
+  <ul>
+    <li>It stays in the list with the status "Cancelled", with your account and the time.</li>
+    <li>Its slot can be booked again, for this or another patient.</li>
+    <li>A cancellation cannot be undone; book a new appointment if needed.</li>
+  </ul>
+  <form method="post" action="/appointments/{{ appointment.id }}/cancel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="actions">
+      <button type="submit">Cancel appointment</button>
+      <a href="/appointments">Keep the appointment</a>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
