@@ -6,6 +6,8 @@ The form applies the rules of app/appointments.py, so the page and the API accep
 same bookings; it offers only active patients and active doctors, with each doctor's weekly
 availability. The appointments area lists the appointments the account may see (US-05):
 doctors only their own, receptionists and administrators all of them, with a link to book.
+A doctor's scheduled appointments link to the consultation form from their date on, and the
+list confirms a recorded consultation (US-07).
 """
 
 from typing import Annotated
@@ -25,7 +27,15 @@ from app.appointments import (
     hospital_now,
     validate_booking,
 )
-from app.models import Appointment, Doctor, Patient, Role, StaffAccount, Weekday
+from app.models import (
+    Appointment,
+    AppointmentStatus,
+    Doctor,
+    Patient,
+    Role,
+    StaffAccount,
+    Weekday,
+)
 from app.templating import render
 
 router = APIRouter(include_in_schema=False)
@@ -40,7 +50,11 @@ FIELDS = ("patient_id", "doctor_id", "appointment_date", "start_time", "reason")
 
 @router.get("/appointments")
 def appointments_area(
-    request: Request, db: DbSession, account: AreaAccount, booked: int | None = None
+    request: Request,
+    db: DbSession,
+    account: AreaAccount,
+    booked: int | None = None,
+    completed: int | None = None,
 ) -> Response:
     is_doctor = account.role is Role.DOCTOR
     appointment = db.get(Appointment, booked) if booked and not is_doctor else None
@@ -57,6 +71,16 @@ def appointments_area(
         "appointments": appointments,
         "openable": openable,
         "booked": appointment,
+        # The confirmation of a recorded consultation (US-07), only for the doctor's own.
+        "completed": next((a for a in appointments if is_doctor and a.id == completed), None),
+        # A doctor records the consultation of a scheduled appointment from its date on.
+        "recordable": {
+            a.id
+            for a in appointments
+            if is_doctor
+            and a.status is AppointmentStatus.SCHEDULED
+            and a.appointment_date <= hospital_now().date()
+        },
         "weekday_label": lambda day: Weekday(day).label,
     }
     return render(request, "appointments.html", context, account=account)

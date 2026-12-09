@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_form.html" import field, textarea_field, error_summary %}
+{% block title %}{% if errors %}Error: {% endif %}Record the consultation{% endblock %}
+{% block content %}
+<h1>Record the consultation</h1>
+{{ error_summary(errors, "The consultation was not recorded. Check these fields:") }}
+{% set first_error = (errors | list | first) if errors else "diagnosis" %}
+<dl class="card record">
+  <dt>Patient</dt>
+  <dd>{{ appointment.patient.full_name }} <span class="nowrap">({{ appointment.patient.record_number }})</span></dd>
+  <dt>Appointment</dt>
+  <dd>{{ weekday_label }}, <span class="nowrap">{{ appointment.appointment_date.isoformat() }},</span> <span class="nowrap">{{ appointment.start_time.strftime("%H:%M") }}–{{ appointment.end_time.strftime("%H:%M") }}</span></dd>
+  <dt>Reason</dt>
+  <dd>{{ appointment.reason }}</dd>
+</dl>
+<form class="card patient-form" method="post" action="/appointments/{{ appointment.id }}/consultation" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ field("visit_date", "Visit date", "date", values, errors, hint="From the appointment's date to today.", required=True, autofocus=first_error == "visit_date") }}
+  {{ field("diagnosis", "Diagnosis", "text", values, errors, hint="Up to 200 characters.", required=True, autofocus=first_error == "diagnosis", attrs='maxlength="200"') }}
+  {{ textarea_field("notes", "Notes", values, errors, hint="The findings and the care given, up to 4000 characters.", required=True, autofocus=first_error == "notes", attrs='maxlength="4000"') }}
+  <p class="hint">Completing the consultation saves this record and marks the appointment completed. The record cannot be changed afterwards.</p>
+  <div class="actions">
+    <button type="submit">Complete consultation</button>
+    <a href="/appointments">Cancel</a>
+  </div>
+</form>
+{% endblock %}
