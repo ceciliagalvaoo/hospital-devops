@@ -1,10 +1,11 @@
-"""JSON API for appointments: booking (US-04), the appointment list (US-05) and recording a
-consultation (US-07).
+"""JSON API for appointments: booking (US-04), the appointment list (US-05), recording a
+consultation (US-07) and cancelling an appointment (US-12).
 
 Receptionists and administrators book appointments, following the RBAC matrix
 (docs/requirements.md §2.2); doctors receive HTTP 403. Every role reads appointments: doctors
 only their own, and HTTP 403 for an appointment of another doctor (§2.4). Only the doctor of an
 appointment records its consultation; receptionists and administrators receive HTTP 403.
+Receptionists and administrators cancel appointments; doctors receive HTTP 403 (§2.2).
 """
 
 from typing import Annotated
@@ -16,8 +17,10 @@ from starlette.responses import Response
 from app.access import DbSession, require_roles
 from app.appointments import (
     InvalidBooking,
+    NotCancellable,
     NotYourAppointment,
     appointments_for,
+    cancel_appointment,
     create_appointment,
     hospital_now,
     validate_booking,
@@ -45,7 +48,8 @@ NOT_YOUR_APPOINTMENT = "This appointment belongs to another doctor."
 DoctorAccount = Annotated[StaffAccount, Depends(require_roles(Role.DOCTOR))]
 
 
-def appointment_response(appointment: Appointment) -> dict[str, str | int]:
+def appointment_response(appointment: Appointment) -> dict[str, str | int | None]:
+    cancelled_by = appointment.cancelled_by
     return {
         "id": appointment.id,
         "record_number": appointment.patient.record_number,
@@ -57,6 +61,8 @@ def appointment_response(appointment: Appointment) -> dict[str, str | int]:
         "end_time": appointment.end_time.isoformat("minutes"),
         "reason": appointment.reason,
         "status": appointment.status.value,
+        "cancelled_at": appointment.cancelled_at.isoformat() if appointment.cancelled_at else None,
+        "cancelled_by": cancelled_by.login if cancelled_by else None,
     }
 
 
@@ -69,7 +75,7 @@ def book(
     appointment_date: Annotated[str, Form()] = "",
     start_time: Annotated[str, Form()] = "",
     reason: Annotated[str, Form()] = "",
-) -> dict[str, str | int] | Response:
+) -> dict[str, str | int | None] | Response:
     """Book a 30-minute appointment with status "scheduled". Invalid data, a past slot, a slot
     outside the doctor's availability or a slot already booked return HTTP 422 with a message
     for each field, and nothing is saved."""
@@ -87,13 +93,15 @@ def book(
 
 
 @router.get("")
-def list_appointments(db: DbSession, account: Reader) -> list[dict[str, str | int]]:
+def list_appointments(db: DbSession, account: Reader) -> list[dict[str, str | int | None]]:
     """The appointments the account may see, by date and time: a doctor's own only."""
     return [appointment_response(item) for item in appointments_for(db, account)]
 
 
 @router.get("/{appointment_id}")
-def read_appointment(db: DbSession, account: Reader, appointment_id: int) -> dict[str, str | int]:
+def read_appointment(
+    db: DbSession, account: Reader, appointment_id: int
+) -> dict[str, str | int | None]:
     """One appointment; HTTP 403 when a doctor asks for another doctor's, 404 when unknown."""
     try:
         appointment = visible_appointment(db, account, appointment_id)
@@ -150,3 +158,17 @@ def record(
     except NotRecordable as refused:
         raise HTTPException(status.HTTP_409_CONFLICT, refused.message) from refused
     return record_response(saved, appointment)
+
+
+@router.post("/{appointment_id}/cancel")
+def cancel(db: DbSession, account: Scheduler, appointment_id: int) -> dict[str, str | int | None]:
+    """Cancel a scheduled appointment (US-12): the status becomes "cancelled" with who cancelled
+    it and when, the appointment is kept and its slot can be booked again. HTTP 404 for an unknown
+    appointment and 409 when it is completed or already cancelled; nothing changes then."""
+    try:
+        appointment = cancel_appointment(db, account, appointment_id)
+    except NotCancellable as refused:
+        raise HTTPException(status.HTTP_409_CONFLICT, refused.message) from refused
+    if appointment is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return appointment_response(appointment)

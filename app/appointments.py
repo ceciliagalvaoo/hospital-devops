@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -250,7 +250,11 @@ def doctor_profile_of(db: Session, account: StaffAccount) -> Doctor | None:
 
 
 def _with_people(statement):
-    return statement.options(selectinload(Appointment.patient), selectinload(Appointment.doctor))
+    return statement.options(
+        selectinload(Appointment.patient),
+        selectinload(Appointment.doctor),
+        selectinload(Appointment.cancelled_by),
+    )
 
 
 def appointments_for(db: Session, account: StaffAccount) -> list[Appointment]:
@@ -317,3 +321,50 @@ def patient_for(db: Session, account: StaffAccount, patient_id: int) -> Patient 
         if profile is None or not has_appointment_with(db, profile.id, patient_id):
             raise NotYourPatient(patient_id)
     return db.get(Patient, patient_id)
+
+
+# Decisions of the Product Owner for US-12 (2026-12-09): any scheduled appointment can be
+# cancelled, also one whose time has passed without a consultation (a patient who did not come);
+# the hospital keeps who cancelled it and when. Completed and cancelled appointments cannot be.
+NOT_CANCELLABLE = {
+    AppointmentStatus.COMPLETED: "This appointment is completed: its consultation was recorded, "
+    "so it cannot be cancelled.",
+    AppointmentStatus.CANCELLED: "This appointment is already cancelled.",
+}
+
+
+class NotCancellable(Exception):
+    """A cancellation of an appointment that is not scheduled (US-12)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+def cancel_appointment(
+    db: Session, account: StaffAccount, appointment_id: int
+) -> Appointment | None:
+    """Cancel a scheduled appointment for a receptionist or administrator (US-12): the status
+    becomes "cancelled", with who cancelled it and when, and the appointment is kept, so its slot
+    is released and its history preserved. None when the appointment does not exist;
+    NotCancellable when it is completed or already cancelled.
+
+    One UPDATE changes the status only while it is still scheduled. Recording a consultation
+    locks the appointment row first (app/consultations.py), so a cancellation and a consultation
+    of the same appointment cannot both succeed: the second one finds it no longer scheduled."""
+    cancelled = db.execute(
+        update(Appointment)
+        .where(Appointment.id == appointment_id, Appointment.status == AppointmentStatus.SCHEDULED)
+        .values(
+            status=AppointmentStatus.CANCELLED, cancelled_at=func.now(), cancelled_by_id=account.id
+        )
+        .returning(Appointment.id)
+    ).scalar_one_or_none()
+    if cancelled is None:
+        db.rollback()
+        appointment = db.get(Appointment, appointment_id)
+        if appointment is None:
+            return None
+        raise NotCancellable(NOT_CANCELLABLE[appointment.status])
+    db.commit()
+    return db.scalars(_with_people(select(Appointment).where(Appointment.id == cancelled))).one()
