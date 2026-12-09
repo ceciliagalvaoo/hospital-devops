@@ -45,6 +45,7 @@ STATE_CHANGING_ROUTES = [
     ("POST", "/staff/new"),
     ("POST", "/staff/{account_id:int}/deactivate"),
     ("POST", "/patients/{patient_id:int}/contacts"),
+    ("POST", "/appointments/{appointment_id:int}/consultation"),
 ]
 
 
