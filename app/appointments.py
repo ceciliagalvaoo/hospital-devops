@@ -200,11 +200,21 @@ def validate_booking(
     return BookingDetails(patient.id, doctor.id, day, start, text)
 
 
+def hospital_zone() -> ZoneInfo:
+    """The hospital's time zone, from ``HOSPITAL_TIMEZONE`` (default Europe/Zagreb)."""
+    return ZoneInfo(os.environ.get("HOSPITAL_TIMEZONE", DEFAULT_TIMEZONE))
+
+
 def hospital_now() -> datetime:
     """The current local date and time of the hospital, without a zone, like the appointment
-    dates and times. The zone comes from ``HOSPITAL_TIMEZONE`` (default Europe/Zagreb)."""
-    zone = ZoneInfo(os.environ.get("HOSPITAL_TIMEZONE", DEFAULT_TIMEZONE))
-    return datetime.now(zone).replace(tzinfo=None)
+    dates and times."""
+    return datetime.now(hospital_zone()).replace(tzinfo=None)
+
+
+def hospital_time(moment: datetime) -> datetime:
+    """A stored moment (with a zone, such as when a record was saved) as the hospital's local
+    date and time, without a zone."""
+    return moment.astimezone(hospital_zone()).replace(tzinfo=None)
 
 
 def create_appointment(db: Session, details: BookingDetails) -> Appointment:

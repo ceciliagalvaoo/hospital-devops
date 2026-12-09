@@ -15,6 +15,7 @@
   <dt>Status</dt>
   <dd>{{ "Active" if patient.is_active else "Inactive" }}</dd>
 </dl>
+<p class="actions"><a href="/records/patients/{{ patient.id }}/history">Read the medical history</a></p>
 <h2>Your appointments with this patient</h2>
 <div class="results" role="region" aria-label="Your appointments with this patient" tabindex="0">
   <table>

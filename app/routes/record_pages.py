@@ -1,9 +1,13 @@
-"""Medical records pages for doctors: the patient's record (US-06).
+"""Medical records pages for doctors: the patient's record (US-06) and the patient's medical
+history (US-08).
 
 A doctor opens the record of a patient from their appointment list, only when the patient has a
 scheduled or completed appointment with them (app/appointments.py); otherwise, and for an id
 that does not exist, the page answers HTTP 403. Receptionists and administrators open patient
-records in the patients area instead (US-03).
+records in the patients area instead (US-03), and never read medical histories (HTTP 403).
+
+The history lists every medical record of the patient, also those written by other doctors, from
+the oldest visit to the most recent (decisions of the Product Owner, app/medical_history.py).
 """
 
 from typing import Annotated
@@ -13,7 +17,8 @@ from sqlalchemy import select
 from starlette.responses import Response
 
 from app.access import DbSession, require_roles
-from app.appointments import NotYourPatient, doctor_profile_of, patient_for
+from app.appointments import NotYourPatient, doctor_profile_of, hospital_time, patient_for
+from app.medical_history import medical_history
 from app.models import Appointment, Role, StaffAccount, Weekday
 from app.routes.patients import NOT_YOUR_PATIENT
 from app.templating import render
@@ -43,3 +48,20 @@ def patient_record(
         "weekday_label": lambda day: Weekday(day).label,
     }
     return render(request, "record_patient.html", context, account=account)
+
+
+@router.get("/records/patients/{patient_id:int}/history")
+def patient_history(
+    request: Request, db: DbSession, account: DoctorAccount, patient_id: int
+) -> Response:
+    try:
+        history = medical_history(db, account, patient_id)
+    except NotYourPatient as refused:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, NOT_YOUR_PATIENT) from refused
+    context = {
+        "patient": history.patient,
+        "records": history.records,
+        "weekday_label": lambda day: Weekday(day).label,
+        "hospital_time": hospital_time,
+    }
+    return render(request, "record_history.html", context, account=account)
