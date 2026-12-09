@@ -124,6 +124,8 @@ def test_receptionists_and_administrators_book_a_scheduled_appointment(
         "end_time": "09:30",
         "reason": "Synthetic follow-up",
         "status": "scheduled",
+        "cancelled_at": None,
+        "cancelled_by": None,
     }
     assert (saved.patient_id, saved.doctor_id, saved.status) == (
         patient.id,
