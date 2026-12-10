@@ -260,6 +260,17 @@ def test_the_container_script_refuses_an_unknown_command():
     assert "usage: ci/container.sh" in result.stderr
 
 
+def test_no_check_depends_on_a_secret_or_an_environment(workflow):
+    # Lab 10, #311: secrets are not passed to workflows of pull requests from forks, and an
+    # environment can wait for an approval, so the checks of a pull request use neither.
+    for job_id, job in workflow["jobs"].items():
+        text = yaml.safe_dump(job)
+        if job_id != "publish":  # the only secret is GITHUB_TOKEN, to push the tested image
+            assert "secrets." not in text, job_id
+        if job.get("name") in REQUIRED_CHECKS:
+            assert "environment" not in job, job_id
+
+
 def test_publish_job_runs_only_on_main_after_all_required_checks(workflow):
     publish = workflow["jobs"]["publish"]
     check_jobs = {
