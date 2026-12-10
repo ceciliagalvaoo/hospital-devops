@@ -20,3 +20,4 @@ def verify_password(password: str, password_hash: str) -> bool:
     if not encoded or len(encoded) > MAX_PASSWORD_BYTES:
         return False
     return bcrypt.checkpw(encoded, password_hash.encode("ascii"))
+def broken(:
