@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1), and #310 runs the end-to-end tests against the container of the image built for the commit (Task 2). Secrets and environments (#311), the reusable deployment workflow (#312), the drills (#313) and the full documentation (#314) follow. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
+This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1), #310 runs the end-to-end tests against the container of the image built for the commit (Task 2), and #311 gives the pipeline its secrets, variables and environments (Task 3, §7). The reusable deployment workflow (#312), the drills (#313) and the full documentation (#314) follow. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
 
 ## 1. The commands, as scripts
 
@@ -106,3 +106,39 @@ The ruleset of `main` requires `Lint`, `Version`, `Build`, `Unit tests`, `Integr
   - `Publish` started at 08:55:32 UTC, after the last check (`Coverage`, 08:55:09–08:55:28);
   - it pushed `sha-107ce63`, `0.4.0-dev.233` and `dev`.
 - **The labels of the pushed image**, read back with `docker image inspect` after an anonymous pull: [task2-image-labels.txt](lab10-evidence/task2-image-labels.txt).
+
+## 7. Secrets, variables and environments
+
+### Inventory
+
+| Name | Kind | Scope | Used by | How to replace the value |
+| --- | --- | --- | --- | --- |
+| `GITHUB_TOKEN` | secret created by GitHub for every job | one job; its permissions come from `permissions:` (`contents: read` by default) | `Publish` (`packages: write`), the release workflow's `Promote` (`packages: write`) and `GitHub Release` (`contents: write`) | nothing to replace: a new token is issued for every job and expires when the job ends |
+| `CSRF_SECRET` | environment secret | `test` and `production`, a different value in each | the deployment of that environment (#312), which gives it to the container when it starts, as the key that signs the CSRF tokens (`app/csrf.py`: at least 32 characters, shared by the blue and green instances) | `openssl rand -hex 32 \| gh secret set CSRF_SECRET --env <environment>`, then deploy the environment again. Forms opened before the new key is in use are refused once and must be reloaded |
+| `DEPLOY_RUNNER` | repository variable | every workflow of the repository | the deployment jobs (#312), as `runs-on: ${{ vars.DEPLOY_RUNNER \|\| 'ubuntu-latest' }}`: not set or `ubuntu-latest` deploys on a GitHub-hosted runner, the label of a self-hosted runner deploys on that machine | `gh variable set DEPLOY_RUNNER --body <runner label>`; `gh variable delete DEPLOY_RUNNER` returns to GitHub-hosted runners |
+| `POSTGRES_PASSWORD`, `CSRF_SECRET` of `Deploy (ephemeral)` | values generated in the run | one run of `Deploy (ephemeral)` | the ephemeral environment on the runner | nothing to replace: created by `openssl rand` in each run, masked, and deleted with the environment |
+
+No value is written in the repository or baked into the image: secrets reach the container as environment variables when it starts. No check of a pull request uses a secret or an environment. Secrets are not passed to workflows of pull requests from forks, and an environment can wait for an approval, so the contract test `test_no_check_depends_on_a_secret_or_an_environment` keeps every check free of both. The values were created by `openssl rand -hex 32` and sent straight to `gh secret set`, so they were never shown or stored on the computer.
+
+### Environments and their protection rules
+
+| Environment | Protection rules | Secrets | Used by |
+| --- | --- | --- | --- |
+| `test` | none: every deployment runs at once | `CSRF_SECRET` | `Publish` (records each pushed image as a deployment to `test`), the release workflow for a release candidate, and the deployments of #312 |
+| `production` | required reviewer: `ceciliagalvaoo` (self-review allowed, because there is a single maintainer); deployment policy: only tags matching `v*`; administrators can bypass the rules | `CSRF_SECRET` | the release workflow for a release, and the deployment to production of #312 |
+
+A job that declares `environment: production` pauses until the reviewer approves it in **Review deployments**, and is refused for any other ref than a `v*` tag.
+
+### Demonstration
+
+A throw-away workflow on the branch `lab10-secrets-demo` printed the secret and the variable in each environment. It was never merged, and the branch and its tag were deleted afterwards. Full log: [task3-secrets-demo.txt](lab10-evidence/task3-secrets-demo.txt).
+
+| | `test` (run [48516433411](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48516433411), push of the branch) | `production` (run [48516474072](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48516474072), push of the tag `v0.0.0-secrets-demo`) |
+| --- | --- | --- |
+| `CSRF_SECRET` printed directly | `***`: masked in the log | `***` |
+| its length | 64 | 64 |
+| first 12 hex digits of its SHA-256 | `9c3113d777cd` | `e176f68542be`: a different value |
+| `DEPLOY_RUNNER` | `ubuntu-latest`, printed as it is (a variable is not masked) | `ubuntu-latest` |
+| approval | none | the job waited from 09:37:38 to 09:38:11 UTC, until `ceciliagalvaoo` approved it |
+
+The masking only replaces the exact value of a secret: a transformed value, such as its hash or its characters one by one, is printed unmasked. That is why the demonstration prints only a short prefix of a hash of a random value. The same tag also started the release workflow (run [48516474206](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48516474206)). There `Version` refused it because `v0.0.0-secrets-demo` is not a version, and `Promote` and `GitHub Release` were skipped, so nothing was published. The deployment history of `production` keeps the demonstration's entry for the tag.
