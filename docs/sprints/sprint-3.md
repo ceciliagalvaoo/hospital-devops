@@ -191,7 +191,13 @@ Each entry records the completed work, the next action and any blockers.
     - `--log-failed`, `rerun --failed`, a debug re-run and annotations were each used;
     - the timing showed bcrypt at cost 12 in nearly every integration test as the bottleneck. The tests now hash with cost 4, except where the cost is checked: the run of a pull request went from 11 min 36 s to 3 min 29 s;
     - the drills and the timing are in `docs/pipeline.md` §9.
-- **Next:** merge #313's pull request, then the release candidate `v0.4.0-rc.1` with the approval of `production` and a deployment from its bundle, and #314.
+  - #312, the release candidate `v0.4.0-rc.1` on the merge of #334:
+    - `Promote` named `sha-61f76e3` with no rebuild (same digest), deployed it to `test`, and made a pre-release with the deployment bundle;
+    - `deploy.yml` from the tag waited for the approval of `production`, then deployed it;
+    - the bundle alone, downloaded into an empty folder, deployed it on a development computer;
+    - the runs are in `docs/pipeline.md` §8, and #312 is closed.
+  - `main` after #334 took 5 min 56 s from the push to the deployment in `test`, against 13 min before the faster tests.
+- **Next:** #314, the documentation and maintenance of the pipeline and the Lab 10 report.
 
 ## 3. Increment
 
