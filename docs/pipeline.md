@@ -184,12 +184,19 @@ A release therefore asks for two approvals of `production`. The first, on `Promo
 - In the `unhealthy` drill, a copy of it built from `deploy/broken.Dockerfile` never became healthy. The script rolled back ("sha-c6836f9 is live again"), exited with 1, and `/health` answered `{"status":"ok","database":"ok"}`.
 - The bundle files, copied alone into another folder with their own `.env`, deployed it to `prod` on port 8100. `docker ps` showed the application and the database healthy, and `/health` answered 200.
 
-The runs of the workflow itself are recorded with the lifecycle of #313, because `workflow_dispatch` and the release bundle need the workflow on `main`:
+The runs of the workflow itself, once it was on `main` (logs: [task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt)):
 
-- the push to `main` deploying to `test`;
-- the drills: a missing secret, a version that never becomes healthy, and the approval of `production`;
-- the release candidate deploying to `test` with its bundle;
-- a deployment from that bundle.
+| What | Run | Result |
+| --- | --- | --- |
+| a push to `main` deploys to `test` | [48524489544](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48524489544) | `sha-e3b4f57` live, with 135 requests and 0 failed during the blue-green switch |
+| drill: a missing secret | [48527313466](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527313466) | failed at its first check, nothing deployed (§9) |
+| drill: a version that never becomes healthy | [48527331965](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527331965) | rolled back, `sha-e3b4f57` live again |
+| the release candidate `v0.4.0-rc.1` on `61f76e3` | [48540945893](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48540945893) | promoted with the digest of `sha-61f76e3`, deployed to `test`, and a [pre-release](https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0-rc.1) with the four bundle files |
+| `production`, from the tag | [48541192636](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48541192636) | waited from 12:01 UTC for the required reviewer, approved, deployed at 12:06 UTC |
+
+A deployment from the bundle alone: the four files of the pre-release were downloaded into an empty folder with `gh release download v0.4.0-rc.1`, and `.env` was made from `env.example` with random secrets. `ENV_FILE=.env ./deploy-regular.sh 0.4.0-rc.1 prod` made `0.4.0-rc.1` live on port 8100: `docker ps` showed the application and the database healthy, and `/health` answered 200.
+
+The image keeps the label `org.opencontainers.image.version=0.4.0-dev.247`, the version it was built as, because promotion adds a name and never rebuilds.
 
 ## 9. Failure drills and timing (Lab 10, Task 6)
 
