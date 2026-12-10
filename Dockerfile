@@ -49,4 +49,3 @@ LABEL org.opencontainers.image.title="hospital-devops" \
       org.opencontainers.image.revision="${VCS_REF}"
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-RUN exit 1
