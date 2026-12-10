@@ -2,7 +2,9 @@ name: Release
 
 # A release is a decision, and the decision is a git tag. This workflow never builds: it
 # promotes the image that the CI workflow built and tested for the tagged commit by adding
-# the rc or release names to it (docs/versioning.md, Lab 8, #228).
+# the rc or release names to it (docs/versioning.md, Lab 8, #228), deploys that version with
+# the reusable deployment workflow (a release candidate to test, a release to production,
+# Lab 10, #312), and creates the GitHub Release with the deployment bundle.
 on:
   push:
     tags: ["v*"]
@@ -88,6 +90,20 @@ jobs:
             echo "- Digest: $expected"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The promoted version, deployed by the reusable workflow. A release deploys to production,
+  # which waits for the approval of its reviewer again: the approval of Promote allows the
+  # release names, this one the deployment.
+  deploy:
+    name: Deploy
+    needs: [version, promote]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: ${{ needs.version.outputs.channel == 'release' && 'production' || 'test' }}
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
+
   github-release:
     name: GitHub Release
     needs: [version, promote]
@@ -99,8 +115,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       CHANNEL: ${{ needs.version.outputs.channel }}
     steps:
-      - name: Create the GitHub Release with generated notes
+      - uses: actions/checkout@v7.0.1
+
+      # Option D (#312): the files that deploy this version on any machine with Docker,
+      # attached to the release (deploy/README.md, "Deploying from a release").
+      - name: Create the GitHub Release with generated notes and the deployment bundle
         run: |
           flags=(--repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes)
           if [ "$CHANNEL" = "rc" ]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "${flags[@]}"
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" \
+            deploy/compose.yml deploy/deploy-regular.sh deploy/lib.sh deploy/env.example

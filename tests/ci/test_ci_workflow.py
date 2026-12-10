@@ -41,7 +41,8 @@ def release() -> dict:
 
 
 def _commands(job: dict) -> str:
-    return " ".join(step.get("run", "") for step in job["steps"])
+    # A job that calls a reusable workflow (uses:) has no steps of its own.
+    return " ".join(step.get("run", "") for step in job.get("steps", []))
 
 
 def _script(name: str) -> str:
@@ -452,38 +453,86 @@ def test_deliberate_failure_marks_check_as_failed():
     pytest.fail("Deliberate failure requested with CI_FORCE_FAILURE=true.")
 
 
-def test_the_published_image_is_deployed_to_an_ephemeral_environment_after_its_checks(workflow):
-    # Lab 9, Task 7 (#291): continuous delivery to an environment that exists only on the runner.
-    job = workflow["jobs"]["deploy"]
+DEPLOY_FILE = ROOT / ".github" / "workflows" / "deploy.yml"
 
-    assert job["name"] == "Deploy (ephemeral)"
-    assert set(job["needs"]) == {"coverage", "publish", "verify-image"}
-    assert "needs.coverage.result == 'success'" in job["if"]
-    assert "needs.verify-image.result == 'success'" in job["if"]
+
+@pytest.fixture(scope="module")
+def deploy() -> dict:
+    return yaml.safe_load(DEPLOY_FILE.read_text(encoding="utf-8"))
+
+
+def test_main_deploys_the_verified_image_to_test_through_the_reusable_workflow(workflow):
+    # Lab 10, #312: continuous delivery to test, after Publish and Verify image.
+    job = workflow["jobs"]["deploy-test"]
+
+    assert job["uses"] == "./.github/workflows/deploy.yml"
+    assert set(job["needs"]) == {"version", "verify-image"}
+    assert job["if"] == workflow["jobs"]["publish"]["if"]  # pull requests never deploy
+    assert job["with"]["environment"] == "test"
+    assert job["with"]["version"] == "${{ needs.version.outputs.commit_tag }}"  # the tested image
+    assert job["with"]["bluegreen_from"] == "latest"
     assert job["permissions"] == {"contents": "read"}  # it deploys, it never publishes
-    assert "sha-{0}" in job["env"]["VERSION"]  # the commit tag that Publish pushed
-    commands = _commands(job)
-    assert "docker build" not in commands
-    assert 'deploy/deploy-regular.sh "$VERSION" test' in commands
-    assert 'deploy/deploy-bluegreen.sh "$VERSION"' in commands
 
 
-def test_the_ephemeral_deployment_asserts_its_strategy_and_is_always_removed(workflow):
-    steps = workflow["jobs"]["deploy"]["steps"]
-    by_name = {step.get("name"): step for step in steps}
+def test_releases_deploy_through_the_reusable_workflow_after_promoting(release):
+    job = release["jobs"]["deploy"]
 
-    bluegreen = by_name["Blue-green deployment from the latest release, with traffic"]["run"]
-    assert 'test "$failed" -eq 0' in bluegreen  # zero failed requests during the switch
-    removal = by_name["Remove the ephemeral environment"]
-    assert removal["if"] == "always()"
+    assert job["uses"] == "./.github/workflows/deploy.yml"
+    assert set(job["needs"]) == {"version", "promote"}
+    assert job["with"]["environment"] == (
+        "${{ needs.version.outputs.channel == 'release' && 'production' || 'test' }}"
+    )
+    assert job["with"]["version"] == "${{ needs.version.outputs.version }}"
+    assert job["permissions"] == {"contents": "read"}
+
+
+def test_a_release_carries_the_deployment_bundle(release):
+    commands = _commands(release["jobs"]["github-release"])
+
+    for asset in ("deploy/compose.yml", "deploy/deploy-regular.sh", "deploy/lib.sh"):
+        assert asset in commands
+    assert "deploy/env.example" in commands
+    assert "CSRF_SECRET=\n" in (ROOT / "deploy" / "env.example").read_text(encoding="utf-8")
+
+
+def test_the_reusable_deployment_takes_one_environment_and_one_version(deploy):
+    triggers = _triggers(deploy)
+    call = triggers["workflow_call"]["inputs"]
+
+    assert set(call) == {"environment", "version", "image", "bluegreen_from", "drill"}
+    assert call["environment"]["required"] and call["version"]["required"]
+    assert "workflow_dispatch" in triggers  # the drills are run by hand
+    assert deploy["permissions"] == {"contents": "read"}
+
+
+def test_the_deployment_job_uses_the_environment_its_secret_and_the_chosen_runner(deploy):
+    job = deploy["jobs"]["deploy"]
+    check = next(s for s in job["steps"] if s.get("name") == "Check the secret of the environment")
+
+    assert job["environment"] == "${{ inputs.environment }}"  # its secrets and protection rules
+    assert job["runs-on"] == "${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}"
+    assert job["concurrency"]["cancel-in-progress"] is False  # a deployment is never cut off
+    assert check["env"]["CSRF_SECRET"] == "${{ secrets.CSRF_SECRET }}"
+    assert "exit 1" in check["run"]  # a missing secret fails before anything is deployed
+    assert job["steps"].index(check) == 1  # right after the checkout
+
+
+def test_the_deployment_is_verified_rolled_back_and_removed(deploy):
+    steps = {step.get("name"): step for step in deploy["jobs"]["deploy"]["steps"]}
+    regular = (ROOT / "deploy" / "deploy-regular.sh").read_text(encoding="utf-8")
+
+    deploy_step = steps["Deploy the version, verified by its health check and a smoke test"]
+    assert 'deploy/deploy-regular.sh "$VERSION" "$DEPLOY_ENV"' in deploy_step["run"]
+    assert "wait_healthy" in regular and "smoke" in regular and "rolling back" in regular
+    removal = steps["Remove the ephemeral environment"]
+    assert removal["if"] == "always() && env.EPHEMERAL == 'true'"
     assert "down --volumes" in removal["run"] and "rm -f .env" in removal["run"]
-    logs = by_name["Keep the deployment logs"]
-    assert logs["if"] == "always()" and logs["uses"].startswith("actions/upload-artifact@")
 
 
-def test_pull_requests_never_deploy(workflow):
-    condition = workflow["jobs"]["deploy"]["if"]
+def test_only_the_unhealthy_drill_builds_and_it_never_pushes(deploy):
+    job = deploy["jobs"]["deploy"]
+    builds = [s for s in job["steps"] if DOCKER_BUILD.search(s.get("run", ""))]
 
-    # Publish and Verify image run only on main, and a manual run needs an explicit version.
-    assert "pull_request" not in condition
-    assert "inputs.deploy_version != ''" in condition
+    assert [s["if"] for s in builds] == ["inputs.drill == 'unhealthy'"]
+    assert "broken.Dockerfile" in builds[0]["run"]
+    assert "docker push" not in _commands(job) and "docker login" not in _commands(job)
