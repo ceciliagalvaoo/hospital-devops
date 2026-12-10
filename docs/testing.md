@@ -8,8 +8,8 @@ State on 2026-11-26: US-01, US-22, US-23 and US-24 (Sprint 1) and US-02, US-03, 
 
 | Type | What it verifies | Tool | Where | In CI |
 | --- | --- | --- | --- | --- |
-| **Unit** | rules without the database or HTTP: password hashing, registration and search rules, availability ranges, image metadata, the workflow contract | pytest | `tests/test_*.py`, `tests/ci/` | `Tests` |
-| **Integration** | routes, pages and models together with a real PostgreSQL database, through FastAPI's test client: persistence, validation, HTTP status codes, CSRF, the RBAC matrix | pytest, PostgreSQL 17 | `tests/integration/` | `Tests` |
+| **Unit** | rules without the database or HTTP: password hashing, registration and search rules, availability ranges, image metadata, the workflow contract | pytest | `tests/test_*.py`, `tests/ci/` | `Unit tests` |
+| **Integration** | routes, pages and models together with a real PostgreSQL database, through FastAPI's test client: persistence, validation, HTTP status codes, CSRF, the RBAC matrix | pytest, PostgreSQL 17 | `tests/integration/` | `Integration tests` |
 | **End-to-end (black box)** | the built container image through its public HTTP interface only: start-up, migrations, health, the login journey of every role and the front-desk journey | pytest, Docker Compose | `tests/smoke/` (`-m smoke`) | `Container`, against the image that is published |
 | **UI** | the pages in a real browser: navigation, forms, error summaries, focus, small screens | Playwright for Python, headless Chromium | `tests/e2e/` (`-m e2e`) | `E2E` |
 | **Published image** | the image pulled anonymously from GHCR: health, login page, non-root user, labels | pytest, Docker Compose | `tests/published/` (`-m published`) | `Verify image`, after `Publish` on `main` |
@@ -67,22 +67,26 @@ Legend: test files of delivered stories are named; for the other stories the pla
 
 | Job | Runs | Needs | Required check | Artifacts |
 | --- | --- | --- | --- | --- |
+| `Version` | computes the version, the channel and the image names once for the run (`scripts/image_metadata.py`) | — | yes | — |
 | `Lint` | Ruff lint and format check | — | yes | — |
-| `Tests` | unit and integration tests with the coverage gate, against a PostgreSQL 17 service container | — | yes | `test-results-tests` (JUnit), `coverage-report` |
+| `Build` | installs the dependencies, compiles and imports the application (`ci/build.sh`) | `Version` | yes | — |
+| `Unit tests` | the tests that need no database (`ci/test.sh unit`) | `Build` | yes | `test-results-unit` (JUnit, coverage data) |
+| `Integration tests` | the tests that use a PostgreSQL 17 service container (`ci/test.sh integration`) | `Build` | yes | `test-results-integration` (JUnit, coverage data) |
+| `Coverage` | combines the coverage of both levels and applies the coverage gate (`ci/coverage.sh`) | `Unit tests`, `Integration tests` | yes | `coverage-report` |
 | `E2E` | UI tests in headless Chromium against the application and a PostgreSQL service container | — | yes | `test-results-e2e` (JUnit), `playwright-results` (screenshots, videos, traces of failed tests, 14 days) |
-| `Container` | builds the image **once**, runs the smoke tests and the black-box journeys against it | — | yes | `test-results-container` (JUnit); on `main`, `tested-image` |
-| `Publish` | on `main` only: pushes the tested image without building it | the four checks | — | — |
+| `Container` | builds the image **once**, runs the smoke tests and the black-box journeys against it | `Version` | yes | `test-results-container` (JUnit); on `main`, `tested-image` |
+| `Publish` | on `main` only: pushes the tested image without building it | the eight checks | — | — |
 | `Verify image` | pulls the published image anonymously and checks it | `Publish` | — | — |
 
-The JUnit reports are uploaded with `if: always()`, so they are kept when a test fails. The four checks are the required checks of the ruleset of `main`; a pull request merges only when all four pass on its latest commit ([development/branching-strategy.md](development/branching-strategy.md) §7).
+The JUnit reports are uploaded with `if: always()`, so they are kept when a test fails. The eight checks are the required checks of the ruleset of `main`; a pull request merges only when all eight pass on its latest commit ([development/branching-strategy.md](development/branching-strategy.md) §7).
 
-**Why the checks run in parallel instead of a `needs:` chain.** The four checks do not depend on each other: each sets up its own environment. In parallel, a pull request gets every result in the time of the slowest job (`Tests`, 4 min 24 s in run [45818801814](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/45818801814)) instead of the sum of all four (about 7 min 24 s in that run), and a failure in one job does not hide the results of the others, so one push shows every problem at once. A chain such as `Lint → Tests → E2E → Container` would only save runner minutes on failing runs, at the cost of slower feedback on every run. Only the jobs that must not run without passed checks wait: `Publish` needs all four, and `Verify image` needs `Publish`.
+**Why most checks run in parallel instead of a `needs:` chain.** Since Lab 10 (#309) the unit and integration tests are stages after `Version` and `Build`, and the coverage gate waits for both, because neither level alone covers `app/`; the design is in [pipeline.md](pipeline.md). `Lint`, `E2E` and `Container` still run beside them, because each sets up its own environment. With the four checks of Lab 7 in parallel, a pull request got every result in the time of the slowest job (`Tests`, 4 min 24 s in run [45818801814](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/45818801814)) instead of the sum of all four (about 7 min 24 s in that run), and a failure in one job does not hide the results of the others, so one push shows every problem at once. A chain such as `Lint → Tests → E2E → Container` would only save runner minutes on failing runs, at the cost of slower feedback on every run. Only the jobs that must not run without passed checks wait: `Publish` needs all eight, and `Verify image` needs `Publish`.
 
 ## 4. Thresholds
 
 | Threshold | Value | Where | Justification |
 | --- | --- | --- | --- |
-| Coverage of `app/` | 100 % of lines **and** branches | `.coveragerc`, the `Tests` job | The application is small and fully covered, so any lower number would let new untested code in unnoticed; branches are included because an untested outcome of a condition is untested logic. Coverage shows what ran, not what was checked, so every task also uses mutation checks ([development/testing.md](development/testing.md), #216). |
+| Coverage of `app/` | 100 % of lines **and** branches | `.coveragerc`, the `Coverage` job | The application is small and fully covered, so any lower number would let new untested code in unnoticed; branches are included because an untested outcome of a condition is untested logic. Coverage shows what ran, not what was checked, so every task also uses mutation checks ([development/testing.md](development/testing.md), #216). |
 | Mutation checks | each new test module must fail when the behaviour it verifies is broken | each task's pull request | A test that passes against a broken application verifies nothing; deliberate faults are introduced and the result is recorded in the pull request. |
 | Failed tests | zero; no retries of flaky tests | every job | A retried failure hides a real problem; a flaky test is fixed instead. |
 | Load (planned, US-25) | at least 95 % of page requests within two seconds with 20 concurrent users | T-25.2 | NFR-01 ([requirements.md](requirements.md)). |
@@ -103,4 +107,4 @@ The integration and UI tests need a real PostgreSQL, because the application rel
 - **Service container (chosen).** In CI, GitHub Actions starts `postgres:17-alpine` next to the job, healthy before the tests run; locally, the same image runs as the `test-db` service of Docker Compose (`--profile test`). The tests only read `TEST_DATABASE_URL`. The fixtures refuse a database whose name does not contain `test`, apply all migrations once per session, run each test in a rolled-back transaction and roll the migrations back at the end.
 - **Testcontainers.** The tests would start and stop the database themselves through the Docker API.
 
-The service container was chosen because it keeps the `Tests` and `E2E` jobs free of Docker access (only the `Container` job needs Docker), adds no library to the project, starts the database once per job instead of once per test session and process, and uses the same image version in CI and locally. The cost is one manual step locally (`docker compose --profile test up -d --wait test-db`); without it, the integration tests are skipped with instructions, and in CI (`CI=true`) they fail instead of being skipped.
+The service container was chosen because it keeps the test jobs free of Docker access (only the `Container` job needs Docker), adds no library to the project, starts the database once per job instead of once per test session and process, and uses the same image version in CI and locally. The cost is one manual step locally (`docker compose --profile test up -d --wait test-db`); without it, the integration tests are skipped with instructions, and in CI (`CI=true`) they fail instead of being skipped.

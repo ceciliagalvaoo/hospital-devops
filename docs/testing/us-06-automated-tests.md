@@ -1,6 +1,6 @@
 # US-06 automated tests
 
-This document maps each acceptance criterion of US-06, open a patient's record ([backlog.md](../backlog.md) §3), and each case of T-06.3 (#106) to the automated tests that verify it. All tests use synthetic accounts, patients and doctors, never real data. The integration tests run in the `Tests` job of CI and the browser end-to-end tests in the `E2E` job, on every pull request.
+This document maps each acceptance criterion of US-06, open a patient's record ([backlog.md](../backlog.md) §3), and each case of T-06.3 (#106) to the automated tests that verify it. All tests use synthetic accounts, patients and doctors, never real data. The integration tests run in the `Integration tests` job of CI and the browser end-to-end tests in the `E2E` job, on every pull request.
 
 Run them locally against the test database ([testing.md](../development/testing.md)):
 

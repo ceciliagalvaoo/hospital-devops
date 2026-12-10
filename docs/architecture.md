@@ -199,7 +199,11 @@ flowchart LR
     tag["Version tag vX.Y.Z or vX.Y.Z-rc.N"] --> promote
     subgraph checks["Required checks"]
         lint["Lint<br/>Ruff"]
-        tests["Tests<br/>pytest + PostgreSQL"]
+        version["Version"] --> build["Build"]
+        build --> unit["Unit tests"]
+        build --> integration["Integration tests<br/>PostgreSQL"]
+        unit --> coverage["Coverage<br/>gate 100 %"]
+        integration --> coverage
         e2e["E2E<br/>Playwright"]
         container["Container<br/>build + smoke tests"]
     end
@@ -210,7 +214,7 @@ flowchart LR
     publish --> ghcr
 ```
 
-- **Pull requests** run `Lint`, `Tests`, `E2E` and `Container`, which are required checks of the ruleset on `main`, together with an up-to-date branch and merge commits only (`docs/development/branching-strategy.md` §3 and §7). Failed end-to-end tests keep screenshots, videos and traces as the `playwright-results` artifact.
+- **Pull requests** run `Version`, `Lint`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` and `Container` (the stages are in `docs/pipeline.md`), which are required checks of the ruleset on `main`, together with an up-to-date branch and merge commits only (`docs/development/branching-strategy.md` §3 and §7). Failed end-to-end tests keep screenshots, videos and traces as the `playwright-results` artifact.
 - **Pushes to `main`** run the same checks; `Container` builds the image once and runs the smoke tests and the black-box journeys against it (#217), and `Publish` loads that tested image from the workflow artifact, without building, and pushes it as `sha-<commit>`, `X.Y.Z-dev.N` and `dev` (one digest). **Version tags** run the release workflow, which never builds: it promotes the tested image of the tagged commit to `X.Y.Z-rc.N` and `rc`, or, after the approval of the `production` environment, to `X.Y.Z`, `X.Y` and `latest`, and creates the GitHub Release (`docs/docker-build.md`, "Versioning and image tags"; `docs/versioning.md`).
 - **Verify image** then pulls the `sha-<commit>` tag without credentials, starts it with PostgreSQL and checks health, the login page, the non-root user and the labels.
 - **Deploy (ephemeral)** deploys that published image to an environment on the runner with the scripts of `deploy/` (a regular deployment and a blue-green deployment under traffic), verifies it and removes it (#291); the environments and strategies are described in `docs/deployment.md`.
@@ -219,14 +223,14 @@ flowchart LR
 
 | Layer | Location | Runs | What it covers |
 | --- | --- | --- | --- |
-| Unit | `tests/test_*.py` | `pytest` (default), `Tests` job | hashing, health route, image tag computation, patient, doctor and account rules |
-| Integration | `tests/integration/` | `pytest` (default), `Tests` job | models, migrations, sessions, 401/403, CSRF, the APIs and pages, and the acceptance tests of each story (`test_usNN_*.py`) through both channels, against an isolated PostgreSQL database inside a rolled-back transaction per test |
-| CI contract | `tests/ci/` | `pytest` (default), `Tests` job | the workflow rules that the required checks and the publication rely on |
+| Unit | `tests/test_*.py` | `ci/test.sh unit`, `Unit tests` job | hashing, health route, image tag computation, patient, doctor and account rules |
+| Integration | `tests/integration/` | `ci/test.sh integration`, `Integration tests` job | models, migrations, sessions, 401/403, CSRF, the APIs and pages, and the acceptance tests of each story (`test_usNN_*.py`) through both channels, against an isolated PostgreSQL database inside a rolled-back transaction per test |
+| CI contract | `tests/ci/` | `ci/test.sh unit`, `Unit tests` job | the workflow rules that the required checks and the publication rely on |
 | End-to-end | `tests/e2e/` | `pytest -m e2e`, `E2E` job | login, navigation and logout per role, and one workflow per story (registration, search, updates, account creation and deactivation, denied roles), in headless Chromium |
 | Container smoke | `tests/smoke/` | `pytest -m smoke`, `Container` job | the Compose stack built from the Dockerfile, and black-box journeys over HTTP against the image that is published (#217) |
 | Published image | `tests/published/` | `pytest -m published`, `Verify image` job | the image pulled from GHCR |
 
-The `Tests` job fails below 100 % line and branch coverage of `app/` (`.coveragerc`, #216). The test plan is [testing.md](testing.md); manual checks and the map of tests per story are in `docs/testing/`.
+The `Coverage` job fails below 100 % line and branch coverage of `app/`, combined over the unit and integration tests (`.coveragerc`, #216, #309). The test plan is [testing.md](testing.md); manual checks and the map of tests per story are in `docs/testing/`.
 
 ## 7. Configuration
 

@@ -1,6 +1,6 @@
 # US-05 automated tests
 
-This document maps each acceptance criterion of US-05, view my appointments ([backlog.md](../backlog.md) §3), and each case of T-05.3 (#85) to the automated tests that verify it. All tests use synthetic accounts, patients and doctors, never real data. The unit and integration tests run in the `Tests` job of CI on every pull request; the browser end-to-end tests (T-05.4, #86) run with `pytest -m e2e` in the `E2E` job.
+This document maps each acceptance criterion of US-05, view my appointments ([backlog.md](../backlog.md) §3), and each case of T-05.3 (#85) to the automated tests that verify it. All tests use synthetic accounts, patients and doctors, never real data. The unit and integration tests run in the `Unit tests` and `Integration tests` jobs of CI on every pull request; the browser end-to-end tests (T-05.4, #86) run with `pytest -m e2e` in the `E2E` job.
 
 Run them locally against the test database ([testing.md](../development/testing.md)):
 

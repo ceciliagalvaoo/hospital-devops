@@ -1,6 +1,6 @@
 # US-04 automated tests
 
-This document maps each acceptance criterion of US-04, schedule an appointment ([backlog.md](../backlog.md) §3), and each case of T-04.5 (#78) to the automated tests that verify it. All tests use synthetic accounts, patients and doctors, never real data. The unit and integration tests run in the `Tests` job of CI on every pull request; the browser end-to-end tests (T-04.6, #79) run with `pytest -m e2e` in the `E2E` job. The manual checks of T-04.7 (#80) are recorded in [us-04-manual-checks.md](us-04-manual-checks.md).
+This document maps each acceptance criterion of US-04, schedule an appointment ([backlog.md](../backlog.md) §3), and each case of T-04.5 (#78) to the automated tests that verify it. All tests use synthetic accounts, patients and doctors, never real data. The unit and integration tests run in the `Unit tests` and `Integration tests` jobs of CI on every pull request; the browser end-to-end tests (T-04.6, #79) run with `pytest -m e2e` in the `E2E` job. The manual checks of T-04.7 (#80) are recorded in [us-04-manual-checks.md](us-04-manual-checks.md).
 
 Run them locally against the test database ([testing.md](../development/testing.md)):
 

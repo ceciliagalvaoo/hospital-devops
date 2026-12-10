@@ -1,6 +1,7 @@
 """Compute the version, the channel and the image names of a CI build.
 
-Used by .github/workflows/ci.yml (dev channel) and release.yml (rc and release channels).
+Used by the ``Version`` job of .github/workflows/ci.yml (every build) and by release.yml (rc
+and release channels).
 The rules are in docs/versioning.md. Every tested build of ``main`` is pushed once as
 ``sha-<commit>``; the names returned in ``tags`` are then added to that same image, so a
 promotion never rebuilds and never changes the commit tag (#224, #228).
@@ -14,7 +15,10 @@ Channels:
 - ``rc``: a tag ``vX.Y.Z-rc.N``; the version is ``X.Y.Z-rc.N``.
 - ``release``: a tag ``vX.Y.Z``; the version is ``X.Y.Z``.
 
-Any other ref or tag is refused, so an unexpected trigger can never publish an image.
+Any other tag, or any other ref asked for publishing names, is refused, so an unexpected
+trigger can never publish an image. A build of any other ref (a pull request, a branch run by
+hand) gets ``build_metadata``'s ``ci`` channel: a version ``X.Y.Z-ci.N`` for its labels and no
+names, because such a build is never published (Lab 10, #309).
 """
 
 import os
@@ -65,14 +69,25 @@ def latest_tag(names: list[str]) -> Tag | None:
     return max(tags, key=Tag.sort_key, default=None)
 
 
-def next_dev_version(latest: Tag | None, run_number: int) -> str:
+def next_version(latest: Tag | None) -> str:
+    """Return the version that the builds after ``latest`` are developing."""
     if latest is None:
-        base = "0.1.0"
-    elif latest.rc is not None:
-        base = latest.release  # X.Y.Z is not released yet: keep developing it
-    else:
-        base = f"{latest.major}.{latest.minor + 1}.0"
-    return f"{base}-dev.{run_number}"
+        return "0.1.0"
+    if latest.rc is not None:
+        return latest.release  # X.Y.Z is not released yet: keep developing it
+    return f"{latest.major}.{latest.minor + 1}.0"
+
+
+def _run_number(run_number: str) -> int:
+    if not run_number.isdigit():
+        raise ValueError(f"Expected a workflow run number, got {run_number!r}.")
+    return int(run_number)
+
+
+def _commit_tag(sha: str) -> str:
+    if not SHA.match(sha):
+        raise ValueError(f"Expected a full 40-character commit SHA, got {sha!r}.")
+    return f"sha-{sha[:7]}"
 
 
 def image_metadata(ref: str, sha: str, tag_names: list[str], run_number: str) -> ImageMetadata:
@@ -80,14 +95,10 @@ def image_metadata(ref: str, sha: str, tag_names: list[str], run_number: str) ->
 
     ``tag_names`` are the tags reachable from the commit; ``run_number`` numbers dev builds.
     """
-    if not SHA.match(sha):
-        raise ValueError(f"Expected a full 40-character commit SHA, got {sha!r}.")
-    commit_tag = f"sha-{sha[:7]}"
+    commit_tag = _commit_tag(sha)
 
     if ref == MAIN_REF:
-        if not run_number.isdigit():
-            raise ValueError(f"Expected a workflow run number, got {run_number!r}.")
-        version = next_dev_version(latest_tag(tag_names), int(run_number))
+        version = f"{next_version(latest_tag(tag_names))}-dev.{_run_number(run_number)}"
         return ImageMetadata(version, "dev", [version, "dev"], commit_tag)
 
     tag = parse_tag(ref.removeprefix("refs/tags/")) if ref.startswith("refs/tags/") else None
@@ -103,6 +114,20 @@ def image_metadata(ref: str, sha: str, tag_names: list[str], run_number: str) ->
     return ImageMetadata(tag.release, "release", [tag.release, minor_line, "latest"], commit_tag)
 
 
+def build_metadata(ref: str, sha: str, tag_names: list[str], run_number: str) -> ImageMetadata:
+    """Return the metadata of any CI build of ``sha``.
+
+    ``main`` and tags get their publishing channel from ``image_metadata`` (an invalid tag is
+    still refused). Any other ref gets the ``ci`` channel: the version ``X.Y.Z-ci.N`` labels
+    the image built for the checks, and there are no names, because it is never published.
+    """
+    if ref == MAIN_REF or ref.startswith("refs/tags/"):
+        return image_metadata(ref, sha, tag_names, run_number)
+    commit_tag = _commit_tag(sha)
+    version = f"{next_version(latest_tag(tag_names))}-ci.{_run_number(run_number)}"
+    return ImageMetadata(version, "ci", [], commit_tag)
+
+
 def main() -> None:  # pragma: no cover - runs in the CI job
     tag_names = subprocess.run(
         ["git", "tag", "--merged", "HEAD", "--list", "v*"],
@@ -110,7 +135,7 @@ def main() -> None:  # pragma: no cover - runs in the CI job
         capture_output=True,
         text=True,
     ).stdout.split()
-    metadata = image_metadata(
+    metadata = build_metadata(
         os.environ["GITHUB_REF"],
         os.environ["GITHUB_SHA"],
         tag_names,

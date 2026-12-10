@@ -158,6 +158,19 @@ Each entry records the completed work, the next action and any blockers.
 - **Next:** close US-12 (#92) with its evidence (24 of 24 points), then the Lab 10 tasks (#309–#314).
 - **Blockers:** none.
 
+### 2026-12-10
+
+- **Done:**
+  - US-12 (#92) closed with its evidence after #96, on `main` run 48426457634 and the image `0.4.0-dev.229`: 24 of 24 points done.
+  - #309 LAB10-01, the commands of the pipeline as scripts and continuous integration in stages (Lab 10, Tasks 0 and 1):
+    - `ci/build.sh` (dependencies, compilation and import; `image` builds the Docker image), `ci/test.sh <unit|integration|e2e|smoke|published>` and `ci/coverage.sh`;
+    - the workflow builds and tests only through them, in the stages `Version → Build → Unit tests ∥ Integration tests → Coverage`, with `Lint`, `E2E` and `Container` beside them. The version is computed once, and a pull request gets an `X.Y.Z-ci.N` version without image names;
+    - the coverage gate of 100 % now combines the two test jobs, and fails at 61.5 % on the unit tests alone;
+    - the six local checks and the design table are in `docs/pipeline.md`;
+    - the ruleset of `main` now requires the eight pull-request jobs: `Version`, `Lint`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` and `Container`. Before, it required `Lint`, `Tests`, `E2E` and `Container`;
+    - a unit test broken on the throw-away pull request #330 failed `Unit tests`, while `Integration tests`, `E2E` and `Container` still ran and `Coverage` was skipped, and blocked the merge. `gh run view --log-failed` and `gh run rerun --failed` were used on it, and the evidence is in `docs/pipeline.md` §5.
+- **Next:** #310, the end-to-end tests against the running container.
+
 ## 3. Increment
 
 To be completed in the Sprint Review (#190).

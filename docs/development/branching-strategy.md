@@ -77,9 +77,12 @@ git fetch --prune
    - **issue criteria:** each *Done when* condition of the issue is met, or the open ones are listed;
    - **validation:** which checks were run and their result.
 3. **Merge method: Create a merge commit.** This preserves the branch commits and shows in the graph where each task started and was integrated, as in PRs #163, #164, #165 and #166. The ruleset allows only merge commits (§7), so squash and rebase merges are not available.
-4. **Validation before merging.** A pull request can only be merged when the four required checks of the CI workflow (`.github/workflows/ci.yml`) have passed on its latest commit:
+4. **Validation before merging.** A pull request can only be merged when the eight required checks of the CI workflow (`.github/workflows/ci.yml`) have passed on its latest commit:
+   - `Version`: the version of the build;
    - `Lint`: Ruff lint and format check;
-   - `Tests`: unit and integration tests with coverage against PostgreSQL;
+   - `Build`: dependencies installed, application compiled and imported;
+   - `Unit tests` and `Integration tests` (against PostgreSQL), in parallel;
+   - `Coverage`: the coverage gate over both;
    - `E2E`: Playwright end-to-end tests in headless Chromium;
    - `Container`: image build and container smoke tests.
 
@@ -174,4 +177,4 @@ M       pull-request merge commit ("Create a merge commit")
 | Block force pushes (non-fast-forward) | Yes | Yes |
 | Restrict deletions | Yes | Yes |
 | Allowed merge methods | Merge commit only | Yes: matches merge rule 3. |
-| Required status checks | `Lint`, `Tests`, `E2E` and `Container` from GitHub Actions; branch must be up to date with `main` | Yes: merge rule 4. Failed or missing checks block the merge (NFR-06). |
+| Required status checks | `Version`, `Lint`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` and `Container` from GitHub Actions (since #309; `Lint`, `Tests`, `E2E` and `Container` from #141); branch must be up to date with `main` | Yes: merge rule 4. Failed or missing checks block the merge (NFR-06). |

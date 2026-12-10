@@ -1,0 +1,9 @@
+$ gh run view 48434143076 --log-failed   (excerpt: the failed test, its assertion and the summary)
+
+Unit tests | tests/test_image_metadata.py::test_main_builds_get_the_next_development_version[tags0-0.3.0-dev.58] FAILED [ 66%]
+Unit tests | >       assert metadata.version == expected
+Unit tests | E       AssertionError: assert '0.3.0-dev.57' == '0.3.0-dev.58'
+Unit tests | tests/test_image_metadata.py:28: AssertionError
+Unit tests | FAILED tests/test_image_metadata.py::test_main_builds_get_the_next_development_version[tags0-0.3.0-dev.58] - AssertionError: assert '0.3.0-dev.57' == '0.3.0-dev.58'
+Unit tests | ===== 1 failed, 284 passed, 1 skipped, 1032 deselected, 1 warning in 6.00s =====
+Unit tests | ##[error]Process completed with exit code 1.

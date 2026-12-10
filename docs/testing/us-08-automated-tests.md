@@ -1,6 +1,6 @@
 # US-08 automated tests
 
-This document maps each acceptance criterion of US-08, read previous medical records ([backlog.md](../backlog.md) §3), and each case of T-08.3 (#118) to the automated tests that verify it. All tests use synthetic accounts, patients, doctors and clinical text, never real data. The integration tests run in the `Tests` job of CI and the browser end-to-end tests in the `E2E` job, on every pull request. No manual test cases are defined for US-08: the history is read-only, and its ordering and access are automated.
+This document maps each acceptance criterion of US-08, read previous medical records ([backlog.md](../backlog.md) §3), and each case of T-08.3 (#118) to the automated tests that verify it. All tests use synthetic accounts, patients, doctors and clinical text, never real data. The integration tests run in the `Integration tests` job of CI and the browser end-to-end tests in the `E2E` job, on every pull request. No manual test cases are defined for US-08: the history is read-only, and its ordering and access are automated.
 
 Run them locally against the test database ([testing.md](../development/testing.md)):
 

@@ -34,7 +34,7 @@ The rc and release names are added to the image that the dev channel already pub
 
 | Stage | Workflow and job | What it does | Writes to the registry |
 | --- | --- | --- | --- |
-| 1. Check | CI: `Lint`, `Tests`, `E2E` | static checks, unit and integration tests with 100% coverage, browser tests | no |
+| 1. Check | CI: `Lint`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` | static checks, unit and integration tests with 100% coverage, browser tests | no |
 | 2. Build and test | CI: `Container` | builds the image **once** with its version and commit labels and runs the smoke tests against it; on `main`, hands it to `Publish` as an artifact | no |
 | 3. Publish (dev) | CI: `Publish`, environment `test` | on `main` only, after stages 1 and 2 passed: pushes the tested image and names it `sha-<commit>`, `X.Y.Z-dev.N`, `dev`; checks the digests | yes |
 | 4. Verify | CI: `Verify image` | pulls `sha-<commit>` without credentials, starts it with PostgreSQL and checks health, login page, non-root user and labels | no |

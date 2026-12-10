@@ -1,6 +1,6 @@
 # US-10 automated tests
 
-This document maps each acceptance criterion of US-10, edit patient contact details ([backlog.md](../backlog.md) §3), and each case of T-10.3 (#45) to the automated tests that verify it. All tests use synthetic accounts and synthetic patients, never real patient information. The unit and integration tests run in the `Tests` job of CI on every pull request; the browser end-to-end tests (T-10.4, #46) run with `pytest -m e2e` in the `E2E` job.
+This document maps each acceptance criterion of US-10, edit patient contact details ([backlog.md](../backlog.md) §3), and each case of T-10.3 (#45) to the automated tests that verify it. All tests use synthetic accounts and synthetic patients, never real patient information. The unit and integration tests run in the `Unit tests` and `Integration tests` jobs of CI on every pull request; the browser end-to-end tests (T-10.4, #46) run with `pytest -m e2e` in the `E2E` job.
 
 Run them locally against the test database ([testing.md](../development/testing.md)):
 

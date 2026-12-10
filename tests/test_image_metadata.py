@@ -2,7 +2,7 @@
 
 import pytest
 
-from scripts.image_metadata import Tag, image_metadata, latest_tag, parse_tag
+from scripts.image_metadata import Tag, build_metadata, image_metadata, latest_tag, parse_tag
 
 SHA = "437b1b4f0a9c2d3e4f5a6b7c8d9e0f1a2b3c4d5e"
 MAIN = "refs/heads/main"
@@ -121,3 +121,42 @@ def test_promotion_names_never_include_the_commit_tag(ref):
     metadata = image_metadata(ref, SHA, [], "")
 
     assert "sha-437b1b4" not in metadata.tags
+
+
+# ------------------------------------------------ builds that are never published (#309)
+
+
+@pytest.mark.parametrize(
+    ("ref", "tags", "expected"),
+    [
+        ("refs/pull/211/merge", ["v0.2.0", "v0.3.0"], "0.4.0-ci.57"),
+        ("refs/heads/309-lab10-01-ci-scripts-and-stages", ["v0.2.0", "v0.3.0-rc.1"], "0.3.0-ci.57"),
+        ("refs/pull/7/merge", [], "0.1.0-ci.57"),
+    ],
+)
+def test_other_builds_get_a_ci_version_and_no_names(ref, tags, expected):
+    metadata = build_metadata(ref, SHA, tags, "57")
+
+    assert metadata.version == expected
+    assert metadata.channel == "ci"
+    assert metadata.tags == []  # nothing to publish under
+    assert metadata.commit_tag == "sha-437b1b4"
+
+
+@pytest.mark.parametrize("ref", [MAIN, "refs/tags/v0.3.0-rc.1", "refs/tags/v0.3.0"])
+def test_publishing_builds_keep_their_channel(ref):
+    assert build_metadata(ref, SHA, ["v0.2.0"], "57") == image_metadata(ref, SHA, ["v0.2.0"], "57")
+
+
+@pytest.mark.parametrize("ref", ["refs/tags/v0.2", "refs/tags/release"])
+def test_builds_of_invalid_tags_are_still_refused(ref):
+    with pytest.raises(ValueError, match="published only from"):
+        build_metadata(ref, SHA, ["v0.2.0"], "57")
+
+
+@pytest.mark.parametrize(
+    ("sha", "run_number", "message"), [("437b1b4", "57", "40-character"), (SHA, "", "run number")]
+)
+def test_ci_builds_need_a_full_commit_and_a_run_number(sha, run_number, message):
+    with pytest.raises(ValueError, match=message):
+        build_metadata("refs/pull/211/merge", sha, [], run_number)
