@@ -179,7 +179,12 @@ Each entry records the completed work, the next action and any blockers.
     - a throw-away workflow on a branch printed them. The secret was masked, the hashes differed between the environments, and the `production` job waited for the approval. The workflow, its branch and its tag were then deleted;
     - the same tag ran the release workflow, which refused it as not a version without publishing;
     - a contract test keeps every pull-request check free of secrets and environments, and the inventory and the protection rules are in `docs/pipeline.md` §7.
-- **Next:** #312, the reusable deployment workflow and the release bundle.
+  - #312 LAB10-04, the reusable deployment workflow and the release bundle (Lab 10, Tasks 4 and 5):
+    - `.github/workflows/deploy.yml` deploys one published version to one environment, with that environment's `CSRF_SECRET` and protection rules, on `DEPLOY_RUNNER`. It fails at once without the secret, verifies the deployment, rolls back when the verification fails, and removes an ephemeral environment;
+    - `ci.yml` calls it after `Verify image`, deploying to `test` with the blue-green switch of Lab 9. `release.yml` calls it after `Promote`, a release candidate to `test` and a release to `production`, and attaches `compose.yml`, `deploy-regular.sh`, `lib.sh` and `env.example` to the GitHub Release;
+    - checked locally with `sha-c6836f9`: the deployment, the rollback of a version that never becomes healthy, and a deployment from the bundle files alone. A first attempt with `sha-f133548` failed only because the run of `main` had not published it yet;
+    - the runs of the workflow are recorded with #313, once it is on `main`.
+- **Next:** #313, the full lifecycle and the failure drills, with the deployment drills and the release candidate `v0.4.0-rc.1`.
 
 ## 3. Increment
 
