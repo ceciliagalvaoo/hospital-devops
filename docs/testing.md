@@ -73,7 +73,7 @@ Legend: test files of delivered stories are named; for the other stories the pla
 | `Unit tests` | the tests that need no database (`ci/test.sh unit`) | `Build` | yes | `test-results-unit` (JUnit, coverage data) |
 | `Integration tests` | the tests that use a PostgreSQL 17 service container (`ci/test.sh integration`) | `Build` | yes | `test-results-integration` (JUnit, coverage data) |
 | `Coverage` | combines the coverage of both levels and applies the coverage gate (`ci/coverage.sh`) | `Unit tests`, `Integration tests` | yes | `coverage-report` |
-| `E2E` | UI tests in headless Chromium against the application and a PostgreSQL service container | — | yes | `test-results-e2e` (JUnit), `playwright-results` (screenshots, videos, traces of failed tests, 14 days) |
+| `E2E` | UI tests in headless Chromium against the container of the image built by `Container`, with a PostgreSQL service container | `Container` | yes | `test-results-e2e` (JUnit), `playwright-results` (screenshots, videos, traces of failed tests, 14 days) |
 | `Container` | builds the image **once**, runs the smoke tests and the black-box journeys against it | `Version` | yes | `test-results-container` (JUnit); on `main`, `tested-image` |
 | `Publish` | on `main` only: pushes the tested image without building it | the eight checks | — | — |
 | `Verify image` | pulls the published image anonymously and checks it | `Publish` | — | — |

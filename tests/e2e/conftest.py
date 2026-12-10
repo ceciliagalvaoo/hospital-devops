@@ -1,14 +1,18 @@
-"""Live application server and synthetic accounts for the Playwright end-to-end tests.
+"""Application under test and synthetic accounts for the Playwright end-to-end tests.
 
-The server runs in a background thread of the test process, on a free local port, against
-the isolated test database. pytest-playwright's ``page`` fixture opens its pages relative
-to ``base_url``.
+With ``BASE_URL`` set, the tests run against that running application: in CI, the container
+of the image built for the commit, started by ``ci/container.sh`` against the test database
+(Lab 10, #310). Without it, a server runs in a background thread of the test process, on a
+free local port, against the isolated test database. Either way the tests prepare and check
+their data in the test database, and pytest-playwright's ``page`` fixture opens its pages
+relative to ``base_url``.
 """
 
 import os
 import socket
 import threading
 import time
+import urllib.request
 import uuid
 from dataclasses import dataclass
 from datetime import date
@@ -85,9 +89,31 @@ def e2e_long_login_account(db_engine: Engine) -> E2EAccount:
         session.commit()
 
 
+def _wait_until_healthy(url: str) -> None:
+    """Fail unless the running application answers 200 on its health endpoint."""
+    deadline = time.monotonic() + STARTUP_TIMEOUT_SECONDS
+    while True:
+        try:
+            with urllib.request.urlopen(f"{url}/health", timeout=2) as response:
+                if response.status == 200:
+                    return
+        except OSError:
+            pass
+        if time.monotonic() > deadline:
+            pytest.fail(f"The application at BASE_URL={url} is not healthy.")
+        time.sleep(0.2)
+
+
 @pytest.fixture(scope="session")
 def live_server(db_engine: Engine, e2e_accounts) -> str:
-    """Run the application with Uvicorn against the test database and return its URL."""
+    """The URL of the application under test: ``BASE_URL`` when it is set, otherwise an
+    application run with Uvicorn in the test process against the test database."""
+    external = os.environ.get("BASE_URL", "").rstrip("/")
+    if external:
+        _wait_until_healthy(external)
+        yield external
+        return
+
     previous = os.environ.get("DATABASE_URL")
     os.environ["DATABASE_URL"] = get_test_database_url()
     db.get_engine.cache_clear()
