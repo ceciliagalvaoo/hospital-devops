@@ -184,7 +184,14 @@ Each entry records the completed work, the next action and any blockers.
     - `ci.yml` calls it after `Verify image`, deploying to `test` with the blue-green switch of Lab 9. `release.yml` calls it after `Promote`, a release candidate to `test` and a release to `production`, and attaches `compose.yml`, `deploy-regular.sh`, `lib.sh` and `env.example` to the GitHub Release;
     - checked locally with `sha-c6836f9`: the deployment, the rollback of a version that never becomes healthy, and a deployment from the bundle files alone. A first attempt with `sha-f133548` failed only because the run of `main` had not published it yet;
     - the runs of the workflow are recorded with #313, once it is on `main`.
-- **Next:** #313, the full lifecycle and the failure drills, with the deployment drills and the release candidate `v0.4.0-rc.1`.
+  - #313 LAB10-05, the failure drills and the timing (Lab 10, Task 6):
+    - `deploy.yml` from `main` deployed `sha-e3b4f57` to `test`. Its drills failed as designed: a missing secret at the first check, and a version that never became healthy, which was rolled back;
+    - the throw-away pull request #335 broke the pipeline with a compile error, a broken Dockerfile and a failing end-to-end test, each blocking the merge with only the dependent jobs skipped. Two pushes in a row cancelled the first run;
+    - a tag on its untested commit was refused by `Promote`; it was deleted, like the drill tags of #311;
+    - `--log-failed`, `rerun --failed`, a debug re-run and annotations were each used;
+    - the timing showed bcrypt at cost 12 in nearly every integration test as the bottleneck. The tests now hash with cost 4, except where the cost is checked: the run of a pull request went from 11 min 36 s to 3 min 29 s;
+    - the drills and the timing are in `docs/pipeline.md` §9.
+- **Next:** merge #313's pull request, then the release candidate `v0.4.0-rc.1` with the approval of `production` and a deployment from its bundle, and #314.
 
 ## 3. Increment
 

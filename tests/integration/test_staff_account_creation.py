@@ -53,6 +53,7 @@ def administrator(client, db_session):
     assert log_in(client, "synthetic.administrator").status_code == 200
 
 
+@pytest.mark.real_password_cost  # the stored hash has the application's cost factor
 @pytest.mark.parametrize("role", list(Role))
 def test_administrators_create_an_account_that_logs_in_with_its_role(
     client, db_session, administrator, role

@@ -83,6 +83,7 @@ def account_count(db_session) -> int:
 # ---------------------------------------------------------------- criterion 1: created and usable
 
 
+@pytest.mark.real_password_cost  # the stored hash has the application's cost factor
 @pytest.mark.parametrize("channel", CHANNELS)
 @pytest.mark.parametrize("role", list(Role))
 def test_a_new_account_has_a_bcrypt_hash_and_logs_in_with_its_role(

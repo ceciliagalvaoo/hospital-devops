@@ -1,0 +1,112 @@
+Failure drills of the pipeline (Lab 10, Task 6, #313), 2026-12-10.
+Drills on pull requests used the throw-away pull requests #330 (#309) and #335, closed without merging; drill tags were deleted.
+
+== Drill: a failing unit test. PR #330 (#309), run 48434143076: see task1-red-run-jobs.txt and task1-log-failed.txt
+
+== Drill: a compile error. PR #335, push 1 (a line 'def broken(:' appended to app/security.py), run 48530540462
+  Lint: failure
+  Version: success
+  Container: failure
+  Build: failure
+  Unit tests: skipped
+  Coverage: skipped
+  Integration tests: skipped
+  E2E: skipped
+  Publish: skipped
+  Verify image: skipped
+  Deploy to test: skipped
+  merge state: BLOCKED
+  $ gh run view 48530540462 --log-failed (excerpt)
+    Build | *** Error compiling 'app/security.py'...
+    Build |   File "app/security.py", line 23
+    Build | SyntaxError: invalid syntax
+    Container | *** Error compiling 'app/security.py'...
+    Container |   File "app/security.py", line 23
+    Container | SyntaxError: invalid syntax
+    Lint | ##[error]app/security.py:23:12: invalid-syntax: Expected a parameter or the end of the parameter list
+    Lint | ##[error]app/security.py:24:1: invalid-syntax: unexpected EOF while parsing
+
+== Drill: a broken Dockerfile. PR #335, push 2 (a line 'RUN exit 1' appended to the Dockerfile), run 48531225639
+  Lint: success
+  Version: success
+  Container: failure
+  Build: success
+  Integration tests: success
+  Unit tests: success
+  E2E: skipped
+  Coverage: success
+  Publish: skipped
+  Verify image: skipped
+  Deploy to test: skipped
+  merge state: BLOCKED
+  $ gh run view 48531225639 --log-failed (excerpt)
+    Container | #20 [runtime 8/8] RUN exit 1
+    Container |   52 | >>> RUN exit 1
+    Container | ERROR: failed to build: failed to solve: process "/bin/sh -c exit 1" did not complete successfully: exit code: 1
+    Container |  > [runtime 8/8] RUN exit 1:
+
+== Drill: a failing end-to-end test. PR #335, push 3 (the expected heading 'Access denied' changed to 'Access granted' in test_register_and_view_doctor.py), run 48533846219
+  Lint: success
+  Version: success
+  Build: success
+  Container: success
+  Integration tests: success
+  Unit tests: success
+  E2E: failure
+  Coverage: success
+  Publish: skipped
+  Verify image: skipped
+  Deploy to test: skipped
+  merge state: BLOCKED
+  artifacts: tested-image, playwright-results, test-results-container, test-results-unit, coverage-report, test-results-e2e, test-results-integration
+  E2E log (excerpt):
+    FAILED tests/e2e/test_register_and_view_doctor.py::test_receptionists_and_doctors_cannot_register_doctors[chromium-receptionist] - AssertionError: Locator expected to have text 'Access granted'
+    FAILED tests/e2e/test_register_and_view_doctor.py::test_receptionists_and_doctors_cannot_register_doctors[chromium-doctor] - AssertionError: Locator expected to have text 'Access granted'
+    ===== 2 failed, 41 passed, 1 skipped, 1282 deselected, 1 warning in 58.69s =====
+  the container log printed by the step 'Print the container log' (excerpt): the receptionist and the doctor were refused (403)
+    INFO:     127.0.0.1:45188 - "GET /doctors/new HTTP/1.1" 403 Forbidden
+    INFO:     127.0.0.1:45204 - "GET /doctors/new HTTP/1.1" 403 Forbidden
+
+== Drill: two pushes in a row. PR #335, push 4 (c7a1715, the test restored) and, right after it, push 5 (2f9f785, an empty commit)
+  run 48536202004 of push 4, created 11:31:12 UTC: cancelled
+    Version: cancelled
+    Lint: cancelled
+    Build: cancelled
+    Unit tests: cancelled
+    Integration tests: cancelled
+    Container: cancelled
+    Coverage: cancelled
+    E2E: cancelled
+    Publish: cancelled
+    Verify image: cancelled
+    Deploy to test: skipped
+    annotation: Canceling since a higher priority waiting request for ci-335 exists
+  run 48536227602 of push 5, created 11:31:21 UTC: success, the only run of the pull request that completed after the two pushes
+
+== Drill: a tag on an untested commit. git tag v0.0.1-rc.1 on 2f9f785 (the drill branch, never published), release run 48536578875
+  Version: success
+  Promote: failure
+  GitHub Release: skipped
+  Deploy: skipped
+  ^[[36;1m  echo "::error::No tested image $IMAGE_NAME:$COMMIT_TAG for commit $GITHUB_SHA. Tag a commit of main that passed the CI workflow."^[[0m
+  afterwards: no GitHub Release v0.0.1-rc.1 and no image name 0.0.1-rc.1; the tag was deleted
+
+== Drill: a tag that is not a version. v0.0.0-secrets-demo (#311), release run 48516474206
+  Version: failure
+  Promote: skipped
+  GitHub Release: skipped
+  ValueError: Images are published only from refs/heads/main or tags vMAJOR.MINOR.PATCH and vMAJOR.MINOR.PATCH-rc.N, not from 'refs/tags/v0.0.0-secrets-demo'.
+
+== Tools for failed runs
+  gh run view <run> --log-failed: used on every red run above, and on run 48434143076 (#309).
+  gh run rerun <run> --failed: run 48434143076 (#309), attempt 2 ran only the failed job.
+  A debug re-run: gh run rerun --job <Build job of run 48530540462> --debug
+    attempt 2 of run 48530540462: Build: failure again (the syntax error is in the commit), with 356 lines '##[debug]' in its log, for example:
+    ##[debug]Starting: Set up job
+    ##[debug]Primary repository: ceciliagalvaoo/hospital-devops
+    ##[debug]Creating pipeline directory: '/home/runner/work/hospital-devops'
+  Annotations: Ruff reports each finding as an annotation on the line (--output-format=github), for example on run 48530540462:
+    app/security.py:23:12: invalid-syntax: Expected a parameter or the end of the parameter list
+    and deploy.yml writes its own (::error::), for example the missing secret on run 48527313466.
+
+== Drill: a missing secret. deploy.yml run 48527313466: see task4-deploy-drills.txt

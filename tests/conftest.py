@@ -1,4 +1,5 @@
-"""Shared fixtures for integration tests that use the isolated PostgreSQL test database."""
+"""Shared fixtures: the cost of password hashing in tests, and the isolated PostgreSQL test
+database of the integration tests."""
 
 import os
 
@@ -8,12 +9,40 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app import security
 from tests.database import (
     START_HINT,
     ensure_test_database,
     get_test_database_url,
     run_migrations,
 )
+
+# The cost factor of the application (NFR-03: at least 10), read before any test changes it.
+APPLICATION_BCRYPT_ROUNDS = security.BCRYPT_ROUNDS
+# The tests hash and check passwords with the lowest cost factor bcrypt accepts. At cost 12 one
+# hash and one check take about 0.8 s, which most tests pay (an account and a login): it was
+# nearly all of the 10 minutes of the integration tests (Lab 10, #313). A hash keeps its cost
+# factor, so hashes of either cost are still checked correctly.
+TEST_BCRYPT_ROUNDS = 4
+
+
+@pytest.fixture(scope="session", autouse=True)
+def fast_password_hashing():
+    """Hash passwords with TEST_BCRYPT_ROUNDS for the whole test session."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(security, "BCRYPT_ROUNDS", TEST_BCRYPT_ROUNDS)
+        yield
+
+
+@pytest.fixture(autouse=True)
+def application_password_cost(request, monkeypatch):
+    """Tests marked real_password_cost hash with the application's own cost factor, and so do
+    the end-to-end tests, which test the application as it runs (in the test process when no
+    BASE_URL is given, so the application would otherwise get the low cost too)."""
+    if request.node.get_closest_marker("real_password_cost") or request.node.get_closest_marker(
+        "e2e"
+    ):
+        monkeypatch.setattr(security, "BCRYPT_ROUNDS", APPLICATION_BCRYPT_ROUNDS)
 
 
 @pytest.fixture(scope="session")

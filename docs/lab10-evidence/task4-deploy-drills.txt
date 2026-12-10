@@ -1,0 +1,37 @@
+Runs of .github/workflows/deploy.yml after #333 was merged (main e3b4f57), 2026-12-10.
+
+== 1. A push to main deploys to test: CI run 48524489544 (https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48524489544)
+  Lint: success (10:23:33-10:23:51 UTC)
+  Version: success (10:23:33-10:23:38 UTC)
+  Container: success (10:23:41-10:25:33 UTC)
+  Build: success (10:23:41-10:24:00 UTC)
+  Unit tests: success (10:24:03-10:24:32 UTC)
+  Integration tests: success (10:24:03-10:33:49 UTC)
+  E2E: success (10:25:37-10:27:58 UTC)
+  Coverage: success (10:33:52-10:34:15 UTC)
+  Publish: success (10:34:18-10:34:36 UTC)
+  Verify image: success (10:34:39-10:35:22 UTC)
+  Deploy to test / Deploy to test: success (10:35:26-10:36:33 UTC)
+  [test] sha-e3b4f57 is live on http://localhost:8101
+  requests=135 failed=0 live=green
+
+== 2. Drill: a missing secret. gh workflow run deploy.yml -f environment=drill-no-secret -f version=sha-e3b4f57
+   run 48527313466 (https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527313466): failure
+  Check the secret of the environment: failure
+  Write the settings of the environment: skipped
+  Deploy the version, verified by its health check and a smoke test: skipped
+  Remove the ephemeral environment: success
+  ##[error]The environment 'drill-no-secret' has no secret CSRF_SECRET. Set it with: openssl rand -hex 32 | gh secret set CSRF_SECRET --env drill-no-secret
+  ##[error]Process completed with exit code 1.
+
+== 3. Drill: a version that never becomes healthy. gh workflow run deploy.yml -f environment=test -f version=sha-e3b4f57 -f drill=unhealthy
+   run 48527331965 (https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527331965): failure
+  [test] deploying sha-e3b4f57 (currently: nothing) on http://localhost:8101
+  [test] sha-e3b4f57 is live on http://localhost:8101
+  [test] deploying sha-e3b4f57-unhealthy (currently: sha-e3b4f57) on http://localhost:8101
+  [test] verification FAILED for sha-e3b4f57-unhealthy
+  [test] rolling back to sha-e3b4f57
+  [test] sha-e3b4f57 is live again
+  deployed: sha-e3b4f57
+  {"status":"ok","database":"ok"}
+  hospital-test-app-1  ghcr.io/ceciliagalvaoo/hospital-devops:sha-e3b4f57  Up 6 seconds (healthy)

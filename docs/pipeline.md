@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1), #310 runs the end-to-end tests against the container of the image built for the commit (Task 2), #311 gives the pipeline its secrets, variables and environments (Task 3, §7), and #312 deploys every published version through one reusable workflow and attaches a deployment bundle to every release (Tasks 4 and 5, §8). The drills (#313) and the full documentation (#314) follow. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
+This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1), #310 runs the end-to-end tests against the container of the image built for the commit (Task 2), #311 gives the pipeline its secrets, variables and environments (Task 3, §7), and #312 deploys every published version through one reusable workflow and attaches a deployment bundle to every release (Tasks 4 and 5, §8). #313 breaks the pipeline on purpose and makes it faster (Task 6, §9). The full documentation (#314) follows. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
 
 ## 1. The commands, as scripts
 
@@ -190,3 +190,50 @@ The runs of the workflow itself are recorded with the lifecycle of #313, because
 - the drills: a missing secret, a version that never becomes healthy, and the approval of `production`;
 - the release candidate deploying to `test` with its bundle;
 - a deployment from that bundle.
+
+## 9. Failure drills and timing (Lab 10, Task 6)
+
+### Drills
+
+Each drill broke the pipeline in one way. The drills on pull requests used the throw-away pull requests #330 and #335, closed without merging, and the drill tags were deleted. Logs: [task6-drills.txt](lab10-evidence/task6-drills.txt), [task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt) and [task1-red-run-jobs.txt](lab10-evidence/task1-red-run-jobs.txt).
+
+| Drill | Run | Failed job | Skipped jobs | Final state |
+| --- | --- | --- | --- | --- |
+| a failing unit test (#330) | [48434143076](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48434143076) | `Unit tests` | `Coverage` and the jobs of `main` | merge blocked; `Integration tests`, `E2E` and `Container` still ran |
+| a compile error (#335, push 1) | [48530540462](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48530540462) | `Build`, `Lint` and `Container` (`SyntaxError` in `app/security.py`, line 23) | `Unit tests`, `Integration tests`, `Coverage`, `E2E` | merge blocked |
+| a broken Dockerfile (#335, push 2) | [48531225639](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48531225639) | `Container` (`RUN exit 1` failed the image build) | `E2E`, which needs the image | merge blocked; the build and test stages passed |
+| a failing end-to-end test (#335, push 3) | [48533846219](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48533846219) | `E2E`: 2 failed, 41 passed | the jobs of `main` | merge blocked. The container log printed by the job showed the application answering 403 as it should, so the test was wrong; the traces were kept in `playwright-results` |
+| two pushes in a row (#335, pushes 4 and 5) | [48536202004](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48536202004) and [48536227602](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48536227602) | none | — | the first run was cancelled ("Canceling since a higher priority waiting request for ci-335 exists"), and the second passed |
+| a tag on an untested commit (`v0.0.1-rc.1` on the last commit of #335) | [48536578875](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48536578875) | `Promote`: "No tested image … sha-2f9f785 … Tag a commit of main that passed the CI workflow." | `Deploy`, `GitHub Release` | no release and no image name was created |
+| a tag that is not a version (`v0.0.0-secrets-demo`, #311) | [48516474206](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48516474206) | `Version`: "Images are published only from refs/heads/main or tags vMAJOR.MINOR.PATCH …" | `Promote`, `Deploy`, `GitHub Release` | nothing published |
+| a missing secret (`deploy.yml` in an environment without `CSRF_SECRET`) | [48527313466](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527313466) | `Deploy to drill-no-secret`, at its first check, with the command that sets the secret | every deployment step | nothing deployed; the environment created by the drill was deleted |
+
+The deployment drill of a version that never becomes healthy is in §8 and [task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt): run [48527331965](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527331965) deployed `sha-e3b4f57`, then a copy of it that never became healthy. That copy was rolled back, and `/health` answered 200 on `sha-e3b4f57`.
+
+The tools for a failed run were each used once:
+
+- `gh run view <run> --log-failed` prints only the logs of the failed jobs, and was used on every red run.
+- `gh run rerun <run> --failed` ran only the failed job again, as attempt 2 of run 48434143076.
+- A debug re-run, `gh run rerun --job <job> --debug`, ran the `Build` job of run 48530540462 again with 356 `##[debug]` lines in its log.
+- Annotations put the cause on the summary of the run and on the line of the file: Ruff's findings (`--output-format=github`) and the `::error::` messages of the workflows, such as the missing secret.
+
+### Timing, one improvement, and the timing again
+
+The duration of a run, from its start to its last job, read from the runs' timestamps:
+
+| Run | Whole run | `Integration tests` | Longest path |
+| --- | --- | --- | --- |
+| before: pull request #333, run [48521948890](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48521948890) | 11 min 36 s | 10 min 36 s | `Version → Build → Integration tests → Coverage` |
+| before: `main` after #333, run [48524489544](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48524489544), up to the deployment | 13 min 00 s | 9 min 46 s | the same, then `Publish → Verify image → Deploy to test` |
+| after: pull request #334, run [48529605860](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48529605860) | **3 min 29 s** | **1 min 28 s** | `Version → Container → E2E` |
+
+**The cause.** The 971 integration tests took about 0.62 s each, with no slow outlier: the slowest took 1.7 s. bcrypt at the application's cost factor 12 took 365 ms to hash and 416 ms to check a password on a development computer, against 1.4 ms each at cost 4. Nearly every integration test creates an account and logs in, which is one hash and one check.
+
+**The improvement.** `tests/conftest.py` makes the tests hash with cost 4, the lowest bcrypt accepts:
+
+- the application and the image keep cost 12 (NFR-03 requires at least 10);
+- the tests that check the stored cost, marked `real_password_cost`, use the application's cost, and so do the end-to-end tests, which test the application as it runs;
+- a hash keeps its cost factor, so hashes of either cost are still checked correctly;
+- if the marker is ignored, 7 tests fail.
+
+The longest path of a pull request is now the image and its end-to-end tests. The drills on #335 still took about 11 minutes in their integration tests, because that branch started from `main` before this change.

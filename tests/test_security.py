@@ -2,6 +2,10 @@ import pytest
 
 from app.security import BCRYPT_ROUNDS, MAX_PASSWORD_BYTES, hash_password, verify_password
 
+# The rules of password hashing are checked with the application's cost factor, not the low cost
+# that the other tests use (tests/conftest.py).
+pytestmark = pytest.mark.real_password_cost
+
 
 def test_hash_is_bcrypt_with_cost_factor_of_at_least_10():
     password_hash = hash_password("synthetic-password")
