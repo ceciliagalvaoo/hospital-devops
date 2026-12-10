@@ -1,6 +1,60 @@
 # CI/CD pipeline
 
-This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1), #310 runs the end-to-end tests against the container of the image built for the commit (Task 2), #311 gives the pipeline its secrets, variables and environments (Task 3, §7), and #312 deploys every published version through one reusable workflow and attaches a deployment bundle to every release (Tasks 4 and 5, §8). #313 breaks the pipeline on purpose and makes it faster (Task 6, §9). The full documentation (#314) follows. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
+This page explains the pipeline of the Hospital Management System to a new team member (Lab 10, Task 7). It was built in steps: #309 (scripts and stages), #310 (end-to-end tests against the container), #311 (secrets and environments), #312 (the reusable deployment and the release bundle), #313 (drills and timing) and #314 (this documentation and the maintenance). The report of the lab, with the answers to its questions, is [cicd-lab.md](cicd-lab.md).
+
+Other pages hold the details, so this page links to them: [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the deployment strategies and environments.
+
+| Need | Section |
+| --- | --- |
+| the overview and the workflows | [Overview](#overview) |
+| the jobs | §3 |
+| the data flow | §10 |
+| secrets, variables and environments | §7 |
+| the deployment options and how to switch them | §8 |
+| running the pipeline's commands locally | §1 |
+| how to release | §11 |
+| how to roll back | §12 |
+| troubleshooting | §13 |
+| maintenance: Dependabot, retention, the badge | §14 |
+
+## Overview
+
+```mermaid
+flowchart LR
+    subgraph ci["ci.yml: pull request and push to main"]
+        V[Version] --> B[Build]
+        B --> U[Unit tests]
+        B --> I[Integration tests]
+        U --> C[Coverage]
+        I --> C
+        V --> K[Container]
+        K --> E[E2E]
+        L[Lint]
+        C --> P[Publish]
+        E --> P
+        L --> P
+        P --> VI[Verify image]
+        VI --> DT[Deploy to test]
+    end
+    subgraph rel["release.yml: tag vX.Y.Z-rc.N or vX.Y.Z"]
+        RV[Version] --> PR[Promote]
+        PR --> RD[Deploy]
+        PR --> GR[GitHub Release with the bundle]
+    end
+    P -- "sha-commit, X.Y.Z-dev.N, dev" --> GHCR[(GHCR)]
+    GHCR -- "the tested image of the tagged commit" --> PR
+    DT -. "uses" .-> DY[deploy.yml]
+    RD -. "uses" .-> DY
+```
+
+Everything above the line `Publish` runs on a pull request as well as on `main`, and nothing in a pull request needs a secret. A pull request builds and tests the image but never pushes it.
+
+| Workflow | Trigger | Purpose |
+| --- | --- | --- |
+| `.github/workflows/ci.yml` | a pull request to `main`, a push to `main`, or by hand | builds and tests every change, and on `main` publishes the tested image and deploys it to `test` |
+| `.github/workflows/release.yml` | a pushed tag `v*` | promotes the tested image of the tagged commit to an rc or a release (no rebuild), deploys it, and creates the GitHub Release with the deployment bundle |
+| `.github/workflows/deploy.yml` | called by the two workflows above (`workflow_call`), or by hand (`workflow_dispatch`) | deploys one published version to one environment and verifies it (§8) |
+| `.github/dependabot.yml` | weekly | opens a pull request when an action used by the workflows has a new version (§14) |
 
 ## 1. The commands, as scripts
 
@@ -178,6 +232,15 @@ A release therefore asks for two approvals of `production`. The first, on `Promo
 - **Option D.** Every GitHub Release carries the deployment bundle: `compose.yml`, `deploy-regular.sh`, `lib.sh` and `env.example`. A version is deployed on any machine with Docker from the downloaded files ([deploy/README.md](../deploy/README.md), "Deploying from a release").
 - **Self-hosted runner.** To deploy on a machine of our own instead, register a self-hosted runner there and set `DEPLOY_RUNNER` to its label. The environment then stays running between deployments.
 
+**How to switch between the options.** The workflows do not change; only the repository variable `DEPLOY_RUNNER` does:
+
+| Where the deployments of `deploy.yml` run | Command |
+| --- | --- |
+| a GitHub-hosted runner, an ephemeral environment (Option A, the current setting) | `gh variable set DEPLOY_RUNNER --body ubuntu-latest`, or `gh variable delete DEPLOY_RUNNER` |
+| a self-hosted runner, for example a team server with the label `hospital-server` (Option B) | register the runner on that machine with the label, then `gh variable set DEPLOY_RUNNER --body hospital-server` |
+
+Option D needs no switch: every GitHub Release carries the bundle, whichever runner the deployments use.
+
 **Checked locally before the change**, on 2026-12-10, with the published image `sha-c6836f9`:
 
 - `deploy/deploy-regular.sh sha-c6836f9 test` made it live on port 8101.
@@ -244,3 +307,104 @@ The duration of a run, from its start to its last job, read from the runs' times
 - if the marker is ignored, 7 tests fail.
 
 The longest path of a pull request is now the image and its end-to-end tests. The drills on #335 still took about 11 minutes in their integration tests, because that branch started from `main` before this change.
+
+## 10. Data flow
+
+| What | From | To | How |
+| --- | --- | --- | --- |
+| `version`, `channel`, `tags`, `commit_tag`, `image` | `Version` | every later job | job outputs (`needs.version.outputs.*`), computed once per run by `scripts/image_metadata.py` |
+| the Docker image `hospital-devops:ci` | `Container` | `E2E` and `Publish` | the artifact `tested-image` (`docker save`, kept 1 day), loaded with `docker load` |
+| the coverage data | `Unit tests`, `Integration tests` | `Coverage` | the artifacts `test-results-unit` and `test-results-integration` (14 days) |
+| `BASE_URL` of the running container | `ci/container.sh start` | `ci/test.sh e2e` in the same job | `$GITHUB_ENV` |
+| test reports, coverage report, Playwright traces of failures, deployment logs | each job | people | artifacts of the run, 14 days (§14) |
+| the tested image | `Publish` | `Verify image`, `Deploy to test`, the release workflow, people | GHCR: `sha-<commit>`, `X.Y.Z-dev.N`, `dev`; one digest |
+| the rc and release names | `Promote` | `Deploy`, people | GHCR: `X.Y.Z-rc.N` (and `rc`), or `X.Y.Z`, `X.Y` and `latest`; the same digest as `sha-<commit>` |
+| the deployment bundle | `GitHub Release` | operators | the assets of the GitHub Release: `compose.yml`, `deploy-regular.sh`, `lib.sh`, `env.example` |
+| `CSRF_SECRET`, `DEPLOY_RUNNER` | the repository settings | `deploy.yml` | the environment's secret and the repository variable (§7) |
+
+The final artifacts live in two places: the **registry** ([GHCR package](https://github.com/ceciliagalvaoo/hospital-devops/pkgs/container/hospital-devops)) holds every image, and the **releases page** holds the release notes and the deployment bundle of every rc and release.
+
+## 11. How to release
+
+Only the project owner tags and approves ([versioning.md](versioning.md) §5).
+
+**Before tagging:**
+
+1. The commit is on `main`, and its `CI` run passed up to `Deploy to test`: `gh run list --branch main --workflow CI --limit 3`.
+2. Its image exists: `docker buildx imagetools inspect ghcr.io/ceciliagalvaoo/hospital-devops:sha-<commit>`.
+3. The version follows [versioning.md](versioning.md): `vX.Y.Z-rc.N` for a candidate, `vX.Y.Z` for the release, with `X.Y.Z` the version of the current dev builds (`X.Y.Z-dev.N`).
+
+**The release candidate, then the release:**
+
+```bash
+git switch main && git pull
+git log --oneline -1                 # the commit whose CI run passed
+git tag v0.4.0-rc.1 && git push origin v0.4.0-rc.1
+gh run watch "$(gh run list --workflow Release --limit 1 --json databaseId --jq '.[0].databaseId')"
+# check the rc in test, then tag the same commit:
+git tag v0.4.0 && git push origin v0.4.0
+```
+
+A release waits twice for the approval of `production`, in **Actions → the run → Review deployments**: first `Promote`, then `Deploy`.
+
+**After the release:**
+
+1. Every name has the digest of `sha-<commit>`: the `Promote` job checks it, and its summary lists the names.
+2. The GitHub Release exists, with the four bundle files: `gh release view v0.4.0`.
+3. The deployment passed: the environment's page lists it, with the version and who approved it.
+4. Record the release in the work log of the sprint.
+
+A tag on a commit without a tested image, or a tag that is not a version, publishes nothing (§9). Delete such a tag: `git push origin :refs/tags/<tag>`. A release tag is never moved or deleted; a faulty release is replaced by a new version ([publishing.md](publishing.md) §7).
+
+## 12. How to roll back
+
+A rollback deploys the previous good version again. The migrations only run forward, so the previous version must still work with the current schema ([deployment.md](deployment.md) §4).
+
+**An automatic rollback.** `deploy/deploy-regular.sh` deploys the previous version again by itself when the new one fails its health check or its smoke test. The `unhealthy` drill shows it (§9).
+
+**`test`.** Deploy the previous version by hand. Its name is in the job summary of an earlier `CI` run on `main`, or in the environment's deployment history:
+
+```bash
+gh workflow run deploy.yml --ref main -f environment=test -f version=sha-<previous commit>
+```
+
+**`production`.** The environment only accepts `v*` tags, so start the run from the tag of the release that failed, and give the previous release as the version. The run waits for the approval like any production deployment:
+
+```bash
+gh workflow run deploy.yml --ref v0.4.1 -f environment=production -f version=0.4.0
+```
+
+Then withdraw the faulty release ([publishing.md](publishing.md) §7): mark it in its notes, and point `latest` and `X.Y` back to the previous release.
+
+With Option A each run is an ephemeral environment, so these commands verify and record the earlier version; on a self-hosted runner (§8) they replace the running version.
+
+**A machine deployed from the bundle (Option D):** `./deploy-regular.sh <previous version> prod` in the folder of the bundle. On the blue-green environment of Lab 9, `deploy/switch.sh <the other colour>` is the fastest rollback ([deployment.md](deployment.md) §6, with how to check that it worked).
+
+## 13. Troubleshooting
+
+Failures met while building and breaking the pipeline (§9):
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Build`, `Lint` and `Container` red with `SyntaxError` or `invalid-syntax`; the test jobs skipped | the code does not compile | read the annotation on the line (Ruff) or `gh run view <run> --log-failed`; reproduce with `ci/build.sh` |
+| only `Container` red, with `ERROR: failed to build`; `E2E` skipped | the Dockerfile is broken | reproduce with `ci/build.sh image`; the failing instruction is printed in the log |
+| `E2E` red, the other jobs green | a user journey fails in the browser, or the test expects the wrong thing | the job prints the container log: when the application answered as it should (for example 403 for a refused role), the test is wrong. The traces of failed tests are in the artifact `playwright-results` (open with `python -m playwright show-trace`) |
+| `Promote` red: "No tested image … Tag a commit of main that passed the CI workflow." | the tag is on a commit that never passed `CI` on `main` (for example a branch commit) | delete the tag (`git push origin :refs/tags/<tag>`) and tag a commit of `main` whose run passed |
+| a deployment red at "Check the secret of the environment" | the environment has no `CSRF_SECRET`, or the environment name is wrong (a new name creates an empty environment) | `openssl rand -hex 32 \| gh secret set CSRF_SECRET --env <environment>`, then run the deployment again |
+| a run marked cancelled with "Canceling since a higher priority waiting request … exists" | a newer push to the same pull request | nothing: the newer run checks the newer commit |
+| locally, `ci/container.sh start` refuses to start | another application already answers on the port (for example the development stack on 8000) | `PORT=8011 ci/container.sh start` |
+| integration tests very slow locally | the test database is not running, or each test hashed passwords at the full cost | `docker compose --profile test up -d --wait test-db`; the tests use bcrypt cost 4 (`tests/conftest.py`) |
+
+A flaky failure can be re-run with `gh run rerun <run> --failed`, which runs only the failed jobs; a real failure fails again. `gh run rerun --job <job id> --debug` repeats a job with debug logs.
+
+## 14. Keeping it healthy
+
+- **Dependabot** (`.github/dependabot.yml`) checks the actions of the workflows every week and opens a pull request per update, with a `ci:` commit message. The pull request runs the required checks like any other, and none of them needs a secret, so an update is merged only when everything passes.
+- **Artifact retention.** Every uploaded artifact has a `retention-days`:
+  - 1 day for `tested-image`, which is only needed during its run;
+  - 14 days for the test reports, the coverage report, the Playwright traces and the deployment logs.
+
+  A contract test (`test_every_artifact_has_a_retention`) fails when an upload has none.
+- **Dev images in the registry.** Dev versions (`sha-<commit>`, `X.Y.Z-dev.N`) older than 30 days and without an rc or release name may be deleted from the package page at the end of a sprint. Release and rc versions are never deleted ([publishing.md](publishing.md) §8).
+- **The status badge** of `ci.yml` on `main` is at the top of [README.md](../README.md).
+- **The required checks** of `main` are in §4.
