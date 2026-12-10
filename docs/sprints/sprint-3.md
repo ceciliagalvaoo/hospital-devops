@@ -174,7 +174,12 @@ Each entry records the completed work, the next action and any blockers.
     - without `BASE_URL`, the tests still start the application in the test process, so they run locally as before;
     - locally against the container: 43 passed. The first attempt reached the development stack on port 8000 instead of the container, which could not bind the port, so the script now refuses a port that already answers and accepts `PORT`;
     - the labels of the image pushed from `main` were read back with `docker image inspect`.
-- **Next:** #311, secrets, variables and environments.
+  - #311 LAB10-03, secrets, variables and environments (Lab 10, Task 3):
+    - an environment secret `CSRF_SECRET` with a different value in `test` and in `production`, created by `openssl rand` straight into `gh secret set`, and the repository variable `DEPLOY_RUNNER=ubuntu-latest`;
+    - a throw-away workflow on a branch printed them. The secret was masked, the hashes differed between the environments, and the `production` job waited for the approval. The workflow, its branch and its tag were then deleted;
+    - the same tag ran the release workflow, which refused it as not a version without publishing;
+    - a contract test keeps every pull-request check free of secrets and environments, and the inventory and the protection rules are in `docs/pipeline.md` §7.
+- **Next:** #312, the reusable deployment workflow and the release bundle.
 
 ## 3. Increment
 
