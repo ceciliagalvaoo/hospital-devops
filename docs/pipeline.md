@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1). The end-to-end tests against the running container (#310), secrets and environments (#311), the reusable deployment workflow (#312), the drills (#313) and the full documentation (#314) follow. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
+This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1), and #310 runs the end-to-end tests against the container of the image built for the commit (Task 2). Secrets and environments (#311), the reusable deployment workflow (#312), the drills (#313) and the full documentation (#314) follow. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
 
 ## 1. The commands, as scripts
 
@@ -13,7 +13,8 @@ The workflow only orders the jobs; every build and test command is a script of `
 | `ci/test.sh unit` | the tests that need no database: rules, pages with a fake session, the image metadata and the workflow contract; records coverage data | `Unit tests` |
 | `ci/test.sh integration` | the tests that use the PostgreSQL test database (every test that uses the `db_engine` fixture is marked `integration` in `tests/conftest.py`); records coverage data | `Integration tests` |
 | `ci/coverage.sh` | combines the coverage data of the two levels and applies the coverage gate of `.coveragerc` (100 % of the lines and branches of `app/`) | `Coverage` |
-| `ci/test.sh e2e` | the Playwright browser tests, keeping screenshots, videos and traces of failed tests | `E2E` |
+| `ci/container.sh start` | starts the image as a container on the loopback interface (`PORT`, default 8000) against the test database, waits until `/health` answers 200 and prints `BASE_URL`. It refuses a port where another application already answers, and fails with the container log if the container stops or never becomes healthy. `logs` and `stop` print the log and remove the container | `E2E` |
+| `ci/test.sh e2e` | the Playwright browser tests against `BASE_URL` (the running container), or, without it, against a server started in the test process; keeps screenshots, videos and traces of failed tests | `E2E` |
 | `ci/test.sh smoke` | the container smoke tests and the black-box journeys against `SMOKE_IMAGE` | `Container` |
 | `ci/test.sh published` | the checks of the published image `PUBLISHED_IMAGE`, pulled without credentials | `Verify image` |
 
@@ -29,8 +30,12 @@ ci/test.sh integration
 ci/coverage.sh
 ci/build.sh image
 SMOKE_IMAGE=hospital-devops:local ci/test.sh smoke
-ci/test.sh e2e            # needs Chromium: python -m playwright install chromium
+ci/container.sh start     # prints BASE_URL; PORT=8011 if 8000 is taken by the development stack
+BASE_URL=http://127.0.0.1:8000 ci/test.sh e2e   # needs Chromium: python -m playwright install chromium
+ci/container.sh stop
 ```
+
+Without `BASE_URL`, `ci/test.sh e2e` starts the application in the test process instead, which needs no image.
 
 Extra options are passed to pytest, for example `ci/test.sh unit -k image_metadata -q`.
 
@@ -61,8 +66,8 @@ The table is the specification of the pipeline (Lab 10, Task 0.3). "PR" is a pul
 | `Unit tests` | PR, main | `Build` | `test-results-unit`: JUnit report and coverage data | a rule of the code is broken |
 | `Integration tests` | PR, main | `Build` | `test-results-integration`: JUnit report and coverage data | the routes, pages, models and the database do not work together |
 | `Coverage` | PR, main | `Unit tests`, `Integration tests` | `coverage-report` and the coverage table in the run summary | a line or a branch of `app/` is not run by any test |
-| `E2E` | PR, main | — | `test-results-e2e`; on failure `playwright-results` (14 days) | a user journey fails in a browser |
-| `Container` | PR, main | `Version` | the image `hospital-devops:ci`, labelled with the version and the commit; on `main` the `tested-image` artifact | the image does not build, or the running container fails its smoke tests or journeys |
+| `Container` | PR, main | `Version` | the image `hospital-devops:ci`, built once and labelled with the version and the commit, as the `tested-image` artifact (1 day) | the image does not build, or the running container fails its smoke tests or journeys |
+| `E2E` | PR, main | `Container` | `test-results-e2e`; on failure `playwright-results` (14 days) and the container log in the job log | a user journey fails in a browser against the container of the image |
 | `Publish` | main | every job above | `sha-<commit>`, `X.Y.Z-dev.N` and `dev` in GHCR, one digest | the registry refused the push, or the names do not share the tested digest |
 | `Verify image` | main | `Publish` | — | the published image cannot be pulled without credentials or does not work |
 | `Deploy (ephemeral)` | main; a manual run with `deploy_version` | `Coverage`, `Publish`, `Verify image` | `deployment-logs` | the published version does not deploy or start, or the blue-green switch lost requests |
@@ -70,7 +75,7 @@ The table is the specification of the pipeline (Lab 10, Task 0.3). "PR" is a pul
 | release: `Promote` | tags | `Version` | the rc or release names on the tested image; a release waits for the approval of `production` | the tagged commit has no tested image |
 | release: `GitHub Release` | tags | `Version`, `Promote` | the GitHub Release with generated notes | the release could not be created |
 
-`Unit tests` and `Integration tests` run in parallel, since neither needs the other, and the coverage gate runs once both have finished, because neither level alone covers `app/`. `Lint`, `E2E` and `Container` do not depend on the build stages and run beside them, so a pull request still gets every result in one run. A failure stops only the jobs that need the failed one: when a unit test fails, `Integration tests` still runs and `Coverage` is skipped.
+`Unit tests` and `Integration tests` run in parallel, since neither needs the other, and the coverage gate runs once both have finished, because neither level alone covers `app/`. `Lint` and `Version → Container → E2E` do not depend on the build and test stages and run beside them, so a pull request still gets every result in one run. The image is built once per commit: `E2E` loads the image that `Container` built into the runner's Docker and tests its container, and on `main` `Publish` pushes that same image after every check passed. A pull request builds and tests the image but never pushes it. A failure stops only the jobs that need the failed one: when a unit test fails, `Integration tests` still runs and `Coverage` is skipped.
 
 ## 4. Required checks
 
@@ -89,3 +94,15 @@ The ruleset of `main` requires `Lint`, `Version`, `Build`, `Unit tests`, `Integr
   - Job graph: [task1-graph-red.png](lab10-evidence/task1-graph-red.png); jobs of both attempts: [task1-red-run-jobs.txt](lab10-evidence/task1-red-run-jobs.txt).
 - **`gh run view --log-failed`** printed only the log of the failed job, from which the cause is read without opening the run: `AssertionError: assert '0.3.0-dev.57' == '0.3.0-dev.58'` in `tests/test_image_metadata.py:28` ([task1-log-failed.txt](lab10-evidence/task1-log-failed.txt)).
 - **`gh run rerun --failed`** started attempt 2 with only `Unit tests` running again; the other jobs kept the results of attempt 1. The test was still broken, so the run failed again: a rerun helps with a flaky failure, not with a real one.
+
+## 6. Evidence (Lab 10, Task 2)
+
+- **The end-to-end tests against the container, locally**, on 2026-12-10:
+  - `ci/build.sh image`, then `PORT=8011 ci/container.sh start` (the development stack held port 8000), then `BASE_URL=http://127.0.0.1:8011 ci/test.sh e2e`: 43 passed, 1 skipped, in 1 min 55 s, with 418 requests in the container log;
+  - without `BASE_URL`, the same tests still start the application in the test process;
+  - an unreachable `BASE_URL` fails with "The application at BASE_URL=… is not healthy".
+- **A port already in use is refused.** The first local run started the container while the development stack answered on port 8000. The container could not bind the port and stopped, and the tests reached the other application. `ci/container.sh` now refuses a port that already answers, and stops waiting when the container stops.
+- **The image is pushed only from `main`, after the tests.** Run [48507573095](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48507573095), the merge of #329:
+  - `Publish` started at 08:55:32 UTC, after the last check (`Coverage`, 08:55:09–08:55:28);
+  - it pushed `sha-107ce63`, `0.4.0-dev.233` and `dev`.
+- **The labels of the pushed image**, read back with `docker image inspect` after an anonymous pull: [task2-image-labels.txt](lab10-evidence/task2-image-labels.txt).

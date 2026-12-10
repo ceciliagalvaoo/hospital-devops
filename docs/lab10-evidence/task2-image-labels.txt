@@ -1,0 +1,14 @@
+Image pushed by the main run 48507573095 (merge of #329, commit 107ce63), pulled without credentials on 2026-12-10.
+
+$ docker pull ghcr.io/ceciliagalvaoo/hospital-devops:sha-107ce63
+$ docker image inspect ghcr.io/ceciliagalvaoo/hospital-devops:sha-107ce63 --format '{{json .Config.Labels}}' | python3 -m json.tool
+{
+    "org.opencontainers.image.description": "Hospital management web application (FastAPI and PostgreSQL)",
+    "org.opencontainers.image.revision": "107ce633030ba9ab96e210751175cbad4edbe6ed",
+    "org.opencontainers.image.source": "https://github.com/ceciliagalvaoo/hospital-devops",
+    "org.opencontainers.image.title": "hospital-devops",
+    "org.opencontainers.image.version": "0.4.0-dev.233"
+}
+
+$ docker image inspect ghcr.io/ceciliagalvaoo/hospital-devops:sha-107ce63 --format '{{index .RepoDigests 0}}'
+ghcr.io/ceciliagalvaoo/hospital-devops@sha256:ecd38bd7deda7c7a1f3fb752273fe173c4b1e8818a1c0495664a77fd00b3723d

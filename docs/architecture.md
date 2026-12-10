@@ -204,8 +204,7 @@ flowchart LR
         build --> integration["Integration tests<br/>PostgreSQL"]
         unit --> coverage["Coverage<br/>gate 100 %"]
         integration --> coverage
-        e2e["E2E<br/>Playwright"]
-        container["Container<br/>build + smoke tests"]
+        container["Container<br/>build + smoke tests"] --> e2e["E2E<br/>Playwright against<br/>the container"]
     end
     checks -- "pull request: merge allowed<br/>when all pass and branch up to date" --> merge["Merge commit<br/>into main"]
     checks -- "main and all passed" --> publish["Publish<br/>push the tested image<br/>sha + dev names"]
