@@ -74,3 +74,25 @@ $ docker buildx imagetools inspect (Digest) of sha-61f76e3 and 0.4.0-rc.1
   sha-61f76e3 sha256:2deb0d25ae36db88746b6320f6a13253c7474b1690cd4e9d7d1d64a721a6f96b
   0.4.0-rc.1  sha256:2deb0d25ae36db88746b6320f6a13253c7474b1690cd4e9d7d1d64a721a6f96b
   the image label org.opencontainers.image.version stays 0.4.0-dev.247, the version it was built as: promotion adds a name and never rebuilds
+
+== 7. Both environments side by side from the bundle of v0.4.0-rc.1 (folder with the four downloaded files, one .env per environment with random secrets), 2026-12-10
+$ ENV_FILE=.env-test ./deploy-regular.sh 0.4.0-rc.1 test
+  [test] deploying 0.4.0-rc.1 (currently: nothing) on http://localhost:8101
+  [test] 0.4.0-rc.1 is live on http://localhost:8101
+$ ENV_FILE=.env-prod ./deploy-regular.sh 0.4.0-rc.1 prod
+  [prod] deploying 0.4.0-rc.1 (currently: nothing) on http://localhost:8100
+  [prod] 0.4.0-rc.1 is live on http://localhost:8100
+$ docker compose ls --filter name=hospital-
+  NAME                STATUS              CONFIG FILES
+  hospital-prod       running(2)          <download folder>/compose.yml
+  hospital-test       running(2)          <download folder>/compose.yml
+$ docker ps --filter name=hospital-test --filter name=hospital-prod
+  hospital-prod-app-1  ghcr.io/ceciliagalvaoo/hospital-devops:0.4.0-rc.1  Up 7 seconds (healthy)  0.0.0.0:8100->8000/tcp
+  hospital-prod-db-1  postgres:17-alpine  Up 15 seconds (healthy)  5432/tcp
+  hospital-test-app-1  ghcr.io/ceciliagalvaoo/hospital-devops:0.4.0-rc.1  Up 22 seconds (healthy)  0.0.0.0:8101->8000/tcp
+  hospital-test-db-1  postgres:17-alpine  Up 31 seconds (healthy)  5432/tcp
+$ curl -s localhost:8101/health   # test
+  {"status":"ok","database":"ok"}  HTTP 200
+$ curl -s localhost:8100/health   # production
+  {"status":"ok","database":"ok"}  HTTP 200
+  both were removed afterwards (docker compose down -v)
