@@ -1,5 +1,7 @@
 # Hospital Management — DevOps Project
 
+[![CI](https://github.com/ceciliagalvaoo/hospital-devops/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ceciliagalvaoo/hospital-devops/actions/workflows/ci.yml?query=branch%3Amain)
+
 A simple hospital administration web application for managing
 patients, doctors, appointments and medical records.
 The project focuses on building an automated DevOps pipeline.
