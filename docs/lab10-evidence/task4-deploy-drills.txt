@@ -1,4 +1,4 @@
-Runs of .github/workflows/deploy.yml after #333 was merged (main e3b4f57), 2026-12-10.
+Runs of .github/workflows/deploy.yml after #333 was merged (main e3b4f57), the release candidate v0.4.0-rc.1 and a deployment from its bundle, 2026-12-10.
 
 == 1. A push to main deploys to test: CI run 48524489544 (https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48524489544)
   Lint: success (10:23:33-10:23:51 UTC)
@@ -35,3 +35,42 @@ Runs of .github/workflows/deploy.yml after #333 was merged (main e3b4f57), 2026-
   deployed: sha-e3b4f57
   {"status":"ok","database":"ok"}
   hospital-test-app-1  ghcr.io/ceciliagalvaoo/hospital-devops:sha-e3b4f57  Up 6 seconds (healthy)
+
+== 4. The release candidate v0.4.0-rc.1 on 61f76e3 (the merge of #334): release run 48540945893 (https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48540945893)
+  Version: success (11:59:39-11:59:44 UTC)
+  Promote: success (11:59:48-12:00:01 UTC)
+  GitHub Release: success (12:00:04-12:00:15 UTC)
+  Deploy / Deploy to test: success (12:00:04-12:00:36 UTC)
+  pre-release https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0-rc.1, assets:
+    compose.yml (2263 bytes)
+    deploy-regular.sh (1990 bytes)
+    env.example (385 bytes)
+    lib.sh (962 bytes)
+
+== 5. The approval of production: gh workflow run deploy.yml --ref v0.4.0-rc.1 -f environment=production -f version=0.4.0-rc.1
+   run 48541192636 (https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48541192636): success
+  created 12:01:00 UTC, waiting for the required reviewer of production
+  approved by the reviewer ceciliagalvaoo for production
+  Deploy to production: success (12:06:00-12:06:31 UTC)
+  [prod] deploying 0.4.0-rc.1 (currently: nothing) on http://localhost:8100
+  [prod] 0.4.0-rc.1 is live on http://localhost:8100
+
+== 6. Deployment from the release bundle of v0.4.0-rc.1, on a development computer, 2026-12-10
+$ gh release download v0.4.0-rc.1 -R ceciliagalvaoo/hospital-devops -D deploy && ls deploy
+  compose.yml
+  deploy-regular.sh
+  env.example
+  lib.sh
+$ cp env.example .env   # POSTGRES_PASSWORD and CSRF_SECRET set to random values (not shown)
+$ ENV_FILE=.env ./deploy-regular.sh 0.4.0-rc.1 prod
+  [prod] deploying 0.4.0-rc.1 (currently: nothing) on http://localhost:8100
+  [prod] 0.4.0-rc.1 is live on http://localhost:8100
+$ docker ps --filter name=hospital-prod
+hospital-prod-app-1  ghcr.io/ceciliagalvaoo/hospital-devops:0.4.0-rc.1  Up 14 seconds (healthy)
+hospital-prod-db-1  postgres:17-alpine  Up 22 seconds (healthy)
+$ curl -s http://localhost:8100/health
+  {"status":"ok","database":"ok"} HTTP 200
+$ docker buildx imagetools inspect (Digest) of sha-61f76e3 and 0.4.0-rc.1
+  sha-61f76e3 sha256:2deb0d25ae36db88746b6320f6a13253c7474b1690cd4e9d7d1d64a721a6f96b
+  0.4.0-rc.1  sha256:2deb0d25ae36db88746b6320f6a13253c7474b1690cd4e9d7d1d64a721a6f96b
+  the image label org.opencontainers.image.version stays 0.4.0-dev.247, the version it was built as: promotion adds a name and never rebuilds
