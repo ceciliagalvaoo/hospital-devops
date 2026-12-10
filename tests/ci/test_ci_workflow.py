@@ -131,6 +131,7 @@ def test_the_ci_scripts_are_executable_in_the_repository():
 
     assert modes == {
         "ci/build.sh": "100755",
+        "ci/container.sh": "100755",
         "ci/coverage.sh": "100755",
         "ci/test.sh": "100755",
     }
@@ -216,6 +217,49 @@ def test_e2e_job_runs_browser_tests_and_keeps_artifacts_of_failures(workflow):
     assert upload["with"]["name"] == "playwright-results"
 
 
+def test_e2e_job_tests_the_container_of_the_image_that_container_built(workflow):
+    # Lab 10, #310: the browser tests run against the tested image, not an in-process server.
+    e2e = workflow["jobs"]["e2e"]
+    steps = e2e["steps"]
+    download = next(s for s in steps if "download-artifact" in s.get("uses", ""))
+    start = _step(e2e, "ci/container.sh start")
+    tests = _step(e2e, "ci/test.sh e2e")
+    order = [step.get("run", "") for step in steps]
+    fixtures = (ROOT / "tests" / "e2e" / "conftest.py").read_text(encoding="utf-8")
+
+    assert e2e["needs"] == "container"
+    assert download["with"]["name"] == "tested-image"
+    assert "docker load" in _commands(e2e)
+    assert start["env"]["IMAGE"] == "hospital-devops:ci"
+    assert '| tee -a "$GITHUB_ENV"' in start["run"]  # the printed BASE_URL reaches the tests
+    assert order.index(start["run"]) < order.index(tests["run"])
+    assert 'echo "BASE_URL=$base_url"' in _script("container.sh")
+    assert 'os.environ.get("BASE_URL"' in fixtures
+    assert _step(e2e, "ci/container.sh logs")["if"] == "failure()"
+    assert _step(e2e, "ci/container.sh stop")["if"] == "always()"
+
+
+def test_the_container_script_waits_for_health_and_shows_the_log_when_it_fails():
+    script = _script("container.sh")
+
+    assert '"$base_url/health"' in script and '"$(status)" = 200' in script
+    assert '"$(status)" != 000' in script  # a port already in use is refused
+    assert "{{.State.Running}}" in script  # a container that stopped is not waited for
+    assert 'docker logs "$name" >&2\n    exit 1' in script
+
+
+def test_the_container_script_refuses_an_unknown_command():
+    result = subprocess.run(
+        ["bash", str(CI_SCRIPTS / "container.sh"), "restart"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 2
+    assert "usage: ci/container.sh" in result.stderr
+
+
 def test_publish_job_runs_only_on_main_after_all_required_checks(workflow):
     publish = workflow["jobs"]["publish"]
     check_jobs = {
@@ -249,6 +293,7 @@ def test_container_job_builds_the_image_once_and_smoke_tests_that_image(workflow
     assert '--build-arg VCS_REF="${VCS_REF:-$(git rev-parse HEAD)}"' in build_script
     assert smoke["env"]["SMOKE_IMAGE"] == "hospital-devops:ci"
     assert upload["with"]["name"] == "tested-image"
+    assert "if" not in upload  # every run hands the image to E2E; only Publish pushes it
 
 
 def test_publish_job_pushes_the_tested_image_without_building(workflow):
