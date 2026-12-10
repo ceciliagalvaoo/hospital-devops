@@ -191,7 +191,18 @@ Each entry records the completed work, the next action and any blockers.
     - `--log-failed`, `rerun --failed`, a debug re-run and annotations were each used;
     - the timing showed bcrypt at cost 12 in nearly every integration test as the bottleneck. The tests now hash with cost 4, except where the cost is checked: the run of a pull request went from 11 min 36 s to 3 min 29 s;
     - the drills and the timing are in `docs/pipeline.md` §9.
-- **Next:** merge #313's pull request, then the release candidate `v0.4.0-rc.1` with the approval of `production` and a deployment from its bundle, and #314.
+  - #312, the release candidate `v0.4.0-rc.1` on the merge of #334:
+    - `Promote` named `sha-61f76e3` with no rebuild (same digest), deployed it to `test`, and made a pre-release with the deployment bundle;
+    - `deploy.yml` from the tag waited for the approval of `production`, then deployed it;
+    - the bundle alone, downloaded into an empty folder, deployed it on a development computer;
+    - the runs are in `docs/pipeline.md` §8, and #312 is closed.
+  - `main` after #334 took 5 min 56 s from the push to the deployment in `test`, against 13 min before the faster tests.
+  - #314 LAB10-06, the documentation, the maintenance and the report of Lab 10 (Task 7):
+    - `docs/pipeline.md` now covers the nine points of Task 7.1: an overview with a diagram and the workflows, the data flow, how to switch the deployment option, how to release, how to roll back in each environment, and the troubleshooting of the drills;
+    - Dependabot checks the actions weekly, every artifact has a retention (1 day for the image, 14 for the reports; a contract test enforces it), and the README shows the status badge of `CI` on `main`;
+    - the bundle of `v0.4.0-rc.1` deployed `test` and `production` side by side, both `/health` 200;
+    - the report `docs/cicd-lab.md` answers the questions of every task. The step `v0.4.0` of its lifecycle table is added with the release (#190).
+- **Next:** #190, the review and retrospective of Sprint 3 and the release `v0.4.0`.
 
 ## 3. Increment
 

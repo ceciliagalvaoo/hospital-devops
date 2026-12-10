@@ -129,6 +129,7 @@ jobs:
           name: test-results-unit
           path: test-reports/
           if-no-files-found: warn
+          retention-days: 14
 
   integration:
     name: Integration tests
@@ -174,6 +175,7 @@ jobs:
           name: test-results-integration
           path: test-reports/
           if-no-files-found: warn
+          retention-days: 14
 
   # The coverage gate (100 % of lines and branches of app/, in .coveragerc) applies to the unit
   # and integration tests together, so it is a job of its own after both.
@@ -216,6 +218,7 @@ jobs:
           name: coverage-report
           path: coverage.xml
           if-no-files-found: warn
+          retention-days: 14
 
   # The browser tests run against the container of the image that Container built and tested
   # (Lab 10, #310): the same image that Publish pushes on main.
@@ -289,6 +292,7 @@ jobs:
           name: test-results-e2e
           path: test-reports/
           if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload Playwright results of failed tests
         if: failure()
@@ -337,6 +341,7 @@ jobs:
           name: test-results-container
           path: test-reports/
           if-no-files-found: warn
+          retention-days: 14
 
       # Every run hands the image to E2E; only a run on main publishes it (Publish).
       - name: Save the tested image

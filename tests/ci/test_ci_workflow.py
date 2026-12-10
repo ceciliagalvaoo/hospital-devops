@@ -536,3 +536,36 @@ def test_only_the_unhealthy_drill_builds_and_it_never_pushes(deploy):
     assert [s["if"] for s in builds] == ["inputs.drill == 'unhealthy'"]
     assert "broken.Dockerfile" in builds[0]["run"]
     assert "docker push" not in _commands(job) and "docker login" not in _commands(job)
+
+
+def _uploads(workflow_file: Path) -> list[dict]:
+    workflow = yaml.safe_load(workflow_file.read_text(encoding="utf-8"))
+    return [
+        step
+        for job in workflow["jobs"].values()
+        for step in job.get("steps", [])
+        if str(step.get("uses", "")).startswith("actions/upload-artifact@")
+    ]
+
+
+@pytest.mark.parametrize("name", ["ci.yml", "deploy.yml"])
+def test_every_artifact_has_a_retention(name):
+    uploads = _uploads(ROOT / ".github" / "workflows" / name)
+
+    assert uploads
+    for step in uploads:
+        assert 1 <= int(step["with"]["retention-days"]) <= 14, step["name"]
+
+
+def test_dependabot_updates_the_actions_every_week():
+    config = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+
+    updates = {update["package-ecosystem"]: update for update in config["updates"]}
+    assert updates["github-actions"]["directory"] == "/"
+    assert updates["github-actions"]["schedule"]["interval"] == "weekly"
+
+
+def test_readme_shows_the_status_of_the_ci_workflow_on_main():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+    assert "actions/workflows/ci.yml/badge.svg?branch=main" in readme

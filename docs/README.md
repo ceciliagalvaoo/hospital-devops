@@ -28,7 +28,7 @@ Index of the project documentation. The [README](../README.md) has the project o
 - [Running locally](development/running-locally.md): install, run, containers, Docker Compose, development accounts and the pages.
 - [Testing and code quality](development/testing.md): unit, integration, smoke, end-to-end and published-image tests, Ruff and the coverage gate.
 - [Continuous integration](development/ci.md): the CI jobs, required checks and deliberate failures.
-- [CI/CD pipeline](pipeline.md): the scripts of `ci/`, the local checks, the design table of the stages and the required checks (Lab 10).
+- [CI/CD pipeline](pipeline.md): the guide to the pipeline for a new team member: the workflows and stages, the data flow, the secrets and environments, the deployment options, how to release and roll back, troubleshooting and maintenance (Lab 10).
 - [Deployment](deployment.md): environments, the regular and blue-green strategies and why, expand/contract, evidence and the rollback procedure.
 - [Database migrations](development/migrations.md): Alembic commands and conventions.
 - [Accounts, sessions and access control](development/authentication.md): staff accounts, login endpoints, sessions, route protection and CSRF.
@@ -48,3 +48,4 @@ Index of the project documentation. The [README](../README.md) has the project o
 - Lab 7: [testing report](testing-lab.md) ([evidence](lab7-evidence/)).
 - Lab 8: [publishing report](publishing-lab.md) ([evidence](lab8-evidence/)).
 - Lab 9: [delivery report](delivery-lab.md) (Tasks 0–6, evidence in `deploy-demo`); Task 7 in [deployment.md](deployment.md) ([evidence](lab9-evidence/)).
+- Lab 10: [CI/CD report](cicd-lab.md) ([evidence](lab10-evidence/)); the pipeline itself in [pipeline.md](pipeline.md).

@@ -1,0 +1,53 @@
+The pages of GitHub that the report refers to, read with the GitHub CLI on 2026-12-10 instead of screenshots.
+
+== 1. Environments (Settings -> Environments): gh api repos/ceciliagalvaoo/hospital-devops/environments
+  production: protection rules: required reviewers ceciliagalvaoo; branch_policy; deployment branch policy: {"custom_branch_policies":true,"protected_branches":false}; admins can bypass: true
+  test: protection rules: ; deployment branch policy: null; admins can bypass: true
+  $ gh api repos/ceciliagalvaoo/hospital-devops/environments/test/deployment-branch-policies
+    none: test has no deployment branch policy, any branch or tag may deploy
+  $ gh secret list --env test (names only, values are never readable)
+    CSRF_SECRET (updated 2026-12-10)
+  $ gh api repos/ceciliagalvaoo/hospital-devops/environments/production/deployment-branch-policies
+    tag v*
+  $ gh secret list --env production (names only, values are never readable)
+    CSRF_SECRET (updated 2026-12-10)
+  $ gh variable list
+    DEPLOY_RUNNER=ubuntu-latest
+
+== 2. Merge blocked by failed required checks: gh pr view <n> --json mergeStateStatus, recorded while the drill pull requests were open
+  #335 after each drill push 1-3: BLOCKED (runs 48530540462, 48531225639, 48533846219); #330: BLOCKED (run 48434143076)
+  $ gh api repos/ceciliagalvaoo/hospital-devops/rulesets/25722097 (the required checks of main)
+    enforcement: active
+    strict: true; checks: Version, Lint, Build, Unit tests, Integration tests, Coverage, E2E, Container
+    a pull request is required
+
+== 3. Package page (Packages -> hospital-devops): gh api /users/ceciliagalvaoo/packages/container/hospital-devops/versions
+  2026-12-10T11:56 sha256:2deb0d25ae36… 0.4.0-rc.1, 0.4.0-dev.247, sha-61f76e3, build-sha-61f76e3, rc, dev
+  2026-12-10T10:34 sha256:5bdff998e28d… 0.4.0-dev.239, sha-e3b4f57, build-sha-e3b4f57
+  2026-12-10T10:09 sha256:b18512e6bc26… 0.4.0-dev.237, sha-f133548, build-sha-f133548
+  2026-12-10T09:44 sha256:0e234bf59118… 0.4.0-dev.235, sha-c6836f9, build-sha-c6836f9
+  2026-12-10T08:55 sha256:ecd38bd7deda… 0.4.0-dev.233, sha-107ce63, build-sha-107ce63
+  2026-12-09T23:14 sha256:78c76ceb2abd… 0.4.0-dev.229, sha-283fe19, build-sha-283fe19
+  2026-12-09T15:57 sha256:51d38e736b14… 0.4.0-dev.227, sha-68a5c4d, build-sha-68a5c4d
+  2026-12-09T15:26 sha256:950a9b9fae34… 0.4.0-dev.225, sha-7f6944e, build-sha-7f6944e
+
+== 4. The pre-release (Releases -> v0.4.0-rc.1): gh release view v0.4.0-rc.1
+  v0.4.0-rc.1 pre-release: true published 2026-12-10T12:00:12Z https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0-rc.1
+    asset compose.yml (2263 bytes)
+    asset deploy-regular.sh (1990 bytes)
+    asset env.example (385 bytes)
+    asset lib.sh (962 bytes)
+
+== 5. The approval of production: gh api repos/ceciliagalvaoo/hospital-devops/actions/runs/48541192636/approvals
+  approved by ceciliagalvaoo for production; comment: 
+  run created 2026-12-10T12:01:00Z; job Deploy to production started 2026-12-10T12:06:00Z, finished 2026-12-10T12:06:31Z: success
+
+== 6. Deployments (Code -> Deployments): gh api repos/ceciliagalvaoo/hospital-devops/deployments, with the last status of each
+  2026-12-10T12:01:04Z  production  ref v0.4.0-rc.1  by ceciliagalvaoo  status success
+  2026-12-10T12:00:01Z  test  ref v0.4.0-rc.1  by ceciliagalvaoo  status success
+  2026-12-10T11:59:45Z  test  ref v0.4.0-rc.1  by ceciliagalvaoo  status success
+  2026-12-10T11:57:15Z  test  ref main  by ceciliagalvaoo  status success
+  2026-12-10T11:56:05Z  test  ref main  by ceciliagalvaoo  status success
+  2026-12-10T11:33:33Z  test  ref v0.0.1-rc.1  by ceciliagalvaoo  status failure
+  2026-12-10T10:39:53Z  test  ref main  by ceciliagalvaoo  status failure
+  2026-12-10T10:39:46Z  drill-no-secret  ref main  by ceciliagalvaoo  status inactive
