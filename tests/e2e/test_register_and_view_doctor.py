@@ -103,5 +103,5 @@ def test_receptionists_and_doctors_cannot_register_doctors(page: Page, e2e_accou
     response = page.goto("/doctors/new")
 
     assert response.status == 403
-    expect(page.get_by_role("heading", level=1)).to_have_text("Access granted")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Access denied")
     expect(page.get_by_role("button", name="Register doctor")).to_have_count(0)
