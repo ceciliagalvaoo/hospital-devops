@@ -47,6 +47,26 @@ Nothing changes for users until the switch; when the idle environment does not b
 or fails the smoke test, nothing is switched.
 
 `broken.Dockerfile` builds a release that never becomes healthy, only to demonstrate the
-rollback; it is never published.
+rollback (here and in the `unhealthy` drill of `.github/workflows/deploy.yml`); it is never
+published.
+
+## Deploying from a release (Lab 10, Option D)
+
+Every GitHub Release carries the files that deploy its version on any machine with Docker:
+`compose.yml`, `deploy-regular.sh`, `lib.sh` and `env.example`. Nothing else from the repository
+is needed, and the image is pulled from GHCR:
+
+```bash
+mkdir hospital && cd hospital
+gh release download v0.4.0-rc.1 --repo ceciliagalvaoo/hospital-devops
+cp env.example .env        # set POSTGRES_PASSWORD and CSRF_SECRET (openssl rand -hex 32)
+chmod +x deploy-regular.sh
+ENV_FILE=.env ./deploy-regular.sh 0.4.0-rc.1 prod   # http://localhost:8100, or test: 8101
+docker ps
+curl http://localhost:8100/health
+```
+
+The script verifies the deployment with the health check and the smoke test, and rolls back to
+the previously deployed version when the verification fails.
 
 To remove an environment and its data: `docker compose -p hospital-test -f deploy/compose.yml down -v`.

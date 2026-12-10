@@ -1,0 +1,174 @@
+# One deployment of one published version to one environment (Lab 10, Tasks 4 and 5, #312).
+# Called by ci.yml after publishing on main (test) and by release.yml after promoting (a release
+# candidate to test, a release to production, which waits for its approval); it can also be run
+# by hand for the deployment drills. It never builds the application: it runs the image published
+# to GHCR (only the unhealthy drill derives a broken copy of it on the runner, never published).
+#
+# The job declares the environment, so it receives that environment's CSRF_SECRET and its
+# protection rules apply. DEPLOY_RUNNER chooses where it runs: not set or "ubuntu-latest" is a
+# GitHub-hosted runner, where the deployment is an ephemeral environment that proves the version
+# deploys and starts and is removed afterwards (Option A); the label of a self-hosted runner
+# deploys on that machine and keeps the environment running.
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: test or production
+        type: string
+        required: true
+      version:
+        description: The published name of the image to deploy, for example sha-1a2b3c4 or 0.4.0
+        type: string
+        required: true
+      image:
+        description: The image repository
+        type: string
+        default: ghcr.io/ceciliagalvaoo/hospital-devops
+      bluegreen_from:
+        description: Also switch a blue-green pair from this version to the new one under traffic (empty = no)
+        type: string
+        default: ""
+      drill:
+        description: none, or unhealthy (deploy the version, then a copy of it that never becomes healthy)
+        type: string
+        default: none
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: The environment (any other name is a new environment without secrets)
+        type: string
+        default: test
+      version:
+        description: The published name of the image to deploy, for example sha-1a2b3c4 or 0.4.0
+        type: string
+        required: true
+      image:
+        description: The image repository
+        type: string
+        default: ghcr.io/ceciliagalvaoo/hospital-devops
+      bluegreen_from:
+        description: Also switch a blue-green pair from this version to the new one under traffic (empty = no)
+        type: string
+        default: ""
+      drill:
+        description: Deployment drill
+        type: choice
+        options: [none, unhealthy]
+        default: none
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      IMAGE: ${{ inputs.image }}
+      VERSION: ${{ inputs.version }}
+      DEPLOY_ENV: ${{ inputs.environment == 'production' && 'prod' || 'test' }}
+      EPHEMERAL: ${{ (vars.DEPLOY_RUNNER || 'ubuntu-latest') == 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Check the secret of the environment
+        env:
+          CSRF_SECRET: ${{ secrets.CSRF_SECRET }}
+        run: |
+          if [ -z "$CSRF_SECRET" ]; then
+            echo "::error::The environment '${{ inputs.environment }}' has no secret CSRF_SECRET. Set it with: openssl rand -hex 32 | gh secret set CSRF_SECRET --env ${{ inputs.environment }}"
+            exit 1
+          fi
+
+      - name: Write the settings of the environment
+        env:
+          CSRF_SECRET: ${{ secrets.CSRF_SECRET }}
+        run: |
+          # The database password of an ephemeral environment exists only on this runner.
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          {
+            echo "POSTGRES_DB=hospital"
+            echo "POSTGRES_USER=hospital"
+            echo "POSTGRES_PASSWORD=$password"
+            echo "CSRF_SECRET=$CSRF_SECRET"
+          } > .env
+          chmod 600 .env
+
+      - name: Deploy the version, verified by its health check and a smoke test
+        if: inputs.drill == 'none'
+        run: deploy/deploy-regular.sh "$VERSION" "$DEPLOY_ENV"
+
+      # Drill: the version is live, then a copy of it that listens on another port is deployed.
+      # Its health check never succeeds, so deploy-regular.sh rolls back and the job fails.
+      - name: "Drill: deploy a version that never becomes healthy"
+        if: inputs.drill == 'unhealthy'
+        run: |
+          deploy/deploy-regular.sh "$VERSION" "$DEPLOY_ENV"
+          docker build --file deploy/broken.Dockerfile --build-arg BASE="$VERSION" \
+            --tag "$IMAGE:$VERSION-unhealthy" deploy
+          deploy/deploy-regular.sh "$VERSION-unhealthy" "$DEPLOY_ENV"
+
+      - name: Show what is live after a failed deployment
+        if: failure() && inputs.drill == 'unhealthy'
+        run: |
+          echo "deployed: $(cat "deploy/.deployed-$DEPLOY_ENV")"
+          port=$([ "$DEPLOY_ENV" = prod ] && echo 8100 || echo 8101)
+          curl --fail --silent --show-error "http://localhost:$port/health"
+          echo
+          docker ps --format '{{.Names}}  {{.Image}}  {{.Status}}'
+
+      - name: Blue-green switch from ${{ inputs.bluegreen_from }}, with traffic
+        if: inputs.bluegreen_from != '' && inputs.drill == 'none'
+        env:
+          FROM: ${{ inputs.bluegreen_from }}
+        run: |
+          deploy/deploy-bluegreen.sh init "$FROM"
+          PROBE_LOG=deploy/probe-bluegreen.log deploy/probe.sh http://localhost:8110/health 600 0.1 &
+          probe=$!
+          sleep 3
+          deploy/deploy-bluegreen.sh "$VERSION"
+          sleep 3
+          kill "$probe" 2>/dev/null || true
+          wait "$probe" 2>/dev/null || true
+          failed="$(grep -cvE '^200 ' deploy/probe-bluegreen.log || true)"
+          echo "requests=$(wc -l < deploy/probe-bluegreen.log) failed=$failed live=$(cat deploy/.live)"
+          test "$failed" -eq 0 || { echo "::error::$failed requests failed during the blue-green deployment"; exit 1; }
+          tail -n 5 deploy/probe-bluegreen.log | grep -q "^200 $(cat deploy/.live)$" \
+            || { echo "::error::the last answers do not come from the new live environment"; exit 1; }
+          echo "- Blue-green from \`$FROM\`: $(wc -l < deploy/probe-bluegreen.log) requests, $failed failed, live: $(cat deploy/.live)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record the deployment
+        if: success()
+        run: |
+          {
+            echo "### Deployment to ${{ inputs.environment }}"
+            echo
+            echo "- Image: \`$IMAGE:$VERSION\`"
+            echo "- Runner: $RUNNER_NAME ($RUNNER_ENVIRONMENT); ephemeral: $EPHEMERAL"
+            echo "- Verified by the health check and the smoke test"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the ephemeral environment
+        if: always() && env.EPHEMERAL == 'true'
+        run: |
+          PORT=8100 docker compose --project-name hospital-prod --env-file .env --file deploy/compose.yml down --volumes || true
+          PORT=8101 docker compose --project-name hospital-test --env-file .env --file deploy/compose.yml down --volumes || true
+          deploy/deploy-bluegreen.sh down || true
+          rm -f .env
+
+      - name: Keep the deployment logs
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: deployment-logs-${{ inputs.environment }}
+          path: deploy/*.log
+          retention-days: 14
+          if-no-files-found: ignore

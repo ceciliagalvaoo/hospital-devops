@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # deploy-regular.sh <version> [test|prod]
 #
+# Environment: ENV_FILE, the settings of the environment (default ../.env, the repository's;
+# the release bundle of #312 sets it to the .env next to the script), and IMAGE (default the
+# image in GHCR).
+#
 # Regular deployment (Lab 9, Task 7): stop the running version and start <version> of the image
 # published to GHCR in the environment, after applying its migrations. The deployment is
 # verified with the container's health check and a smoke test; when the verification fails,
@@ -17,7 +21,8 @@ export PORT
 PROJECT="hospital-$ENVNAME"                   # the Compose project is the environment
 STATE=".deployed-$ENVNAME"                    # the deployment record
 PREVIOUS="$(cat "$STATE" 2>/dev/null || true)"
-COMPOSE=(docker compose --project-name "$PROJECT" --env-file ../.env --file compose.yml)
+ENV_FILE="${ENV_FILE:-../.env}"
+COMPOSE=(docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" --file compose.yml)
 
 deploy() {
   VERSION="$1" "${COMPOSE[@]}" up --detach --quiet-pull
