@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1), #310 runs the end-to-end tests against the container of the image built for the commit (Task 2), and #311 gives the pipeline its secrets, variables and environments (Task 3, §7). The reusable deployment workflow (#312), the drills (#313) and the full documentation (#314) follow. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
+This page is the design of the pipeline of the Hospital Management System (Lab 10). The pipeline is built in steps: #309 organizes its commands as scripts and splits continuous integration into stages (Tasks 0 and 1), #310 runs the end-to-end tests against the container of the image built for the commit (Task 2), #311 gives the pipeline its secrets, variables and environments (Task 3, §7), and #312 deploys every published version through one reusable workflow and attaches a deployment bundle to every release (Tasks 4 and 5, §8). The drills (#313) and the full documentation (#314) follow. Until then, [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the environments.
 
 ## 1. The commands, as scripts
 
@@ -70,10 +70,11 @@ The table is the specification of the pipeline (Lab 10, Task 0.3). "PR" is a pul
 | `E2E` | PR, main | `Container` | `test-results-e2e`; on failure `playwright-results` (14 days) and the container log in the job log | a user journey fails in a browser against the container of the image |
 | `Publish` | main | every job above | `sha-<commit>`, `X.Y.Z-dev.N` and `dev` in GHCR, one digest | the registry refused the push, or the names do not share the tested digest |
 | `Verify image` | main | `Publish` | — | the published image cannot be pulled without credentials or does not work |
-| `Deploy (ephemeral)` | main; a manual run with `deploy_version` | `Coverage`, `Publish`, `Verify image` | `deployment-logs` | the published version does not deploy or start, or the blue-green switch lost requests |
+| `Deploy to test` (calls `deploy.yml`) | main | `Version`, `Verify image` | `deployment-logs-test`; the `test` deployment in the environment's history | the published version does not deploy or start, or the blue-green switch lost requests |
 | release: `Version` | tags | — | the version and the rc or release names | the tag is not `vX.Y.Z` or `vX.Y.Z-rc.N` |
 | release: `Promote` | tags | `Version` | the rc or release names on the tested image; a release waits for the approval of `production` | the tagged commit has no tested image |
-| release: `GitHub Release` | tags | `Version`, `Promote` | the GitHub Release with generated notes | the release could not be created |
+| release: `Deploy` (calls `deploy.yml`) | tags | `Version`, `Promote` | a release candidate deployed to `test`, a release to `production` after the approval | the version does not deploy or start, or the environment has no `CSRF_SECRET` |
+| release: `GitHub Release` | tags | `Version`, `Promote` | the GitHub Release with generated notes and the deployment bundle | the release could not be created |
 
 `Unit tests` and `Integration tests` run in parallel, since neither needs the other, and the coverage gate runs once both have finished, because neither level alone covers `app/`. `Lint` and `Version → Container → E2E` do not depend on the build and test stages and run beside them, so a pull request still gets every result in one run. The image is built once per commit: `E2E` loads the image that `Container` built into the runner's Docker and tests its container, and on `main` `Publish` pushes that same image after every check passed. A pull request builds and tests the image but never pushes it. A failure stops only the jobs that need the failed one: when a unit test fails, `Integration tests` still runs and `Coverage` is skipped.
 
@@ -116,7 +117,7 @@ The ruleset of `main` requires `Lint`, `Version`, `Build`, `Unit tests`, `Integr
 | `GITHUB_TOKEN` | secret created by GitHub for every job | one job; its permissions come from `permissions:` (`contents: read` by default) | `Publish` (`packages: write`), the release workflow's `Promote` (`packages: write`) and `GitHub Release` (`contents: write`) | nothing to replace: a new token is issued for every job and expires when the job ends |
 | `CSRF_SECRET` | environment secret | `test` and `production`, a different value in each | the deployment of that environment (#312), which gives it to the container when it starts, as the key that signs the CSRF tokens (`app/csrf.py`: at least 32 characters, shared by the blue and green instances) | `openssl rand -hex 32 \| gh secret set CSRF_SECRET --env <environment>`, then deploy the environment again. Forms opened before the new key is in use are refused once and must be reloaded |
 | `DEPLOY_RUNNER` | repository variable | every workflow of the repository | the deployment jobs (#312), as `runs-on: ${{ vars.DEPLOY_RUNNER \|\| 'ubuntu-latest' }}`: not set or `ubuntu-latest` deploys on a GitHub-hosted runner, the label of a self-hosted runner deploys on that machine | `gh variable set DEPLOY_RUNNER --body <runner label>`; `gh variable delete DEPLOY_RUNNER` returns to GitHub-hosted runners |
-| `POSTGRES_PASSWORD`, `CSRF_SECRET` of `Deploy (ephemeral)` | values generated in the run | one run of `Deploy (ephemeral)` | the ephemeral environment on the runner | nothing to replace: created by `openssl rand` in each run, masked, and deleted with the environment |
+| `POSTGRES_PASSWORD` of an ephemeral deployment | value created in the run | one run of `deploy.yml` on a GitHub-hosted runner | the database of that ephemeral environment | nothing to replace: created by `openssl rand` in each run, masked, and deleted with the environment |
 
 No value is written in the repository or baked into the image: secrets reach the container as environment variables when it starts. No check of a pull request uses a secret or an environment. Secrets are not passed to workflows of pull requests from forks, and an environment can wait for an approval, so the contract test `test_no_check_depends_on_a_secret_or_an_environment` keeps every check free of both. The values were created by `openssl rand -hex 32` and sent straight to `gh secret set`, so they were never shown or stored on the computer.
 
@@ -142,3 +143,50 @@ A throw-away workflow on the branch `lab10-secrets-demo` printed the secret and 
 | approval | none | the job waited from 09:37:38 to 09:38:11 UTC, until `ceciliagalvaoo` approved it |
 
 The masking only replaces the exact value of a secret: a transformed value, such as its hash or its characters one by one, is printed unmasked. That is why the demonstration prints only a short prefix of a hash of a random value. The same tag also started the release workflow (run [48516474206](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48516474206)). There `Version` refused it because `v0.0.0-secrets-demo` is not a version, and `Promote` and `GitHub Release` were skipped, so nothing was published. The deployment history of `production` keeps the demonstration's entry for the tag.
+
+## 8. Deployment (Lab 10, Tasks 4 and 5)
+
+`.github/workflows/deploy.yml` deploys one published version to one environment. It is called through `workflow_call`, and it can be run by hand (`workflow_dispatch`) for the drills.
+
+| Input | Meaning |
+| --- | --- |
+| `environment` | `test` or `production`. The job declares it, so it receives that environment's `CSRF_SECRET` and its protection rules apply |
+| `version` | the published name of the image: `sha-<commit>` from `main`, `X.Y.Z-rc.N` or `X.Y.Z` from a release |
+| `image` | the image repository, `ghcr.io/ceciliagalvaoo/hospital-devops` by default |
+| `bluegreen_from` | when set, a blue-green pair is also switched from this version to the new one while a probe sends requests (Lab 9); `ci.yml` passes `latest` |
+| `drill` | `none`, or `unhealthy`: the version is deployed, then a copy of it that never becomes healthy, which must be rolled back |
+
+The job runs as follows:
+
+1. It fails at once when the environment has no `CSRF_SECRET`, naming the command that sets it.
+2. It writes the settings of the environment, with a database password created in the run.
+3. It deploys with `deploy/deploy-regular.sh`, which applies the migrations of the version, waits for the health check, runs the smoke test, and rolls back to the previously deployed version when the verification fails.
+4. On a GitHub-hosted runner it removes the environment and its data afterwards, and the deployment logs are kept for 14 days.
+
+| Caller | When | Environment | Version |
+| --- | --- | --- | --- |
+| `ci.yml`, `Deploy to test` | a push to `main`, after `Publish` and `Verify image` | `test` | `sha-<commit>`, the tested image |
+| `release.yml`, `Deploy` | a tag `vX.Y.Z-rc.N`, after `Promote` | `test` | `X.Y.Z-rc.N` |
+| `release.yml`, `Deploy` | a tag `vX.Y.Z`, after `Promote` | `production`: waits for the approval | `X.Y.Z` |
+| by hand | the drills | any | any published name |
+
+A release therefore asks for two approvals of `production`. The first, on `Promote`, allows the release names; the second allows the deployment.
+
+**Where it deploys: Option A and Option D.**
+
+- **Option A.** With `DEPLOY_RUNNER` unset or `ubuntu-latest`, the deployment runs on a GitHub-hosted runner, so every deployment is an ephemeral environment that proves the version deploys, migrates, starts and answers, and is then removed.
+- **Option D.** Every GitHub Release carries the deployment bundle: `compose.yml`, `deploy-regular.sh`, `lib.sh` and `env.example`. A version is deployed on any machine with Docker from the downloaded files ([deploy/README.md](../deploy/README.md), "Deploying from a release").
+- **Self-hosted runner.** To deploy on a machine of our own instead, register a self-hosted runner there and set `DEPLOY_RUNNER` to its label. The environment then stays running between deployments.
+
+**Checked locally before the change**, on 2026-12-10, with the published image `sha-c6836f9`:
+
+- `deploy/deploy-regular.sh sha-c6836f9 test` made it live on port 8101.
+- In the `unhealthy` drill, a copy of it built from `deploy/broken.Dockerfile` never became healthy. The script rolled back ("sha-c6836f9 is live again"), exited with 1, and `/health` answered `{"status":"ok","database":"ok"}`.
+- The bundle files, copied alone into another folder with their own `.env`, deployed it to `prod` on port 8100. `docker ps` showed the application and the database healthy, and `/health` answered 200.
+
+The runs of the workflow itself are recorded with the lifecycle of #313, because `workflow_dispatch` and the release bundle need the workflow on `main`:
+
+- the push to `main` deploying to `test`;
+- the drills: a missing secret, a version that never becomes healthy, and the approval of `production`;
+- the release candidate deploying to `test` with its bundle;
+- a deployment from that bundle.
