@@ -169,7 +169,12 @@ Each entry records the completed work, the next action and any blockers.
     - the six local checks and the design table are in `docs/pipeline.md`;
     - the ruleset of `main` now requires the eight pull-request jobs: `Version`, `Lint`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` and `Container`. Before, it required `Lint`, `Tests`, `E2E` and `Container`;
     - a unit test broken on the throw-away pull request #330 failed `Unit tests`, while `Integration tests`, `E2E` and `Container` still ran and `Coverage` was skipped, and blocked the merge. `gh run view --log-failed` and `gh run rerun --failed` were used on it, and the evidence is in `docs/pipeline.md` §5.
-- **Next:** #310, the end-to-end tests against the running container.
+  - #310 LAB10-02, the end-to-end tests against the running container (Lab 10, Task 2):
+    - `Container` hands the image it built and tested to `E2E` on every run. `E2E` loads it into the runner's Docker, starts it with `ci/container.sh` against the test database, waits for `/health` and runs the browser tests through `BASE_URL`, printing the container log when they fail;
+    - without `BASE_URL`, the tests still start the application in the test process, so they run locally as before;
+    - locally against the container: 43 passed. The first attempt reached the development stack on port 8000 instead of the container, which could not bind the port, so the script now refuses a port that already answers and accepts `PORT`;
+    - the labels of the image pushed from `main` were read back with `docker image inspect`.
+- **Next:** #311, secrets, variables and environments.
 
 ## 3. Increment
 
