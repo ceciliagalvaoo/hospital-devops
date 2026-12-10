@@ -1,0 +1,10 @@
+# Keeps the actions of the workflows up to date (Lab 10, Task 7). Dependabot opens one pull
+# request per update; it runs the same required checks as any other change, which use no secret.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
