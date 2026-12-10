@@ -75,3 +75,17 @@ The table is the specification of the pipeline (Lab 10, Task 0.3). "PR" is a pul
 ## 4. Required checks
 
 The ruleset of `main` requires `Lint`, `Version`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` and `Container`, with the branch up to date. Every pull-request job is required because a skipped job does not block a merge: "A job that is skipped will report its status as "Success". It will not prevent a pull request from merging, even if it is a required check" ([GitHub Docs, using conditions to control job execution](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/using-conditions-to-control-job-execution), accessed 2026-12-10). If only the test jobs were required, a failed `Version` or `Build` would leave the required checks skipped and nothing required failing. With every job required, the failed job itself blocks the merge.
+
+## 5. Evidence (Lab 10, Task 1)
+
+- **Green run:** run [48431520194](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48431520194) of pull request #329, on 2026-12-10.
+  - Every pull-request job passed. `Version` gave `version=0.4.0-ci.230`, `channel=ci` and no image names, and `Coverage` reported 100.0 % of 1610 statements and 280 branches.
+  - `Publish`, `Verify image` and `Deploy (ephemeral)` were skipped, because they run only on `main`.
+  - Job graph: [task1-graph-green.png](lab10-evidence/task1-graph-green.png).
+- **Red run:** run [48434143076](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48434143076) of the throw-away pull request #330, which changes the expected version of one unit test. It was closed without merging.
+  - `Unit tests` failed. `Integration tests`, `E2E` and `Container` still ran and passed, because they do not need `Unit tests`.
+  - `Coverage`, `Publish`, `Verify image` and `Deploy (ephemeral)` were skipped.
+  - The pull request was `BLOCKED` by the failed required check.
+  - Job graph: [task1-graph-red.png](lab10-evidence/task1-graph-red.png); jobs of both attempts: [task1-red-run-jobs.txt](lab10-evidence/task1-red-run-jobs.txt).
+- **`gh run view --log-failed`** printed only the log of the failed job, from which the cause is read without opening the run: `AssertionError: assert '0.3.0-dev.57' == '0.3.0-dev.58'` in `tests/test_image_metadata.py:28` ([task1-log-failed.txt](lab10-evidence/task1-log-failed.txt)).
+- **`gh run rerun --failed`** started attempt 2 with only `Unit tests` running again; the other jobs kept the results of attempt 1. The test was still broken, so the run failed again: a rerun helps with a flaky failure, not with a real one.
