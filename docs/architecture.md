@@ -209,12 +209,15 @@ flowchart LR
     checks -- "pull request: merge allowed<br/>when all pass and branch up to date" --> merge["Merge commit<br/>into main"]
     checks -- "main and all passed" --> publish["Publish<br/>push the tested image<br/>sha + dev names"]
     publish --> verify["Verify image<br/>anonymous pull + checks"]
+    verify --> deploytest["Deploy to test<br/>deploy.yml"]
     promote["Release workflow: Promote<br/>add rc or release names<br/>(production needs approval)"] -- "sha-commit image" --> ghcr[("GHCR")]
+    promote --> deployrel["Deploy with deploy.yml<br/>rc to test, release to production<br/>(approval)"]
+    promote --> ghrelease["GitHub Release<br/>notes + deployment bundle"]
     publish --> ghcr
 ```
 
-- **Pull requests** run `Version`, `Lint`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` and `Container` (the stages are in `docs/pipeline.md`), which are required checks of the ruleset on `main`, together with an up-to-date branch and merge commits only (`docs/development/branching-strategy.md` §3 and §7). Failed end-to-end tests keep screenshots, videos and traces as the `playwright-results` artifact.
-- **Pushes to `main`** run the same checks; `Container` builds the image once and runs the smoke tests and the black-box journeys against it (#217), and `Publish` loads that tested image from the workflow artifact, without building, and pushes it as `sha-<commit>`, `X.Y.Z-dev.N` and `dev` (one digest). **Version tags** run the release workflow, which never builds: it promotes the tested image of the tagged commit to `X.Y.Z-rc.N` and `rc`, or, after the approval of the `production` environment, to `X.Y.Z`, `X.Y` and `latest`, and creates the GitHub Release (`docs/docker-build.md`, "Versioning and image tags"; `docs/versioning.md`).
+- **Pull requests** run `Version`, `Lint`, `Build`, `Unit tests`, `Integration tests`, `Coverage`, `E2E` and `Container`, each a script of `ci/` that runs the same way locally ([pipeline.md](pipeline.md), the guide to the pipeline), which are required checks of the ruleset on `main`, together with an up-to-date branch and merge commits only (`docs/development/branching-strategy.md` §3 and §7). Failed end-to-end tests keep screenshots, videos and traces as the `playwright-results` artifact.
+- **Pushes to `main`** run the same checks; `Container` builds the image once and runs the smoke tests and the black-box journeys against it (#217), and `Publish` loads that tested image from the workflow artifact, without building, and pushes it as `sha-<commit>`, `X.Y.Z-dev.N` and `dev` (one digest). **Version tags** run the release workflow, which never builds: it promotes the tested image of the tagged commit to `X.Y.Z-rc.N` and `rc`, or, after the approval of the `production` environment, to `X.Y.Z`, `X.Y` and `latest`, deploys it with `deploy.yml`, and creates the GitHub Release with the deployment bundle (`compose.yml`, `deploy-regular.sh`, `lib.sh`, `env.example`) for deploying a version on any machine (`docs/docker-build.md`, "Versioning and image tags"; `docs/versioning.md`).
 - **Verify image** then pulls the `sha-<commit>` tag without credentials, starts it with PostgreSQL and checks health, the login page, the non-root user and the labels.
 - **Deploy to test** deploys that published image with the reusable workflow `deploy.yml` (Lab 10, #312), which runs the scripts of `deploy/` (a regular deployment and a blue-green deployment under traffic), verifies the deployment and, on a GitHub-hosted runner, removes the environment afterwards. A release candidate is deployed to `test` and a release to `production` by the same workflow, from the release workflow (#291, #312); the environments and strategies are described in `docs/deployment.md`.
 
@@ -222,14 +225,14 @@ flowchart LR
 
 | Layer | Location | Runs | What it covers |
 | --- | --- | --- | --- |
-| Unit | `tests/test_*.py` | `ci/test.sh unit`, `Unit tests` job | hashing, health route, image tag computation, patient, doctor and account rules |
+| Unit | `tests/test_*.py` | `ci/test.sh unit`, `Unit tests` job | hashing, health route, image tag computation, patient, doctor, account and booking rules |
 | Integration | `tests/integration/` | `ci/test.sh integration`, `Integration tests` job | models, migrations, sessions, 401/403, CSRF, the APIs and pages, and the acceptance tests of each story (`test_usNN_*.py`) through both channels, against an isolated PostgreSQL database inside a rolled-back transaction per test |
 | CI contract | `tests/ci/` | `ci/test.sh unit`, `Unit tests` job | the workflow rules that the required checks and the publication rely on |
-| End-to-end | `tests/e2e/` | `pytest -m e2e`, `E2E` job | login, navigation and logout per role, and one workflow per story (registration, search, updates, account creation and deactivation, denied roles), in headless Chromium |
-| Container smoke | `tests/smoke/` | `pytest -m smoke`, `Container` job | the Compose stack built from the Dockerfile, and black-box journeys over HTTP against the image that is published (#217) |
-| Published image | `tests/published/` | `pytest -m published`, `Verify image` job | the image pulled from GHCR |
+| End-to-end | `tests/e2e/` | `ci/test.sh e2e`, `E2E` job, against the container of the image built for the commit (`BASE_URL`, #310) | login, navigation and logout per role, and one workflow per story (registration, search, updates, accounts, booking, the doctor's appointments and patients, consultations, the medical history, cancellation and rebooking, denied roles), in headless Chromium |
+| Container smoke | `tests/smoke/` | `ci/test.sh smoke`, `Container` job | the Compose stack built from the Dockerfile, and black-box journeys over HTTP against the image that is published (#217) |
+| Published image | `tests/published/` | `ci/test.sh published`, `Verify image` job | the image pulled from GHCR |
 
-The `Coverage` job fails below 100 % line and branch coverage of `app/`, combined over the unit and integration tests (`.coveragerc`, #216, #309). The test plan is [testing.md](testing.md); manual checks and the map of tests per story are in `docs/testing/`.
+The `Coverage` job fails below 100 % line and branch coverage of `app/`, combined over the unit and integration tests (`.coveragerc`, #216, #309). The tests hash passwords with bcrypt cost 4 instead of the application's 12, except the tests that check the cost and the end-to-end tests (`tests/conftest.py`, #313). The test plan is [testing.md](testing.md); manual checks and the map of tests per story are in `docs/testing/`.
 
 ## 7. Configuration
 
@@ -239,11 +242,11 @@ The `Coverage` job fails below 100 % line and branch coverage of `app/`, combine
 | `SESSION_COOKIE_SECURE` | application | Marks the session and CSRF cookies `Secure`; must be `true` behind HTTPS |
 | `APP_ENV`, `SEED_PASSWORD` | application, `app.seed` | With `APP_ENV=development` the application serves the API documentation (`/docs`, `/redoc`, `/openapi.json`) and the seed may run, with a password; otherwise neither is available |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `APP_PORT`, `TEST_DB_PORT` | Compose | Database credentials and host ports (`.env`, documented in `.env.example`) |
-| `CSRF_SECRET` | application | Key of the CSRF tokens, at least 32 characters; required by the blue-green deployment, whose two environments must accept each other's tokens; without it, each process uses a random key (#290) |
+| `CSRF_SECRET` | application | Key of the CSRF tokens, at least 32 characters; required by the blue-green deployment, whose two environments must accept each other's tokens; without it, each process uses a random key (#290). The deployments of the pipeline read it from the environment secret of `test` or `production`, a different value in each (#311) |
 | `HOSPITAL_TIMEZONE` | application | The hospital's time zone (IANA name, default `Europe/Zagreb`, decided by the Product Owner on 2026-12-01): it decides which appointment slots have passed; appointment dates and times are stored as local times |
 | `TEST_DATABASE_URL` | tests | Test database; defaults to the `test-db` service |
 
-No secret is stored in the repository or the image. The CSRF key is generated at start-up, and CI uses the workflow's `GITHUB_TOKEN`.
+No secret is stored in the repository or the image. Without `CSRF_SECRET` the CSRF key is generated at start-up. The checks of a pull request use no secret; publishing uses the workflow's `GITHUB_TOKEN`, and the deployments use the environment secrets ([pipeline.md](pipeline.md) §7).
 
 ## 8. Design decisions
 
@@ -259,7 +262,7 @@ No secret is stored in the repository or the image. The CSRF key is generated at
 | Session-bound HMAC CSRF token plus `Origin` check, applied app-wide | Protects login and every new form by default, without a configured secret | #13 (PR #198) |
 | One navigation table per role, placeholder area pages | Links and access checks cannot diverge; login per role and denied access can be demonstrated before the areas exist | #9 (PR #199) |
 | Browser error pages titled by reason, JSON for API clients | Clear messages for people, unchanged status codes for clients | #9 (PR #199), #204 (PR #206) |
-| Four required checks, up-to-date branch, merge commits only | Failed checks block merging (NFR-06); history shows each task's branch | #141 (PR #208), #143 (PR #210) |
+| Eight required checks (every pull-request job), up-to-date branch, merge commits only | Failed checks block merging (NFR-06), and a skipped job cannot pass as success; history shows each task's branch | #141 (PR #208), #143 (PR #210), #309 (PR #329) |
 | Publication only from `main` and release tags, with commit-SHA tags and labels | Every image traceable to its commit; pull requests never publish (NFR-05, NFR-08) | #146 (PR #211), #147 (PR #212), #149 (PR #214) |
 | Published image verified by an anonymous pull | Proves that the delivered artifact works and is publicly available | #148 (PR #213) |
 | `Cache-Control: no-store` on every non-static response | After logout, the Back button cannot show a page with account data | #222 (PR #231) |
@@ -271,11 +274,17 @@ No secret is stored in the repository or the image. The CSRF key is generated at
 | Logins in lower case | `Dev.Doctor` and `dev.doctor` are the same account (Sprint 1 review feedback) | #15 (PR #262) |
 | Doctor availability as weekly ranges on a 30-minute grid, no overlap on the same day | Simple to edit, and ready for appointment slots | #55 (PR #254), #56 (PR #255) |
 | Deactivation keeps the account and deletes its sessions; no self-deactivation | Records stay intact, access ends at once, and an active administrator always remains | #20 (PR #270) |
+| Fixed 30-minute appointments on the hospital's local date and time, and a partial unique index on doctor, date and time for scheduled appointments | No time-zone conversion against the weekly availability; the database refuses a double booking even when two arrive at once, and a cancelled or completed appointment releases its slot | #74 (PR #283), #76 (PR #286) |
+| Access to a patient's record and history only through a scheduled or completed appointment with the doctor | Doctor-specific access derived from the work itself, checked on the server for every request | #104 (PR #305), #116 (PR #321) |
+| A consultation record and the status `completed` saved in one transaction with the appointment row locked; records never changed | One record per appointment, no half-saved consultation, and a clinical record that cannot be rewritten | #109 (PR #315), #110 (PR #316) |
+| Cancellation by one conditional `UPDATE … WHERE status = 'scheduled'`, keeping who cancelled and when | The appointment and its history stay, and a concurrent consultation and cancellation cannot both succeed | #93 (PR #325), #95 (PR #327) |
+| The pipeline's commands as scripts of `ci/`, the workflows only order them | A failing job is reproduced locally with the same command | #309 (PR #329) |
+| One reusable deployment workflow for every environment, with environment secrets and a runner chosen by a variable | `test` and `production` differ only in configuration and approval; moving the deployments to a server is a setting | #311 (PR #332), #312 (PR #333) |
 
 ## 9. Not yet implemented
 
 These parts of the planned architecture belong to later sprints:
 
-- Appointments and medical records, with their tables and the doctor-specific scoping of access (Sprint 3; their area pages are placeholders until then), and the deactivation of doctors and patients (US-16, US-17).
-- Reactivation of a deactivated staff account (feedback of the Sprint 2 review, to be decided in the Sprint 3 planning).
+- Rescheduling an appointment (US-11; today it is cancelled and booked again), the deactivation of doctors and patients (US-16, US-17) and the export of authorised clinical data to CSV (US-18), in Sprint 4. The area page `/records` is still a placeholder: doctors reach a patient's record and history from their appointment list.
+- Reactivation of a deactivated staff account: the optional story US-27 (#275), in the backlog, selected when capacity remains.
 - An automatic restart policy and the recovery check (NFR-02), performance tests (NFR-01) and monitoring with a metrics dashboard (NFR-07), in US-25 and US-26 (Sprint 4).
