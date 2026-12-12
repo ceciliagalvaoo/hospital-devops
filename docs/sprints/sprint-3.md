@@ -204,14 +204,129 @@ Each entry records the completed work, the next action and any blockers.
     - the report `docs/cicd-lab.md` answers the questions of every task. The step `v0.4.0` of its lifecycle table is added with the release (#190).
 - **Next:** #190, the review and retrospective of Sprint 3 and the release `v0.4.0`.
 
+### 2026-12-12
+
+- **Done:**
+  - #190 SPRINT3-02, the review and retrospective of Sprint 3 (§3 to §5): the demonstration to a classmate at 10:00 with no defect found and feedback 9/10, every story accepted, velocity 24 of 24, three findings for the Sprint 4 planning (a calendar view, the filters of US-19 and addenda to clinical records), and `docs/architecture.md` brought up to date with the appointments, the clinical records and the pipeline of Lab 10.
+- **Next:** the release `v0.4.0-rc.2` and `v0.4.0` on the merge commit of this review; then the Sprint 4 planning (#191), which also adds the release `v0.4.0` to the lifecycle table of the Lab 10 report (`docs/cicd-lab.md`, Task 6.1).
+- **Blockers:** none.
+
 ## 3. Increment
 
-To be completed in the Sprint Review (#190).
+The increment of Sprint 3 adds the appointment and clinical workflow to the administrative functions of Sprints 1 and 2:
+
+- receptionists and administrators book appointments within the doctors' weekly availability, refused when they conflict, and cancel them while keeping their history;
+- doctors see only their own appointments, open the records of their patients, record consultations that complete an appointment, and read their patients' medical histories.
+
+Each area has a JSON API and pages that share the same rules, and access is checked on the server for every request. The implemented architecture is documented in [docs/architecture.md](../architecture.md).
+
+| Story | What it added | Pull requests | Documentation |
+| --- | --- | --- | --- |
+| US-04 (#73), 8 points | Appointment table and migration `0006`, the booking rules (a 30-minute slot within the availability, not in the past, a required administrative reason), creation in one transaction with a partial unique index against double booking, the booking form, unit, acceptance, concurrency, end-to-end and manual tests | #283, #284, #285, #286, #287, #288, #294, #295 | [testing/us-04-automated-tests.md](../testing/us-04-automated-tests.md), [testing/us-04-manual-checks.md](../testing/us-04-manual-checks.md) |
+| US-05 (#82), 2 points | The appointments each account may see: a doctor only their own, receptionists and administrators all; the doctor's appointment list | #301, #302, #303, #304 | [testing/us-05-automated-tests.md](../testing/us-05-automated-tests.md) |
+| US-06 (#103), 3 points | A doctor opens a patient's record only with a scheduled or completed appointment with the patient; the record page linked from the doctor's list | #305, #306, #307, #308 | [testing/us-06-automated-tests.md](../testing/us-06-automated-tests.md) |
+| US-07 (#108), 5 points | Medical record table and migration `0007`, recording a consultation that completes the appointment in one transaction, the consultation form, and records that are never changed | #315, #316, #317, #318, #319, #320 (the history of its third criterion in #322) | [testing/us-07-automated-tests.md](../testing/us-07-automated-tests.md), [testing/us-07-manual-checks.md](../testing/us-07-manual-checks.md) |
+| US-08 (#115), 3 points | A patient's medical history for authorised doctors, oldest visit first, with the author of each record, and its page with an empty state | #321, #322, #323, #324 | [testing/us-08-automated-tests.md](../testing/us-08-automated-tests.md) |
+| US-12 (#92), 3 points | Cancellation by receptionists and administrators with migration `0008` (who cancelled and when), the confirmation page, the released slot booked again, and the exclusion of a concurrent consultation | #325, #326, #327, #328 | [testing/us-12-automated-tests.md](../testing/us-12-automated-tests.md) |
+
+The routes and pages of every story are described in [running-locally.md](../development/running-locally.md), and the decisions of the Product Owner in [architecture.md](../architecture.md) §3.
+
+**Work done during the sprint outside the increment and the velocity:**
+
+- the half-hour hint of the availability, #280 (PR #282), from the feedback of the Sprint 2 review;
+- Lab 9, Task 7 (#289–#293, PRs #296–#300): the `test` and `prod` environments, blue-green deployment, the deployment job and the rollback procedure;
+- Lab 10 (#309–#314, PRs #329, #331–#334 and #336): the pipeline in stages run by the scripts of `ci/`, the end-to-end tests against the container, the environment secrets, the reusable deployment workflow with the release bundle, eight failure drills, tests three times faster, and the release candidate `v0.4.0-rc.1`;
+- the planning record #189 (PR #281) and this review (#190).
+
+**Evidence shown in the review** ([planning.md](../planning.md) §2.5):
+
+| Evidence | Where |
+| --- | --- |
+| Booking and the refusal of conflicting bookings | Live demonstration (§4.2) |
+| Concurrent booking | `test_two_concurrent_bookings_of_one_slot_create_one_appointment`, run during the demonstration against the committed test database: two simultaneous bookings of one slot create one appointment. Also in every CI run |
+| Doctor-specific access, and negative authorisation | Live demonstration: a doctor sees only their own appointments and is refused a patient without an appointment; receptionists and administrators are refused the medical history. The acceptance tests of each story assert HTTP 401 and 403 through the API and the pages |
+| Consultation completion and the medical history | Live demonstration |
+| Cancellation | Live demonstration: an appointment cancelled with who and when, and its slot booked again |
+| A successful pipeline run | Run [48547343655](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48547343655) on `main` at `01e83a5`: every job passed, up to `Deploy to test` |
+| A published image linked to its commit | `ghcr.io/ceciliagalvaoo/hospital-devops:sha-01e83a5` (`0.4.0-dev.249`), the image tested by `Container` and `E2E`, verified by an anonymous pull |
+| Test results | In run 48547343655: 297 unit tests passed and 1 skipped; 971 integration tests passed; 100 % line and branch coverage of `app/` (1610 statements, 280 branches); 43 end-to-end tests passed and 1 skipped, against the container; 10 smoke tests and black-box journeys; 7 published-image tests |
+| A release candidate, approved for production | `v0.4.0-rc.1` (2026-12-10): promoted without a rebuild, deployed to `test`, a pre-release with the deployment bundle, and deployed to `production` after the approval ([pipeline.md](../pipeline.md) §8) |
 
 ## 4. Sprint Review
 
-To be completed on 2026-12-12 (#190).
+Held on 2026-12-12. The application was demonstrated at 10:00 to a classmate who had seen and tested the previous sprints (about 30 minutes). The demonstration followed a script prepared for the review evidence of [planning.md](../planning.md) §2.5, ran on the developer's computer with the Docker Compose stack at `01e83a5` and the seeded development accounts, and ended with a short interview.
+
+### 4.1 Stories
+
+| Story | Points | Acceptance criteria and Definition of Done | Result |
+| --- | --- | --- | --- |
+| US-04 Schedule an appointment | 8 | All met, including the manual checks of the form and the concurrent booking | Accepted, closed |
+| US-05 View my appointments | 2 | All met | Accepted, closed |
+| US-06 Open a patient's record | 3 | All met | Accepted, closed |
+| US-07 Record a consultation | 5 | All met; the third criterion, the consultation in the patient's history, delivered by US-08 (#117) | Accepted, closed |
+| US-08 Read previous medical records | 3 | All met | Accepted, closed |
+| US-12 Cancel an appointment | 3 | All met, including the concurrent consultation and cancellation | Accepted, closed |
+
+The Sprint 2 finding about US-13 is also closed: the acceptance tests of booking (#78) update a doctor and keep the doctor's existing appointments.
+
+**Velocity:** 24 of 24 forecast points ([planning.md](../planning.md) §2.1). No work returns to the backlog, and no story is re-estimated. The measured velocities are 26, 23 and 24 points, 24.3 on average: the capacity reference for Sprint 4, whose projected 29 points ([planning.md](../planning.md) §2.6) are above it.
+
+### 4.2 Demonstration and feedback
+
+Each step of the demonstration worked as expected; no defect was found. The validation messages of the refused bookings and the refused accesses were the ones the rules define. The classmate's feedback, in summary:
+
+- **Clear:**
+  - the whole care flow, from the receptionist booking an appointment to the doctor completing it and reading the patient's history;
+  - the different permissions of each role;
+  - how two appointments for the same slot are prevented.
+- **Confusing:**
+  - changing the patient's id in the URL to show the refused access was technical, although it helped to understand the security;
+  - seeing the appointments only as a list makes the free slots hard to find.
+- **Missing:**
+  - rescheduling an appointment directly, without cancelling it and booking another;
+  - a calendar, or filters by date and doctor, to organise the agenda;
+  - a way for the doctor to add a correction to a clinical record without removing the original.
+- **Trust:** high, especially after the concurrent-booking test and the restrictions on the medical records. The main concern is a doctor recording wrong information without a way to add a correction afterwards.
+- **Evolution since Sprint 2:** large. The earlier sprints were about accounts and administration; now a complete visit can be followed from the booking to the clinical record, closer to a system a hospital could use day to day.
+- **Overall:** 9/10. The functions are well integrated and the security mechanisms inspire confidence; rescheduling and a more intuitive view of the agenda would make it more complete.
+
+### 4.3 Backlog changes
+
+| Finding | Decision |
+| --- | --- |
+| Rescheduling without cancelling and booking again | Already planned: US-11, Sprint 4 ([planning.md](../planning.md) §2.6) |
+| Filters of the agenda by date and doctor | The optional story US-19 exists; its priority is decided in the Sprint 4 planning (#191) |
+| A calendar view of the appointments | New story to write and estimate in the Sprint 4 planning (#191) |
+| A correction added to a clinical record, keeping the original | New story to write and estimate in the Sprint 4 planning (#191): an addendum linked to the record, which itself stays unchanged (decision of 2026-12-09, #109) |
+| Changing the id in the URL was technical | No change: it was used only to show the access check of the server |
 
 ## 5. Sprint Retrospective
 
-To be completed on 2026-12-12 (#190).
+Held on 2026-12-12, after the review.
+
+**What went well**
+
+- All 24 forecast points were done, together with the half-hour hint from the Sprint 2 review, Lab 9 Task 7 and the whole of Lab 10, working one task at a time through the full cycle.
+- The midpoint check worked as planned: on 2026-12-06, 13 of the 24 points were done, the target, so the scope was kept.
+- Testing against the committed database found what the earlier tests could not: the tests of #95 failed without the commit of #93 and without the lock of #112, which the tests that share one session had let through. Mutation checks in every task showed the tests fail when the behaviour breaks.
+- The pipeline is now in stages, each a script that runs the same way locally. Measuring it found the bottleneck: lowering the bcrypt cost of the tests made a pull-request run three times faster, from 11 min 36 s to 3 min 29 s.
+
+**What went badly**
+
+- The work was again concentrated at the end:
+  - no task was done between 2026-12-03 and 2026-12-08;
+  - US-07, US-08 and US-12, 11 points in 14 tasks, were all done on 2026-12-09, and the six Lab 10 tasks on 2026-12-10.
+
+  The plan held, but with little margin.
+- The integration tests took more than 10 minutes in every run for the whole sprint before anyone measured why; the cause was found only by the timing task of Lab 10.
+- The pull request of a task opened with `gh issue develop` closed #312 on merge although its description said "Part of #312"; the issue had to be reopened until its evidence was recorded.
+- The demonstration script was again prepared only on the day of the review.
+
+**Blockers:** none stopped the work.
+
+**Result of the Sprint 2 improvement action:** **half kept**.
+
+- The midpoint check was kept: done on 2026-12-06 against its target, although recorded only with #109 on 2026-12-09.
+- The demonstration script was not kept: it should have been ready during the last week, and was prepared on 2026-12-12.
+
+**Improvement action for Sprint 4:** select the scope of the Sprint 4 planning (#191) within the measured velocity of 24 points instead of the projected 29, and prepare the review demonstration script by the midpoint check of Sprint 4, recording both in the work log on that day. The result is checked in the Sprint 4 retrospective (#192).
