@@ -8,7 +8,7 @@ The backlog is organised into epics, user stories and implementation tasks.
 - A user story describes an outcome and receives a story-point estimate.
 - A task describes a small, independently reviewable repository change.
 - Existing identifiers US-01 to US-21 remain unchanged.
-- US-27 was added after the Sprint 2 Review as an extra story.
+- US-27 was added after the Sprint 2 Review as an extra story, and US-28 and US-29 after the Sprint 3 Review.
 - US-22 to US-26 make the platform and pipeline requirements explicit.
 - Task identifiers follow T-XX.Y, where XX identifies the parent story.
 - Each task becomes a GitHub Issue titled `T-XX.Y — <short task description>`, worked on a branch named `<issue-number>-<task-id>-<short-description>` and merged through a pull request (see [github-project.md](github-project.md) §7).
@@ -35,8 +35,8 @@ The dependencies below describe implementation order. Completion also requires t
 | E1 | Authentication and access | US-01, US-14, US-15, US-21, US-27 |
 | E2 | Patient management | US-03, US-09, US-10, US-17 |
 | E3 | Doctor management | US-02, US-13, US-16 |
-| E4 | Appointment scheduling | US-04, US-05, US-11, US-12, US-19 |
-| E5 | Medical records and export | US-06, US-07, US-08, US-18, US-20 |
+| E4 | Appointment scheduling | US-04, US-05, US-11, US-12, US-19, US-28 |
+| E5 | Medical records and export | US-06, US-07, US-08, US-18, US-20, US-29 |
 | E6 | Platform and pipeline | US-22, US-23, US-24, US-25, US-26 |
 
 ## 3. E1 — Authentication and access
@@ -261,6 +261,17 @@ Blocked by: US-04.
 | T-19.3 | Test individual and combined filters and denied access to the administrative calendar | Formal code test — automated | T-19.1 |
 | T-19.4 | Add an end-to-end test for applying and clearing calendar filters | Formal code test — automated | T-19.2 |
 
+### US-28 — View the appointment calendar of a doctor [Extra: Receptionist]
+
+Blocked by: US-04.
+
+| ID | Task | Classification | Blocked by |
+| --- | --- | --- | --- |
+| T-28.1 | Implement the weekly slot grid of a doctor from the availability and the scheduled appointments | Implementation | US-04 |
+| T-28.2 | Add the calendar page with week and doctor navigation, linking a free slot to the booking form | Implementation | T-28.1 |
+| T-28.3 | Test free and booked slots, cancelled appointments, week boundaries, past slots and denied access | Formal code test — automated | T-28.1 |
+| T-28.4 | Add an end-to-end test that finds a free slot in the calendar and books it | Formal code test — automated | T-28.2 |
+
 ## 7. E5 — Medical records and export
 
 ### US-06 — Open a patient's record
@@ -319,6 +330,17 @@ Blocked by: US-08.
 | T-20.2 | Add date controls and an empty state to the history view | Implementation | T-20.1 |
 | T-20.3 | Test date boundaries, invalid ranges and preservation of the authorised-patient scope | Formal code test — automated | T-20.1 |
 | T-20.4 | Add an end-to-end test for filtering and clearing the date range | Formal code test — automated | T-20.2 |
+
+### US-29 — Add an addendum to a medical record [Extra: Doctor]
+
+Blocked by: US-07, US-08.
+
+| ID | Task | Classification | Blocked by |
+| --- | --- | --- | --- |
+| T-29.1 | Implement addenda to medical records, with their migration, added only by the record's author and never changed afterwards | Implementation | US-07, US-08 |
+| T-29.2 | Add the addendum form and show each record's addenda in the medical history | Implementation | T-29.1 |
+| T-29.3 | Test the unchanged original record, the required text, author-only addenda and denied roles | Formal code test — automated | T-29.1 |
+| T-29.4 | Add an end-to-end test that adds an addendum and reads it in the medical history | Formal code test — automated | T-29.2 |
 
 ## 8. E6 — Platform and pipeline
 
@@ -407,6 +429,6 @@ The decomposition is an initial implementation plan. Tasks will be refined befor
 - A task that takes more than a working session will be split.
 - Additional test cases will be added when implementation reveals new boundaries or risks.
 - Cross-story verification tasks must be completed before the parent story is counted as done.
-- Optional stories US-19 to US-21 and US-27 are selected only if capacity remains after required work.
+- Optional stories US-19 to US-21 and US-27 to US-29 are selected only if capacity remains after required work.
 - A story is complete only when its acceptance criteria and the Definition of Done are satisfied.
 - Story points include implementation, testing and review; test tasks are not added again as separate story-point estimates.

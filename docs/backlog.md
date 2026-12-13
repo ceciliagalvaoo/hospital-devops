@@ -137,6 +137,16 @@ if the backlog is reordered.
     account, so that access removed by mistake or for a temporary
     absence can be restored without creating a new account.
 
+28. **US-28 — View the appointment calendar of a doctor [Extra: Receptionist]**
+    As a receptionist, I want to see a doctor's appointments for a week
+    as a calendar grid, so that I can find a free slot at a glance
+    instead of reading a list.
+
+29. **US-29 — Add an addendum to a medical record [Extra: Doctor]**
+    As a doctor, I want to add an addendum to a medical record I wrote,
+    so that a correction is recorded without changing the original
+    record.
+
 ## 2. Prioritisation rationale
 
 Among the functional stories, login and role-based access come first
@@ -155,6 +165,11 @@ workflows they measure, and the extra stories US-19 to US-21 come last.
 US-27 was added after the Sprint 2 Review, from the feedback that a
 deactivation made by mistake cannot be undone (`docs/sprints/sprint-2.md`
 §4.3); it is an extra story, outside the required baseline.
+US-28 and US-29 were added after the Sprint 3 Review, from the feedback
+that free slots are hard to find in a list and that a wrong clinical
+record cannot be corrected (`docs/sprints/sprint-3.md` §4.3); they are
+extra stories, outside the required baseline, and the medical record
+itself stays unchanged.
 
 ## 3. Acceptance criteria
 
@@ -382,6 +397,30 @@ deactivation made by mistake cannot be undone (`docs/sprints/sprint-2.md`
   nothing changes.
 - Given a receptionist or doctor, when they attempt to reactivate a
   staff account, then the system refuses the action.
+
+### US-28 — View the appointment calendar of a doctor [Extra: Receptionist]
+
+- Given a receptionist or administrator, when they open the calendar of
+  a doctor for a week, then each day shows the doctor's 30-minute slots
+  within the availability, with booked slots showing the patient and
+  free slots marked as free.
+- Given the previous or the next week is chosen, when the calendar is
+  displayed, then it shows that week, and past slots cannot be chosen
+  for booking.
+- Given an authenticated doctor, when they request the administrative
+  calendar, then the system refuses the action.
+
+### US-29 — Add an addendum to a medical record [Extra: Doctor]
+
+- Given a doctor who wrote a medical record, when they add an addendum
+  with its text, then the original record stays unchanged and the
+  addendum is shown with it in the patient's medical history, with its
+  author and time.
+- Given an empty addendum, or a record written by another doctor, when
+  the addendum is submitted, then the system refuses it and explains
+  the reason.
+- Given a receptionist or administrator, when they attempt to add an
+  addendum, then the system refuses the action.
 
 ### US-22 — Containerised application and database
 
