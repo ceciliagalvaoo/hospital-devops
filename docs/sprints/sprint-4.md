@@ -1,0 +1,117 @@
+# Sprint 4 — Completion and operational verification
+
+| | |
+| --- | --- |
+| Dates | 2026-12-13 to 2026-12-26 (two weeks) |
+| Goal | Complete the administrative workflows and the export, and verify performance, recovery and monitoring |
+| Planned stories | US-11, US-16, US-17, US-18, US-25, US-26 (29 points) |
+| Planning | Held and recorded on 2026-12-13 (#191) |
+| Review and retrospective | 2026-12-26 (#192) |
+| Release | `v1.0.0` (#192) |
+
+This file is the record of the sprint ceremonies required by [planning.md](../planning.md) §1.3: the planning, the work log that replaces the Daily Scrum, and the review and retrospective. The pull request of each task adds its own work-log entry.
+
+## 1. Sprint Planning
+
+### 1.1 Goal and selected stories
+
+The goal and the stories come from the projected sprint backlog in [planning.md](../planning.md) §2.6. They are all the required work left: with them, the 102 points of the baseline are complete.
+
+| Story | Issue | Deliverable | Points | Priority |
+| --- | --- | --- | --- | --- |
+| US-11 | #87 | Update appointments while keeping the booking rules | 5 | P2 |
+| US-16 | #66 | Deactivate doctors without deleting their historical appointments | 3 | P2 |
+| US-17 | #47 | Deactivate patients without deleting their historical appointments or medical records | 3 | P2 |
+| US-18 | #120 | Export authorised clinical data to CSV | 5 | P2 |
+| US-25 | #150 | Verify the response-time and container-recovery requirements | 5 | P2 |
+| US-26 | #156 | Display application and container metrics on a dashboard | 8 | P2 |
+| **Total** | | | **29** | |
+
+**Refinement** ([planning.md](../planning.md) §1.4 and [estimation.md](../estimation.md) §6): every story has acceptance criteria in [backlog.md](../backlog.md) §3, and their dependencies are done: booking (US-04) and the medical records (US-07, US-08) in Sprint 3, the container foundation (US-22) in Sprint 1. The doctors, patients and staff accounts already have an `is_active` field, and booking already refuses an inactive doctor or patient, so US-11, US-16 and US-17 build on existing rules. US-26 is the only 8-point story and was examined: its five tasks (#157–#161) separate the application metrics, the collectors, the dashboard, the automated checks and the manual check, and each fits a working session, so it is kept whole. No story is larger than 8 points. All selected stories and their 28 tasks are assigned to Sprint 4 in the GitHub Project.
+
+### 1.2 Capacity
+
+The measured velocities are **26, 23 and 24 points** (`docs/sprints/sprint-3.md` §4.1), **24.3 on average**. The 29 planned points are **5 points above** that average.
+
+The improvement action of the Sprint 3 retrospective was to select the scope within the measured 24 points. **The Product Owner decided on 2026-12-13 to keep all 29 points instead**, for two reasons:
+
+- this is the last sprint, and the six stories are the remaining required work: a story left out would not be delivered by the project;
+- the platform stories US-25 and US-26, 13 of the 29 points, are never deferred ([planning.md](../planning.md) §2.1).
+
+The decision is a known risk, not a forecast that the velocity has grown. It is managed in three ways:
+
+1. **Order by risk** (§1.4): the stories that are never deferred and the least familiar work, US-26 and US-25, come first; the deferrable stories US-11 and US-18 come last.
+2. **Midpoint check** on 2026-12-20 (§1.4), against a target written in advance.
+3. **Fallback:** if the midpoint check shows the plan cannot be finished, the deferral order of [planning.md](../planning.md) §2.1 applies, US-18 and then US-11, decided with the Product Owner on that day and recorded in the work log. A deferred story returns to the backlog with its estimate, and the reduction of the required scope is discussed with the instructor and recorded in the review.
+
+The other half of the retrospective action is kept: the review demonstration script is prepared by the midpoint check (§1.5).
+
+### 1.3 Work without story points
+
+| Item | Issue | Why it is in this sprint |
+| --- | --- | --- |
+| SPRINT4-01 — Planning and work log | #191 | Ceremony (this record) |
+| SPRINT4-02 — Review, retrospective and release `v1.0.0` | #192 | Ceremony |
+
+### 1.4 Task sequence
+
+Dependencies were checked against [tasks.md](../tasks.md). Tasks are worked one at a time through the full cycle, and each task is refined when it starts.
+
+1. #191 — this planning (closes on 2026-12-13).
+2. Monitoring: US-26 (#157 → #158 → #159 → #160 → #161). The least familiar work and never deferred, so it comes first, as [planning.md](../planning.md) §2.6 allows; the dashboard then shows the load test of US-25.
+3. Performance and recovery: US-25 (#151 → #152 → #153 → #154 → #155).
+4. Deactivation: US-16 (#67 → #68 → #69 → #70 → #71), then US-17 (#48 → #49 → #50 → #51 → #52). Both reuse the same pattern, and they come before US-11, whose rules refuse an inactive doctor or patient.
+5. Rescheduling: US-11 (#88 → #89 → #90 → #91).
+6. Export: US-18 (#121 → #122 → #123 → #124), the first story of the deferral order.
+7. #192 — review, retrospective and release `v1.0.0` on 2026-12-26.
+
+**Midpoint check** (Sprint 2 retrospective action, kept in Sprint 3): on 2026-12-20 the work log records the points done and whether the review demonstration script is ready. The target is US-26, US-25 and US-16 (16 points). With less than half of the forecast (15 points) done, the fallback of §1.2 is decided with the Product Owner on that day.
+
+At the planning, the first item of the sequence, #157 (T-26.1), was moved to *Ready* ([github-project.md](../github-project.md) §4).
+
+### 1.5 Decisions
+
+Decisions on the findings of the Sprint 3 Review (`docs/sprints/sprint-3.md` §4.3):
+
+| Finding | Decision | Where |
+| --- | --- | --- |
+| Rescheduling without cancelling and booking again | Delivered by US-11 in this sprint | #87 |
+| Filters of the agenda by date and doctor | US-19 stays optional (P3), first in the order of the optional stories below | #97 |
+| A calendar view of the appointments | New extra story US-28 (3 points, P3, E4) with four tasks, in the backlog without a sprint, outside the 102-point baseline | #338 (#339–#342) |
+| A correction added to a clinical record, keeping the original | New extra story US-29 (3 points, P3, E5) with four tasks, in the backlog without a sprint, outside the 102-point baseline: an addendum linked to the record, which itself stays unchanged (decision of 2026-12-09, #109) | #343 (#344–#347) |
+
+US-28 and US-29 are recorded in [backlog.md](../backlog.md), [tasks.md](../tasks.md), [estimation.md](../estimation.md), [planning.md](../planning.md) §2.7 and [github-project.md](../github-project.md). The optional backlog is now 14 points, and the backlog 116 points in total.
+
+Other decisions:
+
+- **Optional stories:** none is selected; with 29 required points they are not expected to fit. If all six stories are done before the review, they are taken in this order: US-19 and US-28, asked for in the Sprint 3 review, then US-29, US-27, US-20 and US-21.
+- **Review evidence** ([planning.md](../planning.md) §2.6): demonstrate rescheduling, deactivation with retained history, the scoped CSV export, the performance results, the automatic recovery and a refreshing metrics dashboard. The final review also checks the documentation, the activity diagram and the traceability between requirements, issues, branches, pull requests, tests and published images.
+- **Demonstration script:** prepared by the midpoint check on 2026-12-20 and recorded in the work log that day, as the Sprint 3 retrospective asked. It is completed during the last week with the stories done after that date.
+- **Release:** `v1.0.0` on the merge commit of the review (#192) if the review considers the application stable for its intended use; otherwise `v0.5.0`, with the reason recorded ([development/branching-strategy.md](../development/branching-strategy.md) §4).
+- **Lab 10:** the lifecycle table of the Lab 10 report ([cicd-lab.md](../cicd-lab.md), Task 6.1) now records step 4, the release `v0.4.0` of 2026-12-12.
+
+## 2. Work log
+
+Each entry records the completed work, the next action and any blockers.
+
+### 2026-12-13
+
+- **Done:**
+  - Sprint 4 planning (§1): the six stories of [planning.md](../planning.md) §2.6 selected (29 points), above the average velocity of 24.3 by the Product Owner's decision, with the work ordered by risk, a midpoint check on 2026-12-20 and a fallback; the demonstration script due by the midpoint check.
+  - Extra stories US-28 (#338, tasks #339–#342) and US-29 (#343, tasks #344–#347) created in the backlog from the Sprint 3 Review findings; [backlog.md](../backlog.md), [tasks.md](../tasks.md), [estimation.md](../estimation.md), [planning.md](../planning.md) §2.7 and [github-project.md](../github-project.md) updated.
+  - Step 4 of the lifecycle table and the release of Task 4 in [cicd-lab.md](../cicd-lab.md) filled with the release `v0.4.0` (run 48963710263).
+  - #157 moved to *Ready*.
+- **Next:** US-26 from #157 T-26.1, the request, error and response-time metrics.
+- **Blockers:** none.
+
+## 3. Increment
+
+To be completed by the review task (#192).
+
+## 4. Sprint Review
+
+To be completed by the review task (#192).
+
+## 5. Sprint Retrospective
+
+To be completed by the review task (#192).

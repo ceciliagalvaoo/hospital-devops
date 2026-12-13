@@ -204,7 +204,9 @@ The following stories are excluded from the 102-point baseline:
 | US-20 | Filter authorised medical records by visit date | 2 |
 | US-21 | Filter staff accounts by role and active status | 2 |
 | US-27 | Reactivate a deactivated staff account (added after the Sprint 2 Review) | 2 |
-| **Total** | | **8** |
+| US-28 | View the appointment calendar of a doctor (added after the Sprint 3 Review) | 3 |
+| US-29 | Add an addendum to a medical record (added after the Sprint 3 Review) | 3 |
+| **Total** | | **14** |
 
 They may be selected when required work is complete and capacity remains. They will not replace required tests, monitoring or delivery work.
 
