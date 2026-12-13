@@ -139,7 +139,10 @@ The inventory, the environments and the demonstration are in [pipeline.md](pipel
   - the rc was deployed to `test`.
 
   The pre-release: [task4-prerelease.png](lab10-evidence/task4-prerelease.png), with its assets in [task4-prerelease-assets.png](lab10-evidence/task4-prerelease-assets.png).
-- **The release.** `v0.4.0` is made at the end of the sprint (#190). Its runs are recorded in the lifecycle table of Task 6.
+- **The release.** `v0.4.0` on `f6d8cdf`, the merge of the Sprint 3 review (#190, pull request #337), on 2026-12-12 after a second candidate, `v0.4.0-rc.2` (release run [48963443231](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963443231), deployed to `test`). Release run [48963710263](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963710263):
+  - `Promote` waited for the first approval of `production`, then added `0.4.0`, `0.4` and `latest` to the image of `sha-f6d8cdf` without a rebuild (digest `sha256:a90c037bcfc093c247fe2ab4a26a7ccf840f002e861e50b16ab7f59685f99943`);
+  - the [release](https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0) carries the four bundle files;
+  - `Deploy to production` ran after the second approval.
 - **A commit that never ran on `main`.** Release run [48536578875](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48536578875): `Promote` failed with "No tested image", and nothing was released ([pipeline.md](pipeline.md) §9).
 - **One digest.** `sha-61f76e3`, `dev`, `0.4.0-rc.1` and `rc` all have the digest `sha256:2deb0d25ae36db88746b6320f6a13253c7474b1690cd4e9d7d1d64a721a6f96b`, read with `docker buildx imagetools inspect`.
 
@@ -232,7 +235,7 @@ The change: pull request #334, which makes the tests hash passwords with bcrypt 
 | 2 | merged at 11:52:21 | run [48539758944](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48539758944), 11:52:24–11:58:20: the same checks, then `Publish` (`sha-61f76e3`, `0.4.0-dev.247`, `dev`), `Verify image`, `Deploy to test` | [task4-package-page.png](lab10-evidence/task4-package-page.png); the deployment log of `test` in the run |
 | 3 | `v0.4.0-rc.1` pushed at 11:59 | release run [48540945893](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48540945893), 11:59:39–12:00:36: `Promote` (`0.4.0-rc.1`, `rc`, the same digest), a pre-release with the bundle, `Deploy` to `test` | [task4-prerelease.png](lab10-evidence/task4-prerelease.png), [task4-prerelease-assets.png](lab10-evidence/task4-prerelease-assets.png) |
 | 3b | `deploy.yml` started at 12:01 for `production` from the rc tag | waited for the approval, approved, deployed at 12:06 | [task5-approval.png](lab10-evidence/task5-approval.png), [task5-deployments.png](lab10-evidence/task5-deployments.png) |
-| 4 | `v0.4.0` on the same commit (#190, end of Sprint 3) | `Promote` after the approval of `production` (`0.4.0`, `0.4`, `latest`), a release, `Deploy` to `production` after the second approval | recorded with the release, in this table and in the work log of 2026-12-12 |
+| 4 | 2026-12-12: `v0.4.0-rc.2` and then `v0.4.0` pushed at 10:32:27 on `f6d8cdf`, the merge of #190 (pull request #337) | release run [48963710263](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963710263), 10:32:38–10:34:06: `Version` 10:32:42–10:32:51, `Promote` 10:33:22–10:33:31 after the first approval of `production` (`0.4.0`, `0.4`, `latest`, the digest of `sha-f6d8cdf`), `GitHub Release` 10:33:34–10:33:41, `Deploy to production` 10:33:40–10:34:06 after the second approval | the [release](https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0); rc.2 release run [48963443231](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963443231); [sprint-3.md](sprints/sprint-3.md) §3 |
 
 The whole chain, with one command per environment, on the computer where the bundle of `v0.4.0-rc.1` was deployed ([task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt), part 7):
 
