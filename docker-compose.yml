@@ -58,5 +58,44 @@ services:
       timeout: 5s
       retries: 15
 
+  # Monitoring (US-26), started only with --profile monitoring. Prometheus reads the metrics of
+  # the application (port 9100, not published) and of cAdvisor, and is published on the loopback
+  # interface only. Versions pinned; see docs/monitoring.md.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: ["monitoring"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      - app
+      - cadvisor
+
+  # Container CPU and memory. It reads the host's container data read-only and is not published.
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    profiles: ["monitoring"]
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=10s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+
 volumes:
   db-data:
+  prometheus-data:
