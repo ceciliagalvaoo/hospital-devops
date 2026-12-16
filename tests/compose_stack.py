@@ -24,20 +24,34 @@ class ComposeStack:
     """An isolated Docker Compose project started from settings based on .env.example."""
 
     def __init__(
-        self, env_dir: Path, extra_files: tuple[Path, ...] = (), source: str = "build"
+        self,
+        env_dir: Path,
+        extra_files: tuple[Path, ...] = (),
+        source: str = "build",
+        profiles: tuple[str, ...] = (),
     ) -> None:
         self.source = source
+        self.profiles = profiles
         self.project = f"hospital-smoke-{uuid.uuid4().hex[:8]}"
         self.port = _free_port()
+        # Published only by the monitoring profile; free ports so that stacks never collide.
+        self.prometheus_port = _free_port()
+        self.grafana_port = _free_port()
         self.env_file = env_dir / f"{self.project}.env"
         settings = (ROOT / ".env.example").read_text(encoding="utf-8")
-        self.env_file.write_text(f"{settings}\nAPP_PORT={self.port}\n", encoding="utf-8")
+        self.env_file.write_text(
+            f"{settings}\nAPP_PORT={self.port}\nPROMETHEUS_PORT={self.prometheus_port}\n"
+            f"GRAFANA_PORT={self.grafana_port}\n",
+            encoding="utf-8",
+        )
         self.files = (COMPOSE_FILE, *extra_files)
 
     def compose(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         command = ["docker", "compose", "-p", self.project, "--env-file", str(self.env_file)]
         for file in self.files:
             command += ["-f", str(file)]
+        for profile in self.profiles:
+            command += ["--profile", profile]
         return subprocess.run(
             [*command, *args],
             cwd=ROOT,
