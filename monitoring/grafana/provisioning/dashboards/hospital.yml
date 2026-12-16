@@ -1,0 +1,12 @@
+# Dashboards of the monitoring profile (US-26, #159), loaded from monitoring/grafana/dashboards.
+# Changes are made in the JSON files and reviewed like code, not saved from the browser.
+apiVersion: 1
+
+providers:
+  - name: hospital
+    folder: Hospital
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
