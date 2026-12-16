@@ -38,6 +38,8 @@ docker compose up --build
 
 Compose starts PostgreSQL 17, applies pending database migrations through the one-off `migrate` service and then starts the application. Migrations run only after the database health check passes, and the application starts only after the migrations finish successfully. Both services receive the connection settings through `DATABASE_URL`. Settings are read from `.env`, which is ignored by Git; Compose stops with an error if a required setting is missing. Database data is kept in the named volume `db-data`, so it survives `docker compose down`. To also remove the data, run `docker compose down -v`.
 
+**Run with monitoring**: `docker compose --profile monitoring up -d --build` also starts Prometheus, on <http://127.0.0.1:9090>, and cAdvisor; see [monitoring.md](../monitoring.md).
+
 **Seed development accounts** for the three roles after the stack is running:
 
 ```bash

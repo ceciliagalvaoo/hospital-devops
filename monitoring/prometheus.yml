@@ -1,0 +1,22 @@
+# Prometheus of the monitoring profile (US-26, #158): docker compose --profile monitoring up -d
+# Every target is scraped every 15 seconds, so a dashboard that refreshes every 30 seconds
+# (NFR-07) always shows new samples.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Request counts, error statuses and response times of the application (app/metrics.py),
+  # served on its unpublished metrics port.
+  - job_name: hospital-app
+    static_configs:
+      - targets: ["app:9100"]
+
+  # CPU and memory of every container of the stack, from cAdvisor.
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
