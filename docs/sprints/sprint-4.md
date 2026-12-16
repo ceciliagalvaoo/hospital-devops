@@ -104,6 +104,19 @@ Each entry records the completed work, the next action and any blockers.
 - **Next:** US-26 from #157 T-26.1, the request, error and response-time metrics.
 - **Blockers:** none.
 
+### 2026-12-16
+
+- **Done:**
+  - Lab 11 organised: Tasks 0 to 5 run in the separate private repository `runner-demo`, so that no self-hosted runner serves this public repository; this repository records them in #349 (LAB11-01) and runs its deployments on a self-hosted runner in #350 (LAB11-02). Both issues are in Sprint 4, without story points.
+  - #157 T-26.1, the request metrics of US-26 (`app/metrics.py`, `prometheus-client` 0.27.0):
+    - every request is counted by method, route and status code, and timed in a histogram with a 2-second bucket (NFR-01);
+    - the route label is the route's template, such as `/api/patients/{patient_id}`, so no identifier becomes a label; unknown paths are `unmatched`, the static files `/static` and unknown methods `other`;
+    - an unhandled exception is counted with status 500;
+    - the metrics are served on port 9100 (`METRICS_PORT`, set in the image), which is not published, and the application's port has no `/metrics`.
+  - Checked in the container: three `/health` and one `/api/patients/42` were counted as `/health` 200 and `/api/patients/{patient_id}` 401, read on port 9100 from the container network, and port 9100 was not reachable from the host. Six mutations of `app/metrics.py` each made the new tests fail.
+- **Next:** #158 T-26.2, Prometheus and the container-metrics collector.
+- **Blockers:** none.
+
 ## 3. Increment
 
 To be completed by the review task (#192).
