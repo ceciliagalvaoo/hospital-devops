@@ -37,7 +37,9 @@ COPY migrations ./migrations
 COPY app ./app
 
 USER 10001:10001
-EXPOSE 8000
+# The metrics server (US-26) listens on its own port, which compose files do not publish.
+ENV METRICS_PORT=9100
+EXPOSE 8000 9100
 
 # Declared last: a new version or commit changes only the metadata, not the cached layers.
 ARG APP_VERSION=0.0.0
