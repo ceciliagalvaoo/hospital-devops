@@ -287,7 +287,7 @@ No secret is stored in the repository or the image. Without `CSRF_SECRET` the CS
 | One reusable deployment workflow for every environment, with environment secrets and a runner chosen by a variable | `test` and `production` differ only in configuration and approval; moving the deployments to a server is a setting | #311 (PR #332), #312 (PR #333) |
 | Request metrics labelled by the route template, on a separate port that is not published | No patient identifier or other user input becomes a label, the number of series stays bounded, and the public port serves no metrics | #157 |
 | Prometheus and cAdvisor in a Compose profile, with only Prometheus published, on the loopback interface | The development stack and the deployments stay as they were, and no monitoring endpoint without a login is reachable from the network | #158 |
-| Grafana's data source and dashboard provisioned from read-only files, view-only for visitors | Every stack has the same dashboard, changes are reviewed in pull requests, and only the administrator changes settings | #159 |
+| Grafana's data source and dashboard provisioned from read-only files, view-only for visitors, and no start without a real administrator password | Every stack has the same dashboard, changes are reviewed in pull requests, and only the administrator changes settings; Grafana's default `admin`/`admin` is never accepted | #159, #355 |
 
 ## 9. Not yet implemented
 

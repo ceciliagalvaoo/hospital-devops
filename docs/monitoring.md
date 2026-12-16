@@ -23,7 +23,7 @@ docker compose --profile monitoring down        # add -v to delete the collected
 
 Prometheus → **Status → Target health** (<http://127.0.0.1:9090/targets>) shows the three targets `hospital-app`, `cadvisor` and `prometheus` as **UP**.
 
-Grafana opens on the dashboard at <http://127.0.0.1:3000> without a login: visitors may only view. The administrator account `admin`, with the password `GRAFANA_ADMIN_PASSWORD` of `.env`, may change the settings. The **Compose project** selector at the top chooses the stack whose containers are shown (`hospital-devops` for the development stack); Grafana may need about a minute after its start before it answers.
+Grafana opens on the dashboard at <http://127.0.0.1:3000> without a login: visitors may only view. The administrator account `admin`, with the password `GRAFANA_ADMIN_PASSWORD` of `.env`, may change the settings. Grafana **refuses to start** when that password is missing or is `admin` (#355), and its container exits with "Set GRAFANA_ADMIN_PASSWORD in .env to a password other than admin.": an `.env` created before #159 needs the setting, copied from `.env.example` with a password of its own. Grafana stores the password when its data volume is created, so a later change needs `docker compose --profile monitoring down -v`. The **Compose project** selector at the top chooses the stack whose containers are shown (`hospital-devops` for the development stack); Grafana may need about a minute after its start before it answers.
 
 ## 3. Dashboard
 
@@ -62,6 +62,7 @@ The queries the dashboard is built on; they can be tried in the Prometheus page 
 - **No patient data in labels.** The `route` label is the route's template, such as `/api/patients/{patient_id}`, never the requested path; unknown paths share the value `unmatched` (#157). cAdvisor keeps only the Compose project and service labels of the containers (`--store_container_labels=false` and `--whitelisted_container_labels`), so no other container label reaches Prometheus.
 - **Nothing published that need not be.** The application's metrics and cAdvisor are reachable only on the Compose network. Prometheus, which has no login, and Grafana, which visitors may view without one, are published on `127.0.0.1` only.
 - **Grafana as code.** The data source and the dashboard are provisioned from files mounted read-only, so a new stack has the same dashboard and nobody changes it unreviewed. Grafana sends no usage reports, checks for no updates and installs no plugins at start-up (it downloaded plugins until `GF_PLUGINS_PREINSTALL_DISABLED` was set).
+- **No default administrator password.** Without `GF_SECURITY_ADMIN_PASSWORD`, Grafana creates the administrator with the password `admin`. The check is in Grafana's entry point rather than a required variable (`${VAR:?}`), because Compose checks required variables for every service, also those of an inactive profile, and the development stack would then need a Grafana password too (#355).
 - **Errors shown as 0%, not as "No data".** Without any 5xx response the error query returns no series; `or vector(0)` makes the panels show 0 instead.
 - **Scraped every 15 seconds,** half of the 30-second refresh of NFR-07, so every refresh of the dashboard has a new sample.
 - **cAdvisor reads the host read-only.** It needs `privileged` and the host's `/sys`, `/var/run`, `/var/lib/docker` and `/dev/disk` to read the containers' cgroups, all mounted read-only. The image comes from `ghcr.io/google/cadvisor`: on 2026-12-16, `gcr.io/cadvisor/cadvisor`, the registry of older guides, had no `v0.61.1`.
@@ -90,7 +91,7 @@ Grafana and the dashboard (#159):
 
 | Tests | What they check | Where they run |
 | --- | --- | --- |
-| `tests/ci/test_monitoring_config.py` (#158, #159) | the configuration: the profile, pinned images, published ports, read-only mounts, the scrape interval, the targets, the Grafana access, the provisioning, and the dashboard's refresh, panels, units and queries | `Unit tests` in CI, without Docker |
-| `tests/smoke/test_monitoring.py` (#160) | the running stack: the targets up, requests counted by route template and status within 45 s, refused and unknown requests counted, no identifier or name in any label, the CPU and memory of `app` and `db` collected, and the dashboard served by Grafana with data from Prometheus | `Container` in CI (`ci/test.sh smoke`), with the image that is published |
+| `tests/ci/test_monitoring_config.py` (#158, #159, #355) | the configuration: the profile, pinned images, published ports, read-only mounts, the scrape interval, the targets, the Grafana access and its refusal to start without a real administrator password, the provisioning, and the dashboard's refresh, panels, units and queries | `Unit tests` in CI, without Docker |
+| `tests/smoke/test_monitoring.py` (#160) | the running stack: the targets up, requests counted by route template and status within 45 s, refused and unknown requests counted, no identifier or name in any label, the CPU and memory of `app` and `db` collected, the dashboard served by Grafana with data from Prometheus, and Grafana not starting with an empty or `admin` password | `Container` in CI (`ci/test.sh smoke`), with the image that is published |
 
 The manual check of the dashboard (refresh, units, labels and the change after generated traffic) is #161.
