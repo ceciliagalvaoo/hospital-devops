@@ -10,6 +10,7 @@ from starlette.responses import Response
 from app.access import NOT_PERMITTED
 from app.consultations import NOT_SCHEDULED
 from app.csrf import CROSS_ORIGIN, INVALID_TOKEN, csrf_protect
+from app.metrics import RequestMetrics, serve_metrics
 from app.models import AppointmentStatus
 from app.routes import (
     appointment_pages,
@@ -100,7 +101,10 @@ def create_app() -> FastAPI:
     doc_urls = API_DOC_URLS if api_docs_enabled() else dict.fromkeys(API_DOC_URLS)
     # CSRF protection applies to every route; safe methods pass through unchecked.
     application = FastAPI(
-        title="Hospital Management", dependencies=[Depends(csrf_protect)], **doc_urls
+        title="Hospital Management",
+        dependencies=[Depends(csrf_protect)],
+        lifespan=serve_metrics,
+        **doc_urls,
     )
     application.mount(
         "/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static"
@@ -119,6 +123,8 @@ def create_app() -> FastAPI:
     application.include_router(staff.router)
     application.include_router(appointments.router)
     application.middleware("http")(do_not_store_responses)
+    # Added last, so it is the outermost middleware and times the whole request (US-26).
+    application.add_middleware(RequestMetrics)
     application.add_exception_handler(StarletteHTTPException, page_errors)
     return application
 
