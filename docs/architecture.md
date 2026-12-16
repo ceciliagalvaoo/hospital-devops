@@ -34,6 +34,8 @@ flowchart LR
 | `db` | `postgres:17-alpine` | Database, with the named volume `db-data` and a `pg_isready` health check |
 | `migrate` | the application image | Runs `alembic upgrade head` once after `db` is healthy; `app` starts only if it exits successfully |
 | `app` | the application image | Runs Uvicorn on port 8000 as the unprivileged user UID 10001; serves its metrics on port 9100 (`METRICS_PORT`), which is not published |
+| `prometheus` | `prom/prometheus:v3.17.0` | Collects the application's and the containers' metrics every 15 seconds, on `127.0.0.1:9090`, in the `monitoring` profile only ([monitoring.md](monitoring.md)) |
+| `cadvisor` | `ghcr.io/google/cadvisor:v0.61.1` | CPU and memory of the containers, read-only access to the host, not published, in the `monitoring` profile only |
 | `test-db` | `postgres:17-alpine` | Isolated test database on `127.0.0.1:5433`, in the `test` profile only, on `tmpfs` |
 
 The image is a multi-stage build (`Dockerfile`, `docs/docker-build.md`): a build stage installs the pinned runtime dependencies into a virtual environment without pip, and the runtime stage contains only that environment, `app/`, `migrations/` and `alembic.ini`.
@@ -242,7 +244,7 @@ The `Coverage` job fails below 100 % line and branch coverage of `app/`, combine
 | `DATABASE_URL` | application, Alembic | PostgreSQL connection (`postgresql+psycopg://...`), set by Compose from `POSTGRES_*` |
 | `SESSION_COOKIE_SECURE` | application | Marks the session and CSRF cookies `Secure`; must be `true` behind HTTPS |
 | `APP_ENV`, `SEED_PASSWORD` | application, `app.seed` | With `APP_ENV=development` the application serves the API documentation (`/docs`, `/redoc`, `/openapi.json`) and the seed may run, with a password; otherwise neither is available |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `APP_PORT`, `TEST_DB_PORT` | Compose | Database credentials and host ports (`.env`, documented in `.env.example`) |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `APP_PORT`, `TEST_DB_PORT`, `PROMETHEUS_PORT` | Compose | Database credentials and host ports (`.env`, documented in `.env.example`) |
 | `CSRF_SECRET` | application | Key of the CSRF tokens, at least 32 characters; required by the blue-green deployment, whose two environments must accept each other's tokens; without it, each process uses a random key (#290). The deployments of the pipeline read it from the environment secret of `test` or `production`, a different value in each (#311) |
 | `HOSPITAL_TIMEZONE` | application | The hospital's time zone (IANA name, default `Europe/Zagreb`, decided by the Product Owner on 2026-12-01): it decides which appointment slots have passed; appointment dates and times are stored as local times |
 | `METRICS_PORT` | application | Port of the metrics server (US-26), `9100` in the image; not set, as in the tests or a local `uvicorn`, no metrics server runs |
@@ -283,6 +285,7 @@ No secret is stored in the repository or the image. Without `CSRF_SECRET` the CS
 | The pipeline's commands as scripts of `ci/`, the workflows only order them | A failing job is reproduced locally with the same command | #309 (PR #329) |
 | One reusable deployment workflow for every environment, with environment secrets and a runner chosen by a variable | `test` and `production` differ only in configuration and approval; moving the deployments to a server is a setting | #311 (PR #332), #312 (PR #333) |
 | Request metrics labelled by the route template, on a separate port that is not published | No patient identifier or other user input becomes a label, the number of series stays bounded, and the public port serves no metrics | #157 |
+| Prometheus and cAdvisor in a Compose profile, with only Prometheus published, on the loopback interface | The development stack and the deployments stay as they were, and no monitoring endpoint without a login is reachable from the network | #158 |
 
 ## 9. Not yet implemented
 
@@ -290,4 +293,4 @@ These parts of the planned architecture belong to later sprints:
 
 - Rescheduling an appointment (US-11; today it is cancelled and booked again), the deactivation of doctors and patients (US-16, US-17) and the export of authorised clinical data to CSV (US-18), in Sprint 4. The area page `/records` is still a placeholder: doctors reach a patient's record and history from their appointment list.
 - Reactivation of a deactivated staff account: the optional story US-27 (#275), in the backlog, selected when capacity remains.
-- An automatic restart policy and the recovery check (NFR-02), performance tests (NFR-01) and monitoring with a metrics dashboard (NFR-07), in US-25 and US-26 (Sprint 4). The application already records its request metrics (#157); Prometheus, the container metrics and the dashboard follow.
+- An automatic restart policy and the recovery check (NFR-02), performance tests (NFR-01) and monitoring with a metrics dashboard (NFR-07), in US-25 and US-26 (Sprint 4). The application records its request metrics (#157), and Prometheus collects them with the container metrics of cAdvisor (#158); the dashboard follows.

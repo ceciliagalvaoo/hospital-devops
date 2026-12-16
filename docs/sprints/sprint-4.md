@@ -114,7 +114,8 @@ Each entry records the completed work, the next action and any blockers.
     - an unhandled exception is counted with status 500;
     - the metrics are served on port 9100 (`METRICS_PORT`, set in the image), which is not published, and the application's port has no `/metrics`.
   - Checked in the container: three `/health` and one `/api/patients/42` were counted as `/health` 200 and `/api/patients/{patient_id}` 401, read on port 9100 from the container network, and port 9100 was not reachable from the host. Six mutations of `app/metrics.py` each made the new tests fail.
-- **Next:** #158 T-26.2, Prometheus and the container-metrics collector.
+  - #158 T-26.2, Prometheus `v3.17.0` and cAdvisor `v0.61.1` in the Compose profile `monitoring` ([monitoring.md](../monitoring.md)): Prometheus scrapes the application's metrics port and cAdvisor every 15 seconds and is published on `127.0.0.1:9090` only; cAdvisor reads the host read-only, keeps only the Compose labels of the containers and is not published. The current cAdvisor image is on `ghcr.io/google/cadvisor`, not on `gcr.io`, where the pull of `v0.61.1` failed. Checked with the stack running: the three targets up, the requests by route template and status, the 95th percentile and the CPU and memory of each service returned by Prometheus. Five mutations of the configuration each made a contract test fail.
+- **Next:** #159 T-26.3, the Grafana dashboard.
 - **Blockers:** none.
 
 ## 3. Increment
