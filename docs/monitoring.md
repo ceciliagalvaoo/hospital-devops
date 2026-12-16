@@ -86,4 +86,11 @@ Grafana and the dashboard (#159):
 - with continuous traffic to `/health`, `/api/patients/7` (401) and `/login`, every query of the 10 panels returned data through Grafana's query API: about 11 requests per second, 3.8 per second per route, the 4xx rate 3.8 per second, the 5xx rate 0, the p95 18 ms, all requests under 2 seconds, and the CPU and memory of `app`, `db`, `cadvisor`, `prometheus` and `grafana`;
 - with the database stopped, `/health` answered 503, and the 5xx panels rose to 2.65 per second and 9% over five minutes; the screenshot above was taken after the database was started again.
 
-The contract tests of the configuration are in `tests/ci/test_monitoring_config.py`; the checks against the running stack follow in #160.
+## 7. Automated checks
+
+| Tests | What they check | Where they run |
+| --- | --- | --- |
+| `tests/ci/test_monitoring_config.py` (#158, #159) | the configuration: the profile, pinned images, published ports, read-only mounts, the scrape interval, the targets, the Grafana access, the provisioning, and the dashboard's refresh, panels, units and queries | `Unit tests` in CI, without Docker |
+| `tests/smoke/test_monitoring.py` (#160) | the running stack: the targets up, requests counted by route template and status within 45 s, refused and unknown requests counted, no identifier or name in any label, the CPU and memory of `app` and `db` collected, and the dashboard served by Grafana with data from Prometheus | `Container` in CI (`ci/test.sh smoke`), with the image that is published |
+
+The manual check of the dashboard (refresh, units, labels and the change after generated traffic) is #161.
