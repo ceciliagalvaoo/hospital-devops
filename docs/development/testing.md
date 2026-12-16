@@ -56,6 +56,8 @@ The black-box journeys in `tests/smoke/test_black_box_journey.py` are part of th
 
 Each smoke run starts an isolated Compose project with settings based on `.env.example` and a free host port. It checks that PostgreSQL becomes healthy, migrations are applied to the latest revision before the application starts, `/health` reports the database status (HTTP 200, and HTTP 503 with the database stopped), the application does not run as root and the application does not start when the migration step fails. The project, its volume and its images are removed afterwards; a local `.env` is not used.
 
+The monitoring checks in `tests/smoke/test_monitoring.py` (US-26, #160) start a second isolated stack with the Compose profile `monitoring`, on free ports for the application, Prometheus and Grafana. They send requests to the application and wait, at most two scrapes and a margin (45 s), until Prometheus counts them: `/health` with 200, a refused `/api/patients/{id}` with 401 and an unknown path with 404, each under its route template. They check that the three Prometheus targets are up, that the CPU and memory of the stack's `app` and `db` are collected, that no label of the request metrics contains the synthetic identifier or name sent in the paths, and that Grafana serves the provisioned dashboard to a visitor and reads the request metrics from Prometheus. They take about three minutes, most of it the start of Grafana.
+
 The browser end-to-end tests are marked `e2e` and excluded by default as well. They use Playwright for Python with a headless Chromium and need the test database; install the browser once, then run them:
 
 ```bash
