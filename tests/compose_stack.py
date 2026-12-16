@@ -46,7 +46,9 @@ class ComposeStack:
         )
         self.files = (COMPOSE_FILE, *extra_files)
 
-    def compose(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    def compose(
+        self, *args: str, check: bool = True, timeout: float = STARTUP_TIMEOUT_SECONDS + 60
+    ) -> subprocess.CompletedProcess[str]:
         command = ["docker", "compose", "-p", self.project, "--env-file", str(self.env_file)]
         for file in self.files:
             command += ["-f", str(file)]
@@ -58,7 +60,7 @@ class ComposeStack:
             capture_output=True,
             text=True,
             check=check,
-            timeout=STARTUP_TIMEOUT_SECONDS + 60,
+            timeout=timeout,
         )
 
     IMAGE_SOURCES = {

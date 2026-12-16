@@ -3,7 +3,9 @@ with its provisioned dashboard (#159) in docker-compose.yml, and their configura
 They start nothing; the checks against the running stack are T-26.4 (#160)."""
 
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -206,3 +208,31 @@ def test_error_queries_show_zero_instead_of_no_data(dashboard):
 
     assert error_queries
     assert all("or vector(0)" in expression for expression in error_queries)
+
+
+def grafana_start_check(services: dict) -> str:
+    """The shell command of Grafana's entry point, with Compose's $$ escape undone and the start
+    of Grafana itself replaced by a successful exit."""
+    shell, flag, command = services["grafana"]["entrypoint"]
+    assert (shell, flag) == ("/bin/sh", "-c")
+    assert command.endswith("exec /run.sh")
+    return command.replace("$$", "$").replace("exec /run.sh", "exit 0")
+
+
+@pytest.mark.parametrize(
+    ("password", "starts"),
+    [("", False), ("admin", False), ("a-real-password", True), ("administrator", True)],
+)
+def test_grafana_refuses_to_start_without_a_real_administrator_password(services, password, starts):
+    """#355: without GRAFANA_ADMIN_PASSWORD, Grafana accepted admin/admin."""
+    result = subprocess.run(
+        ["sh", "-c", grafana_start_check(services)],
+        env={**os.environ, "GF_SECURITY_ADMIN_PASSWORD": password},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert (result.returncode == 0) is starts
+    if not starts:
+        assert "Set GRAFANA_ADMIN_PASSWORD in .env" in result.stderr

@@ -101,6 +101,17 @@ services:
   grafana:
     image: grafana/grafana:13.4.0
     profiles: ["monitoring"]
+    # Grafana would start with admin/admin without a password (#355): it refuses to start instead.
+    # The check is here, not in the variable, so the stack without this profile needs no password.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        case "$$GF_SECURITY_ADMIN_PASSWORD" in
+        "" | admin) echo "Set GRAFANA_ADMIN_PASSWORD in .env to a password other than admin." >&2;
+        exit 1 ;;
+        esac;
+        exec /run.sh
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}

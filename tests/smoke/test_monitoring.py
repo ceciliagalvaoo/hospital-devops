@@ -7,6 +7,7 @@ that neither ever becomes a label (third criterion of US-26).
 
 import base64
 import json
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -27,6 +28,8 @@ TARGETS = {"hospital-app", "cadvisor", "prometheus"}
 SYNTHETIC_ID = "424242"
 SYNTHETIC_NAME = "Synthetic-Patient-Name"
 GRAFANA_ADMIN = ("admin", "change-me-grafana")  # the value of .env.example
+# Refusing takes a second; Grafana that starts instead would run until it is stopped.
+REFUSAL_SECONDS = 60
 
 
 def get_json(url: str, auth: tuple[str, str] | None = None, body: dict | None = None) -> dict:
@@ -191,3 +194,32 @@ def test_grafana_reads_the_request_metrics_from_prometheus(monitoring):
 
     frame = result["results"]["A"]["frames"][0]
     assert frame["data"]["values"][1][-1] >= 5
+
+
+@pytest.mark.parametrize("password", ["", "admin"])
+def test_grafana_does_not_start_with_the_default_administrator_password(monitoring, password):
+    """#355: the image's own start, without a real password, would accept admin/admin. When the
+    check is missing, Grafana keeps running instead of exiting: the run is then stopped after
+    REFUSAL_SECONDS and removed, and the test fails."""
+    name = f"{monitoring.stack.project}-grafana-refusal"
+    try:
+        result = monitoring.stack.compose(
+            "run",
+            "--rm",
+            "--no-deps",
+            "-T",
+            "--name",
+            name,
+            "-e",
+            f"GF_SECURITY_ADMIN_PASSWORD={password}",
+            "grafana",
+            check=False,
+            timeout=REFUSAL_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        pytest.fail(f"Grafana kept running with the password {password!r} instead of refusing")
+    finally:
+        subprocess.run(["docker", "rm", "--force", name], capture_output=True, check=False)
+
+    assert result.returncode == 1
+    assert "Set GRAFANA_ADMIN_PASSWORD in .env" in result.stderr + result.stdout
