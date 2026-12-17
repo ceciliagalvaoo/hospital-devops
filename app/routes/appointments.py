@@ -1,11 +1,12 @@
 """JSON API for appointments: booking (US-04), the appointment list (US-05), recording a
-consultation (US-07) and cancelling an appointment (US-12).
+consultation (US-07), cancelling an appointment (US-12) and updating one (US-11).
 
 Receptionists and administrators book appointments, following the RBAC matrix
 (docs/requirements.md §2.2); doctors receive HTTP 403. Every role reads appointments: doctors
 only their own, and HTTP 403 for an appointment of another doctor (§2.4). Only the doctor of an
 appointment records its consultation; receptionists and administrators receive HTTP 403.
-Receptionists and administrators cancel appointments; doctors receive HTTP 403 (§2.2).
+Receptionists and administrators cancel and update appointments; doctors receive HTTP 403
+(§2.2).
 """
 
 from typing import Annotated
@@ -18,11 +19,13 @@ from app.access import DbSession, require_roles
 from app.appointments import (
     InvalidBooking,
     NotCancellable,
+    NotUpdatable,
     NotYourAppointment,
     appointments_for,
     cancel_appointment,
     create_appointment,
     hospital_now,
+    update_appointment,
     validate_booking,
     visible_appointment,
 )
@@ -169,6 +172,36 @@ def cancel(db: DbSession, account: Scheduler, appointment_id: int) -> dict[str, 
         appointment = cancel_appointment(db, account, appointment_id)
     except NotCancellable as refused:
         raise HTTPException(status.HTTP_409_CONFLICT, refused.message) from refused
+    if appointment is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return appointment_response(appointment)
+
+
+@router.post("/{appointment_id}", response_model=None)
+def update(
+    db: DbSession,
+    account: Scheduler,
+    appointment_id: int,
+    doctor_id: Annotated[str, Form()] = "",
+    appointment_date: Annotated[str, Form()] = "",
+    start_time: Annotated[str, Form()] = "",
+    reason: Annotated[str, Form()] = "",
+) -> dict[str, str | int | None] | Response:
+    """Change the doctor, date, start time and reason of a scheduled appointment (US-11); the
+    patient stays the same. The rules of a booking apply, and the appointment never conflicts
+    with itself: HTTP 422 with a message for each invalid field, 404 for an unknown appointment
+    and 409 when it is completed or cancelled; nothing changes then."""
+    try:
+        appointment = update_appointment(
+            db, appointment_id, doctor_id, appointment_date, start_time, reason, hospital_now()
+        )
+    except NotUpdatable as refused:
+        raise HTTPException(status.HTTP_409_CONFLICT, refused.message) from refused
+    except InvalidBooking as invalid:
+        return JSONResponse(
+            {"detail": INVALID_BOOKING, "errors": invalid.errors},
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        )
     if appointment is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     return appointment_response(appointment)
