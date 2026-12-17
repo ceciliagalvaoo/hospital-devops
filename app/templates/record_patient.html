@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ patient.full_name }}{% endblock %}
 {% block content %}
-<h1>{{ patient.full_name }}</h1>
+<h1>{{ patient.full_name }}{% if not patient.is_active %} <span class="status-inactive">Inactive</span>{% endif %}</h1>
 <p>Patient's record, opened from your appointments.</p>
 <dl class="card record">
   <dt>Record number</dt>

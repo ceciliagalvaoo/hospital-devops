@@ -1,5 +1,5 @@
 """Patient pages: the patients area with search (US-09), the registration form and the
-patient's record (US-03), and the contact-edit form (US-10).
+patient's record (US-03), the contact-edit form (US-10) and the deactivation confirmation (US-17).
 
 Receptionists and administrators only, like the API (docs/requirements.md §2.2). The form
 applies the rules of app/patients.py, so the pages and the API accept exactly the same data.
@@ -13,12 +13,14 @@ from fastapi.responses import RedirectResponse
 from starlette.responses import Response
 
 from app.access import DbSession, require_roles
+from app.appointments import hospital_now, scheduled_from
 from app.models import Patient, Role, StaffAccount
 from app.patients import (
     EARLIEST_DATE_OF_BIRTH,
     SEARCH_LIMIT,
     InvalidPatient,
     InvalidSearch,
+    deactivate_patient,
     register_patient,
     search_patients,
     update_contacts,
@@ -115,11 +117,13 @@ def patient_record(
     patient_id: int,
     registered: bool = False,
     updated: bool = False,
+    deactivated: bool = False,
 ) -> Response:
     context = {
         "patient": _patient_or_404(db, patient_id),
         "registered": registered,
         "updated": updated,
+        "deactivated": deactivated,
     }
     return render(request, "patient.html", context, account=account)
 
@@ -165,3 +169,24 @@ def contacts_submit(
     update_contacts(db, patient, contacts)
     # Post/Redirect/Get, as for registration: a reload never submits the form again.
     return RedirectResponse(f"/patients/{patient.id}?updated=1", status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/patients/{patient_id:int}/deactivate")
+def deactivate_confirmation(
+    request: Request, db: DbSession, account: PatientStaff, patient_id: int
+) -> Response:
+    """Ask for confirmation before deactivating, with what stays and the scheduled appointments
+    that may need to be cancelled; explain when the patient is already inactive."""
+    patient = _patient_or_404(db, patient_id)
+    context = {
+        "patient": patient,
+        "scheduled": scheduled_from(db, hospital_now().date(), patient_id=patient.id),
+    }
+    return render(request, "patient_deactivate.html", context, account=account)
+
+
+@router.post("/patients/{patient_id:int}/deactivate")
+def deactivate_submit(db: DbSession, account: PatientStaff, patient_id: int) -> Response:
+    deactivate_patient(db, _patient_or_404(db, patient_id))
+    # Post/Redirect/Get: reloading the result never submits twice.
+    return RedirectResponse(f"/patients/{patient_id}?deactivated=1", status.HTTP_303_SEE_OTHER)
