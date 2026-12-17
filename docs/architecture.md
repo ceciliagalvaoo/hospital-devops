@@ -66,9 +66,11 @@ The image is a multi-stage build (`Dockerfile`, `docs/docker-build.md`): a build
 | `app/models/` | SQLAlchemy models: `StaffAccount`, `StaffSession`, `Role`, `Patient`, `Doctor`, `AvailabilityRange`, `Specialisation`, `Weekday`, `Appointment`, `AppointmentStatus` |
 | `app/db.py` | Engine from `DATABASE_URL`, per-request database session, naming convention of constraints, database availability check |
 | `app/seed.py` | Development-only command that creates one account per role |
+| `app/demo_data.py` | Development-only command that loads the synthetic demo dataset of US-25: 20 staff accounts, 600 patients and twelve weeks of appointments with their records |
 | `app/templates/`, `app/static/` | Page templates, with shared form macros (`_form.html`, `_availability.html`), and the stylesheet |
 | `migrations/` | Alembic environment and revisions `0001` (baseline), `0002` (staff accounts), `0003` (staff sessions), `0004` (patients), `0005` (doctors and availability), `0006` (appointments), `0007` (medical records), `0008` (who cancelled an appointment and when) |
 | `scripts/image_metadata.py` | Computes the version label and the image tags of a CI publication |
+| `scripts/loadtest.py` | The authenticated load-test scenarios of US-25: virtual users of each role sign in with the demo accounts and time every page request |
 | `tests/` | Unit, integration, end-to-end, container smoke, published-image and CI contract tests (§6) |
 
 Dependencies point inwards: routes use the rules modules, `access`, `auth`, `csrf` and `templating`; these use the models and `db`; the models use `security`. The API and the page of the same action call the same rules function, so both channels accept and refuse the same data; the acceptance tests run every case through both. The only import between routes is the shared login error message, which `pages.py` takes from `routes/auth.py`.

@@ -48,6 +48,22 @@ docker compose run --rm app python -m app.seed
 
 The command creates the active accounts `dev.receptionist`, `dev.doctor` and `dev.administrator`, all with the password from `SEED_PASSWORD` in `.env`. Running it again leaves existing accounts and their passwords unchanged. It is development-only: it refuses to run unless `APP_ENV=development` (Compose defaults to `production` when the setting is missing) and refuses to run without `SEED_PASSWORD`. If your `.env` was created before these settings existed, add `APP_ENV`, `SEED_PASSWORD` and `SESSION_COOKIE_SECURE` from `.env.example`.
 
+**Load the demo dataset** (US-25), the synthetic clinic that the performance requirement NFR-01 is measured against:
+
+```bash
+docker compose run --rm app python -m app.demo_data
+```
+
+It adds 20 staff accounts (`demo.reception.01` to `04`, `demo.doctor.01` to `15`, each with a doctor profile available on weekdays from 08:00 to 17:00, and `demo.admin.01`), all with the password `SEED_PASSWORD`, 600 patients, and eight appointments a day for each doctor over twelve weeks: the eight weeks before the current one, as completed (with their consultation records), cancelled or not recorded, and the current and three following weeks, as scheduled or cancelled. About 7,200 appointments and 4,400 records. Every name, contact detail and clinical text is invented (e-mail addresses under `example.org`). The same day gives the same rows; dates are relative to the day of loading, so the appointments ahead stay in the future. Running it again changes nothing. Like the seed, it is development-only and needs `SEED_PASSWORD`. Remove it with `docker compose down -v`.
+
+**Run the load-test scenarios** against the running stack, from the development environment (they need `httpx2` from `requirements-dev.txt`):
+
+```bash
+python scripts/loadtest.py --base-url http://127.0.0.1:8000 --password "$SEED_PASSWORD" --users 20 --duration 60
+```
+
+Each virtual user signs in with its own demo account and repeats the pages of its role, with a mean pause of one second (`--think`) between pages: a receptionist opens the home page, searches for a surname, opens a patient, the appointments and the booking form; a doctor the home page, the appointments, the record and the history of one of their patients; the administrator the doctors, a doctor's profile and the staff accounts. The ids are read from the links of the pages. Each page request is timed to the last byte of the response; the report gives the share within two seconds, the 50th and 95th percentiles and each page's figures by route template (`--json` also writes every sample). The sign-in is timed apart, as it is not a page. The test that asserts NFR-01 with these scenarios is T-25.2 (#152).
+
 **Use the application in a browser** at <http://127.0.0.1:8000/login> after seeding the development accounts. The pages are server-rendered with Jinja2 (`app/templates/`, styles in `app/static/`):
 
 | Page | Behaviour |
