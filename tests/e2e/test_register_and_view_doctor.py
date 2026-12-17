@@ -83,7 +83,8 @@ def test_register_a_doctor_and_view_the_profile(
     # The doctor is listed in the doctors area and opens the same profile.
     page.reload()
     page.get_by_role("link", name="Back to doctors").click()
-    page.get_by_role("link", name=name).click()
+    # exact: the list also has "Deactivate <name>" (US-16).
+    page.get_by_role("link", name=name, exact=True).click()
     expect(page).to_have_url(re.compile(r"/doctors/\d+$"))
     expect(page.get_by_role("status")).to_have_count(0)
     expect(page.get_by_test_id("doctor-account")).to_have_text(login)

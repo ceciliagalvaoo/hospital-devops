@@ -1,5 +1,5 @@
-"""Doctor pages: the doctors area, the registration form and the doctor's profile (US-02), and
-the edit form (US-13).
+"""Doctor pages: the doctors area, the registration form and the doctor's profile (US-02), the
+edit form (US-13) and the deactivation confirmation (US-16).
 
 Administrators only, like the API (docs/requirements.md §2.2). The form applies the rules of
 app/doctors.py, so the pages and the API accept exactly the same data.
@@ -13,8 +13,10 @@ from sqlalchemy import func, select
 from starlette.responses import Response
 
 from app.access import DbSession, require_roles
+from app.appointments import hospital_now, scheduled_from
 from app.doctors import (
     InvalidDoctor,
+    deactivate_doctor,
     eligible_accounts,
     register_doctor,
     update_doctor,
@@ -127,11 +129,13 @@ def doctor_profile(
     doctor_id: int,
     registered: bool = False,
     updated: bool = False,
+    deactivated: bool = False,
 ) -> Response:
     context = {
         "doctor": _doctor_or_404(db, doctor_id),
         "registered": registered,
         "updated": updated,
+        "deactivated": deactivated,
         "weekday_label": lambda day: Weekday(day).label,
     }
     return render(request, "doctor.html", context, account=account)
@@ -194,3 +198,24 @@ def edit_submit(
     update_doctor(db, doctor, changes)
     # Post/Redirect/Get: reloading the confirmation never saves the form twice.
     return RedirectResponse(f"/doctors/{doctor.id}?updated=1", status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/doctors/{doctor_id:int}/deactivate")
+def deactivate_confirmation(
+    request: Request, db: DbSession, account: Administrator, doctor_id: int
+) -> Response:
+    """Ask for confirmation before deactivating, with what stays and the scheduled appointments
+    the reception may need to move; explain when the doctor is already inactive."""
+    doctor = _doctor_or_404(db, doctor_id)
+    context = {
+        "doctor": doctor,
+        "scheduled": scheduled_from(db, doctor.id, hospital_now().date()),
+    }
+    return render(request, "doctor_deactivate.html", context, account=account)
+
+
+@router.post("/doctors/{doctor_id:int}/deactivate")
+def deactivate_submit(db: DbSession, account: Administrator, doctor_id: int) -> Response:
+    deactivate_doctor(db, _doctor_or_404(db, doctor_id))
+    # Post/Redirect/Get: reloading the result never submits twice.
+    return RedirectResponse(f"/doctors/{doctor_id}?deactivated=1", status.HTTP_303_SEE_OTHER)

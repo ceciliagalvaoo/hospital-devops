@@ -5,8 +5,13 @@
 <p class="message notice" role="status">Doctor registered and linked to the account {{ doctor.account.login }}.</p>
 {% elif updated %}
 <p class="message notice" role="status">Doctor details saved.</p>
+{% elif deactivated %}
+<p class="message notice" role="status">{{ doctor.full_name }} deactivated. New appointments with them are refused; the appointments already booked are kept.</p>
 {% endif %}
-<h1>{{ doctor.full_name }}</h1>
+<h1>{{ doctor.full_name }}{% if not doctor.is_active %} <span class="status-inactive">Inactive</span>{% endif %}</h1>
+{% if not doctor.is_active and not deactivated %}
+<p class="message notice" role="status">This doctor is inactive: new appointments with them are refused.</p>
+{% endif %}
 <dl class="card record">
   <dt>Specialisation</dt>
   <dd>{{ doctor.specialisation.label }}</dd>
@@ -33,5 +38,5 @@
     </tbody>
   </table>
 </div>
-<p class="actions"><a href="/doctors/{{ doctor.id }}/edit">Edit doctor details</a> <a href="/doctors/new">Register another doctor</a> <a href="/doctors">Back to doctors</a></p>
+<p class="actions"><a href="/doctors/{{ doctor.id }}/edit">Edit doctor details</a> {% if doctor.is_active %}<a href="/doctors/{{ doctor.id }}/deactivate">Deactivate doctor</a> {% endif %}<a href="/doctors/new">Register another doctor</a> <a href="/doctors">Back to doctors</a></p>
 {% endblock %}

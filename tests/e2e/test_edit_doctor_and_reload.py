@@ -35,7 +35,8 @@ def test_update_a_doctor_and_reload_the_details(
 
     # From the doctors area to the profile and its edit form, filled in with the current values.
     page.get_by_role("navigation", name="Main").get_by_role("link", name="Doctors").click()
-    page.get_by_role("link", name="Dr Synthetic Edit").click()
+    # exact: the list also has "Deactivate Dr Synthetic Edit" (US-16).
+    page.get_by_role("link", name="Dr Synthetic Edit", exact=True).click()
     page.get_by_role("link", name="Edit doctor details").click()
     expect(page).to_have_url(re.compile(rf"/doctors/{doctor_profile}/edit$"))
     expect(page.get_by_text(f"staff account {unlinked_doctor_account.login}")).to_be_visible()

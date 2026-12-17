@@ -43,6 +43,7 @@ STATE_CHANGING_ROUTES = [
     ("POST", "/logout"),
     ("POST", "/doctors/new"),
     ("POST", "/doctors/{doctor_id:int}/edit"),
+    ("POST", "/doctors/{doctor_id:int}/deactivate"),
     ("POST", "/patients/new"),
     ("POST", "/staff/new"),
     ("POST", "/staff/{account_id:int}/deactivate"),
