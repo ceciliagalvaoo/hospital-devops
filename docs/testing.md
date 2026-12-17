@@ -89,7 +89,7 @@ The JUnit reports are uploaded with `if: always()`, so they are kept when a test
 | Coverage of `app/` | 100 % of lines **and** branches | `.coveragerc`, the `Coverage` job | The application is small and fully covered, so any lower number would let new untested code in unnoticed; branches are included because an untested outcome of a condition is untested logic. Coverage shows what ran, not what was checked, so every task also uses mutation checks ([development/testing.md](development/testing.md), #216). |
 | Mutation checks | each new test module must fail when the behaviour it verifies is broken | each task's pull request | A test that passes against a broken application verifies nothing; deliberate faults are introduced and the result is recorded in the pull request. |
 | Failed tests | zero; no retries of flaky tests | every job | A retried failure hides a real problem; a flaky test is fixed instead. |
-| Load (planned, US-25) | at least 95 % of page requests within two seconds with 20 concurrent users | T-25.2 | NFR-01 ([requirements.md](requirements.md)). |
+| Load (US-25) | at least 95 % of page requests within two seconds with 20 concurrent users | `tests/smoke/test_performance.py` (T-25.2, #152), in the `Container` job, against the image that is published | NFR-01 ([requirements.md](requirements.md)); the summary and every timed request are kept as `test-reports/load.json` in the job's test results. |
 
 ## 5. A failed and fixed pipeline run
 
