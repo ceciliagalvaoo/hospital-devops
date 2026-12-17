@@ -1,12 +1,12 @@
 """Integration tests for the doctors area, the registration form and the profile (T-02.3),
-and the doctor-edit form (T-13.2).
+the doctor-edit form (T-13.2) and the deactivation confirmation and inactive indicator (T-16.2).
 
 Synthetic data only. The acceptance and access tests of US-02 are T-02.4 (#58), those of US-13
-T-13.3 (#64).
+T-13.3 (#64), those of US-16 T-16.3 (#69) to T-16.5 (#71).
 """
 
 import re
-from datetime import time
+from datetime import date, time, timedelta
 from html import unescape
 
 import pytest
@@ -14,10 +14,21 @@ from fastapi.testclient import TestClient
 from markupsafe import escape
 from sqlalchemy import func, select
 
+from app.appointments import hospital_now
 from app.db import get_session
 from app.doctors import MESSAGES
 from app.main import app
-from app.models import AvailabilityRange, Doctor, Role, Specialisation, StaffAccount, Weekday
+from app.models import (
+    Appointment,
+    AppointmentStatus,
+    AvailabilityRange,
+    Doctor,
+    Patient,
+    Role,
+    Specialisation,
+    StaffAccount,
+    Weekday,
+)
 
 PASSWORD = "synthetic-password"
 HTML = {"Accept": "text/html"}
@@ -122,8 +133,8 @@ def test_area_lists_the_doctors_by_name(client, db_session, administrator):
     assert "2 doctors registered." in page
     rows = [text_of(row) for row in re.findall(r"<tr>\s*<td>.*?</tr>", page, re.S)]
     assert rows == [
-        "Dr Ana Synthetic General practice synthetic.doctor.a Active",
-        "Dr Bruno Synthetic Neurology synthetic.doctor.b Active",
+        "Dr Ana Synthetic General practice synthetic.doctor.a Active Deactivate",
+        "Dr Bruno Synthetic Neurology synthetic.doctor.b Active Deactivate",
     ]
     # Each name links to its own profile, not only the first one.
     assert f'<a href="/doctors/{ana.id}">Dr Ana Synthetic</a>' in page
@@ -279,6 +290,8 @@ def test_unknown_doctor_profiles_are_not_found(client, administrator, path):
         ("GET", "/doctors/1"),
         ("GET", "/doctors/1/edit"),
         ("POST", "/doctors/1/edit"),
+        ("GET", "/doctors/1/deactivate"),
+        ("POST", "/doctors/1/deactivate"),
     ],
 )
 def test_only_administrators_open_the_doctor_pages(client, db_session, role, method, path):
@@ -469,3 +482,124 @@ def test_an_invalid_row_links_both_the_rule_and_its_error(
     assert 'aria-describedby="availability_1-times availability_1-error"' in start
     assert 'aria-invalid="true"' in start
     assert 'aria-describedby="availability_3-times"' in tag(html, "input", "start_time_3")
+
+
+# ---------------------------------------------------------------- deactivation (T-16.2)
+
+
+def book(db_session, doctor: Doctor, day: date, status=AppointmentStatus.SCHEDULED, hour=9):
+    patient = Patient(full_name=f"Synthetic Patient {day} {hour}", date_of_birth=date(1990, 5, 17))
+    db_session.add(
+        Appointment(
+            patient=patient,
+            doctor=doctor,
+            appointment_date=day,
+            start_time=time(hour),
+            reason="Synthetic check-up",
+            status=status,
+        )
+    )
+    db_session.commit()
+
+
+def deactivate_from_the_page(client, doctor: Doctor):
+    token = form_token(client.get(f"/doctors/{doctor.id}/deactivate").text)
+    return client.post(
+        f"/doctors/{doctor.id}/deactivate", data={"csrf_token": token}, follow_redirects=False
+    )
+
+
+def test_the_profile_and_the_list_link_to_the_confirmation(client, administrator, doctor):
+    confirmation = f'href="/doctors/{doctor.id}/deactivate"'
+
+    assert confirmation in client.get(f"/doctors/{doctor.id}").text
+    listed = client.get("/doctors").text
+    assert f'<a {confirmation} aria-label="Deactivate Dr Synthetic">Deactivate</a>' in listed
+
+
+def test_the_confirmation_explains_and_counts_the_scheduled_appointments(
+    client, db_session, administrator, doctor
+):
+    today = hospital_now().date()
+    book(db_session, doctor, today)  # today counts
+    book(db_session, doctor, today + timedelta(days=7))
+    book(db_session, doctor, today - timedelta(days=1))  # past: not counted
+    book(db_session, doctor, today + timedelta(days=8), AppointmentStatus.CANCELLED)
+
+    response = client.get(f"/doctors/{doctor.id}/deactivate")
+
+    assert response.status_code == 200
+    page = text_of(response.text)
+    assert "Deactivate Dr Synthetic (Cardiology, account synthetic.doctor)?" in page
+    assert "New appointments with them are refused" in page
+    assert "every appointment and the medical records are kept" in page
+    assert "Dr Synthetic has 2 scheduled appointments from today. They stay booked" in page
+    assert '<a href="/appointments">Appointments</a>' in response.text
+    assert ">Deactivate doctor</button>" in response.text
+    assert f'<a href="/doctors/{doctor.id}">Cancel</a>' in response.text
+    # Opening the confirmation changes nothing.
+    db_session.expire_all()
+    assert doctor.is_active
+
+
+def test_the_confirmation_of_a_doctor_without_scheduled_appointments(
+    client, db_session, administrator, doctor
+):
+    book(db_session, doctor, hospital_now().date())
+    page = text_of(client.get(f"/doctors/{doctor.id}/deactivate").text)
+    assert "Dr Synthetic has 1 scheduled appointment from today. It stays booked" in page
+
+    db_session.execute(Appointment.__table__.delete())
+    db_session.commit()
+    page = text_of(client.get(f"/doctors/{doctor.id}/deactivate").text)
+    assert "Dr Synthetic has no scheduled appointments from today." in page
+
+
+def test_confirming_deactivates_and_shows_the_profile_as_inactive(
+    client, db_session, administrator, doctor
+):
+    response = deactivate_from_the_page(client, doctor)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == f"/doctors/{doctor.id}?deactivated=1"
+    db_session.expire_all()
+    assert not doctor.is_active
+    profile = client.get(response.headers["location"]).text
+    assert "Dr Synthetic deactivated. New appointments with them are refused" in profile
+    assert '<h1>Dr Synthetic <span class="status-inactive">Inactive</span></h1>' in profile
+    assert "Deactivate doctor" not in profile  # nothing left to deactivate
+
+
+def test_an_inactive_doctor_is_marked_in_the_profile_the_list_and_the_confirmation(
+    client, db_session, administrator, doctor
+):
+    deactivate_from_the_page(client, doctor)
+
+    profile = text_of(client.get(f"/doctors/{doctor.id}").text)
+    assert "This doctor is inactive: new appointments with them are refused." in profile
+    listed = client.get("/doctors").text
+    row = re.search(r'<tr class="inactive">.*?</tr>', listed, re.S).group(0)
+    assert text_of(row) == "Dr Synthetic Cardiology synthetic.doctor Inactive —"
+    assert '<span class="status-inactive">Inactive</span>' in row
+    again = client.get(f"/doctors/{doctor.id}/deactivate")
+    assert "Dr Synthetic is already inactive." in text_of(again.text)
+    assert "<form" not in again.text.split("<main", 1)[-1].split("</main>")[0]
+
+
+def test_reception_sees_the_inactive_doctor_of_a_booked_appointment(
+    client, db_session, administrator, doctor
+):
+    book(db_session, doctor, hospital_now().date() + timedelta(days=7))
+    assert "status-inactive" not in client.get("/appointments").text
+
+    deactivate_from_the_page(client, doctor)
+
+    rows = re.findall(r"<tr[^>]*>\s*<td.*?</tr>", client.get("/appointments").text, re.S)
+    assert len(rows) == 1
+    assert 'Dr Synthetic <span class="status-inactive">Inactive</span>' in rows[0]
+    assert "Scheduled" in text_of(rows[0])  # still booked
+
+
+@pytest.mark.parametrize("path", ["/doctors/999999/deactivate", "/doctors/abc/deactivate"])
+def test_unknown_doctors_have_no_deactivation(client, administrator, path):
+    assert client.get(path).status_code == 404
