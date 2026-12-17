@@ -1,0 +1,114 @@
+# Task 6 - deployments on the self-hosted runner hospital-deploy, 2026-12-17 (#350)
+# Runs: https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/<id>. Times in UTC.
+
+=== run 50040135949
+ref main at 2946180  event workflow_dispatch  created 2026-12-17T11:15:59Z  conclusion: success
+Runner name: 'hospital-deploy'
+Machine name: 'Notebook-0398'
+[test] deploying sha-68ec30c (currently: nothing) on http://localhost:8101
+[test] sha-68ec30c is live on http://localhost:8101
+
+=== run 50040296682
+ref main at 2946180  event workflow_dispatch  created 2026-12-17T11:16:54Z  conclusion: failure
+Runner name: 'hospital-deploy'
+Machine name: 'Notebook-0398'
+[test] deploying sha-fe7d067 (currently: nothing) on http://localhost:8101
+[test] verification FAILED for sha-fe7d067
+$ docker logs hospital-test-migrate-1   # on the runner, after the run
+psycopg.OperationalError: connection failed: connection to server at "172.22.0.2", port 5432 failed: FATAL:  password authentication failed for user "hospital"
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:8101/health
+000
+(the deploy.yml of main: a clean checkout removed deploy/.deployed-test, so there was no rollback, and a new database
+ password did not match the volume of the first deployment; the environment was removed by hand before the fixed runs)
+
+=== run 50040874806
+ref 350-lab11-02-deploy-runner at 5a964bc  event workflow_dispatch  created 2026-12-17T11:20:10Z  conclusion: success
+Runner name: 'hospital-deploy'
+Machine name: 'Notebook-0398'
+[test] deploying sha-68ec30c (currently: nothing) on http://localhost:8101
+[test] sha-68ec30c is live on http://localhost:8101
+
+=== run 50041032501
+ref 350-lab11-02-deploy-runner at 5a964bc  event workflow_dispatch  created 2026-12-17T11:21:03Z  conclusion: success
+Runner name: 'hospital-deploy'
+Machine name: 'Notebook-0398'
+[test] deploying sha-fe7d067 (currently: sha-68ec30c) on http://localhost:8101
+[test] sha-fe7d067 is live on http://localhost:8101
+
+=== run 50041139567
+ref 350-lab11-02-deploy-runner at 5a964bc  event workflow_dispatch  created 2026-12-17T11:21:39Z  conclusion: failure
+Runner name: 'hospital-deploy'
+Machine name: 'Notebook-0398'
+[test] deploying sha-fe7d067 (currently: sha-fe7d067) on http://localhost:8101
+[test] sha-fe7d067 is live on http://localhost:8101
+[test] deploying sha-fe7d067-unhealthy (currently: sha-fe7d067) on http://localhost:8101
+[test] verification FAILED for sha-fe7d067-unhealthy
+[test] rolling back to sha-fe7d067
+[test] sha-fe7d067 is live again
+deployed: sha-fe7d067
+
+=== run 50041521463
+ref 350-lab11-02-deploy-runner at 5a964bc  event workflow_dispatch  created 2026-12-17T11:23:48Z  conclusion: success
+Runner name: 'hospital-deploy'
+Machine name: 'Notebook-0398'
+[test] deploying sha-68ec30c (currently: sha-fe7d067) on http://localhost:8101
+[test] sha-68ec30c is live on http://localhost:8101
+blue and green run latest; blue is live on http://localhost:8110
+live: blue   idle: green   deploying sha-68ec30c to green
+rollback is one command:  deploy/switch.sh blue
+requests=149 failed=0 live=green
+
+=== run 50041760683
+ref v0.4.0 at f6d8cdf  event workflow_dispatch  created 2026-12-17T11:25:11Z  conclusion: success
+Runner name: 'hospital-deploy'
+Machine name: 'Notebook-0398'
+[prod] deploying 0.4.0 (currently: nothing) on http://localhost:8100
+[prod] 0.4.0 is live on http://localhost:8100
+
+=== approval of run 50041760683 (production)
+ceciliagalvaoo approved production
+
+=== the runner's journal: journalctl -u actions.runner.ceciliagalvaoo-hospital-devops.hospital-deploy.service
+2026-12-17 11:15:31Z: Listening for Jobs
+2026-12-17 11:16:04Z: Running job: Deploy to test
+2026-12-17 11:16:38Z: Job Deploy to test completed with result: Succeeded
+2026-12-17 11:16:59Z: Running job: Deploy to test
+2026-12-17 11:17:23Z: Job Deploy to test completed with result: Failed
+2026-12-17 11:20:15Z: Running job: Deploy to test
+2026-12-17 11:20:42Z: Job Deploy to test completed with result: Succeeded
+2026-12-17 11:21:08Z: Running job: Deploy to test
+2026-12-17 11:21:28Z: Job Deploy to test completed with result: Succeeded
+2026-12-17 11:21:44Z: Running job: Deploy to test
+2026-12-17 11:23:15Z: Job Deploy to test completed with result: Failed
+2026-12-17 11:23:52Z: Running job: Deploy to test
+2026-12-17 11:24:54Z: Job Deploy to test completed with result: Succeeded
+2026-12-17 11:28:55Z: Running job: Deploy to production
+2026-12-17 11:29:22Z: Job Deploy to production completed with result: Succeeded
+
+=== after the deployments: docker ps
+hospital-prod-app-1	ghcr.io/ceciliagalvaoo/hospital-devops:0.4.0	Up About a minute (healthy)
+hospital-prod-db-1	postgres:17-alpine	Up About a minute (healthy)
+hospital-bluegreen-green-1	ghcr.io/ceciliagalvaoo/hospital-devops:sha-68ec30c	Up (healthy)
+hospital-bluegreen-router-1	nginx:1.27-alpine	Up
+hospital-bluegreen-blue-1	ghcr.io/ceciliagalvaoo/hospital-devops:latest	Up (healthy)
+hospital-bluegreen-db-1	postgres:17-alpine	Up (healthy)
+hospital-test-app-1	ghcr.io/ceciliagalvaoo/hospital-devops:sha-68ec30c	Up (healthy)
+hospital-test-db-1	postgres:17-alpine	Up (healthy)
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:8100/health  # production
+200
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:8101/health  # test
+200
+$ cat deploy/.deployed-test deploy/.deployed-prod   # in the runner's workspace
+cat: /home/inteli/hospital-runner/_work/hospital-devops/hospital-devops/deploy/.deployed-test: No such file or directory
+0.4.0
+
+# The production run checked out the tag v0.4.0, so it ran the deploy.yml of v0.4.0, with a clean checkout:
+# it removed deploy/.deployed-test, .bluegreen.env and the .env that held the password of the test database.
+$ git -C ~/hospital-runner/_work/hospital-devops/hospital-devops log -1 --format='%h %D'
+f6d8cdf grafted, HEAD, tag: v0.4.0
+# Recovered by removing the test environment and the blue-green pair (their data is disposable); the next
+# deployment to test, the merge of the fix, starts them again with the password now in .env:
+$ deploy/deploy-bluegreen.sh down          # the fixed script, which works without .bluegreen.env
+ Volume hospital-bluegreen_db-data  Removed
+ Network hospital-bluegreen_default  Removed
+$ docker rm -f hospital-test-app-1 hospital-test-db-1 && docker volume rm hospital-test_db-data
