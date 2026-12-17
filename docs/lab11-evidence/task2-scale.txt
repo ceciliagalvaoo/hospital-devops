@@ -1,0 +1,108 @@
+# Task 2.6 - three Docker runners (2026-12-16T19:45:00Z)
+$ docker compose up -d --scale runner=3
+ Container runner-docker-runner-1  Running
+ Container runner-docker-runner-3  Creating
+ Container runner-docker-runner-2  Creating
+ Container runner-docker-runner-2  Created
+ Container runner-docker-runner-3  Created
+ Container runner-docker-runner-3  Starting
+ Container runner-docker-runner-3  Started
+ Container runner-docker-runner-2  Starting
+ Container runner-docker-runner-2  Started
+
+$ docker compose ps
+NAME                     IMAGE                  COMMAND                  SERVICE   CREATED          STATUS              PORTS
+runner-docker-runner-1   runner-docker-runner   "/home/runner/entryp…"   runner    3 minutes ago    Up About a minute   
+runner-docker-runner-2   runner-docker-runner   "/home/runner/entryp…"   runner    26 seconds ago   Up 25 seconds       
+runner-docker-runner-3   runner-docker-runner   "/home/runner/entryp…"   runner    26 seconds ago   Up 26 seconds       
+
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[].name'
+docker-1b54ead040b3
+docker-f207eecc75c4
+docker-f30e4e8ec20b
+native-runner
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.id)\t\(.name)\t\(.status)\tbusy=\(.busy)"'
+10	docker-1b54ead040b3	online	busy=false
+12	docker-f207eecc75c4	online	busy=false
+11	docker-f30e4e8ec20b	online	busy=false
+3	native-runner	offline	busy=false
+
+## three jobs at the same time
+$ for i in 1 2 3; do gh workflow run runner-demo.yml -f target=docker; done
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888374553
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888384682
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888395752
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.name)\tbusy=\(.busy)"'
+docker-1b54ead040b3	busy=false
+docker-f30e4e8ec20b	busy=false
+native-runner	busy=false
+
+$ for id in <the three run ids>; do gh api repos/ceciliagalvaoo/runner-demo/actions/runs/$id/jobs --jq '.jobs[] | ...'; done
+run 49888395752  docker-f207eecc75c4  started 2026-12-16T19:45:51Z  completed 2026-12-16T19:46:02Z  success
+run 49888384682  docker-f30e4e8ec20b  started 2026-12-16T19:45:48Z  completed 2026-12-16T19:45:56Z  failure
+run 49888374553  docker-1b54ead040b3  started 2026-12-16T19:45:45Z  completed 2026-12-16T19:45:53Z  failure
+
+## cause: the three replicas share $WORK_DIR (its _temp and _actions); fix: WORKDIR_PER_RUNNER (a sub-folder per container inside the same mounted path)
+$ git diff -- entrypoint.sh docker-compose.yml
+diff --git a/runner-docker/docker-compose.yml b/runner-docker/docker-compose.yml
+index deb9b4f..fb95a04 100644
+--- a/runner-docker/docker-compose.yml
++++ b/runner-docker/docker-compose.yml
+@@ -10,7 +10,8 @@ services:
+       ACCESS_TOKEN: ${ACCESS_TOKEN}
+       RUNNER_LABELS: docker,local
+       RUNNER_WORKDIR: ${WORK_DIR}                 # the work folder; it is a host path (same-path mapping)
+-      EPHEMERAL: "1"                              # one job per container, then the container restarts clean
++      WORKDIR_PER_RUNNER: "1"                     # each replica works in ${WORK_DIR}/<container id> (still the same path on both sides)
++      EPHEMERAL: "1"                              # one job per registration; the container then restarts (same container, see the report)
+     volumes:
+       - /var/run/docker.sock:/var/run/docker.sock # use the host's Docker
+       - ${WORK_DIR}:${WORK_DIR}                   # the SAME path inside and outside the container
+diff --git a/runner-docker/entrypoint.sh b/runner-docker/entrypoint.sh
+index 8cb80ee..88d2117 100755
+--- a/runner-docker/entrypoint.sh
++++ b/runner-docker/entrypoint.sh
+@@ -5,6 +5,9 @@ set -euo pipefail
+ RUNNER_NAME="${RUNNER_NAME:-docker-$(hostname)}"
+ RUNNER_LABELS="${RUNNER_LABELS:-docker,local}"
+ RUNNER_WORKDIR="${RUNNER_WORKDIR:-_work}"
++# With several replicas (--scale) on one shared host folder, every runner needs its own sub-folder:
++# a runner cleans _temp and _actions of its work folder, which breaks the jobs of the others.
++[ -n "${WORKDIR_PER_RUNNER:-}" ] && RUNNER_WORKDIR="${RUNNER_WORKDIR}/$(hostname)"
+ REPO_PATH="${REPO_URL#https://github.com/}"
+ 
+ # A token for the GitHub API, valid for one hour. Either pass RUNNER_TOKEN yourself (one-time use),
+$ docker compose build && docker compose up -d --force-recreate --scale runner=3
+ runner-docker-runner  Built
+3
+$ for i in 1 2 3; do gh workflow run runner-demo.yml -f target=docker; done
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888930504
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888942037
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888951350
+run 49888951350  docker-d8226743ac3b  started 2026-12-16T19:48:31Z  completed 2026-12-16T19:48:41Z  success
+Where am I running? | echo "workspace:        $GITHUB_WORKSPACE"
+Where am I running? | workspace:        /home/inteli/runner-work/d8226743ac3b/runner-demo/runner-demo
+run 49888942037  docker-280ea0701301  started 2026-12-16T19:49:43Z  completed null  null
+Where am I running? | echo "workspace:        $GITHUB_WORKSPACE"
+Where am I running? | workspace:        /home/inteli/runner-work/280ea0701301/runner-demo/runner-demo
+run 49888930504  docker-52f371c16fc6  started 2026-12-16T19:48:25Z  completed 2026-12-16T19:48:36Z  success
+Where am I running? | echo "workspace:        $GITHUB_WORKSPACE"
+Where am I running? | workspace:        /home/inteli/runner-work/52f371c16fc6/runner-demo/runner-demo
+$ ls ~/runner-work
+280ea0701301
+52f371c16fc6
+_actions
+d8226743ac3b
+_PipelineMapping
+runner-demo
+_temp
+_tool
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runs/49888942037/jobs --jq '.jobs[] | {runner_name, created_at, started_at, completed_at, conclusion}'
+{"completed_at":"2026-12-16T19:49:55Z","conclusion":"success","created_at":"2026-12-16T19:48:26Z","runner_name":"docker-280ea0701301","started_at":"2026-12-16T19:49:43Z"}
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.id)\t\(.name)\t\(.status)"'
+13	docker-1b54ead040b3	offline
+21	docker-280ea0701301	online
+19	docker-52f371c16fc6	online
+20	docker-d8226743ac3b	online
+14	docker-f30e4e8ec20b	offline
+3	native-runner	offline

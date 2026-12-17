@@ -1,0 +1,49 @@
+# Task 2.4 - Docker runner with Compose (2026-12-16T19:38:56Z)
+$ mkdir -p $HOME/runner-work; id -u; stat -c '%g' /var/run/docker.sock
+1000
+1001
+$ sed 's/^ACCESS_TOKEN=.*/ACCESS_TOKEN=<redacted>/' .env
+REPO_URL=https://github.com/ceciliagalvaoo/runner-demo
+ACCESS_TOKEN=<redacted>
+WORK_DIR=/home/inteli/runner-work
+RUNNER_UID=1000
+DOCKER_GID=1001
+
+$ docker compose build
+#7 CACHED
+#8 CACHED
+#9 CACHED
+#10 CACHED
+#11 CACHED
+#12 CACHED
+#13 CACHED
+#14 naming to docker.io/library/runner-docker-runner
+#14 naming to docker.io/library/runner-docker-runner 0.0s done
+ runner-docker-runner  Built
+
+$ docker compose up -d
+ Network runner-docker_default  Creating
+ Network runner-docker_default  Created
+ Container runner-docker-runner-1  Creating
+ Container runner-docker-runner-1  Created
+ Container runner-docker-runner-1  Starting
+ Container runner-docker-runner-1  Started
+
+$ docker compose logs runner
+# Authentication
+√ Connected to GitHub
+# Runner Registration
+√ Runner successfully added
+# Runner settings
+√ Settings Saved.
+√ Connected to GitHub
+Current runner version: '2.339.1'
+2026-12-16 19:39:07Z: Listening for Jobs
+
+$ docker compose ps
+NAME                     IMAGE                  COMMAND                  SERVICE   CREATED          STATUS          PORTS
+runner-docker-runner-1   runner-docker-runner   "/home/runner/entryp…"   runner    25 seconds ago   Up 25 seconds   
+
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | {name, status, labels: [.labels[].name]}'
+{"labels":["self-hosted","Linux","X64","local","docker"],"name":"docker-85593fa718d3","status":"online"}
+{"labels":["self-hosted","Linux","X64","native","local"],"name":"native-runner","status":"offline"}

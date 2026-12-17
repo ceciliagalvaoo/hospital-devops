@@ -1,0 +1,108 @@
+# Task 3.4 - the native job, two more times
+
+$ gh workflow run runner-demo.yml -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49889661302
+run 49889661302  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49889661302
+created 2026-12-16T19:51:53Z  updated 2026-12-16T19:52:09Z  conclusion: success
+Is there state left from earlier runs? | this machine has run this job 2 time(s) (the counter file lives outside the workspace)
+
+$ gh workflow run runner-demo.yml -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49889756430
+run 49889756430  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49889756430
+created 2026-12-16T19:52:21Z  updated 2026-12-16T19:52:37Z  conclusion: success
+Is there state left from earlier runs? | this machine has run this job 3 time(s) (the counter file lives outside the workspace)
+
+$ cat ~/.runner-demo-count
+3
+
+## the runner's terminal
+Current runner version: '2.339.1'
+2026-12-16 19:50:54Z: Listening for Jobs
+2026-12-16 19:51:09Z: Running job: inspect (native)
+2026-12-16 19:51:21Z: Job inspect (native) completed with result: Succeeded
+2026-12-16 19:51:57Z: Running job: inspect (native)
+2026-12-16 19:52:09Z: Job inspect (native) completed with result: Succeeded
+2026-12-16 19:52:25Z: Running job: inspect (native)
+2026-12-16 19:52:36Z: Job inspect (native) completed with result: Succeeded
+
+# Task 3.4.2 - the workspaces
+$ ls ~/actions-runner/_work
+_actions
+_PipelineMapping
+runner-demo
+_temp
+_tool
+$ ls -A ~/actions-runner/_work/runner-demo/runner-demo
+.git
+.gitattributes
+.github
+.gitignore
+hello.sh
+runner-docker
+$ ls ~/runner-work   # the Docker runner's WORK_DIR on the host
+280ea0701301
+52f371c16fc6
+_actions
+d8226743ac3b
+_PipelineMapping
+runner-demo
+_temp
+_tool
+$ ls -A ~/runner-work/*/runner-demo/runner-demo | head
+/home/inteli/runner-work/280ea0701301/runner-demo/runner-demo:
+.git
+.gitattributes
+.github
+.gitignore
+hello.sh
+runner-docker
+
+/home/inteli/runner-work/52f371c16fc6/runner-demo/runner-demo:
+.git
+$ ls -ln ~/runner-work | head -4    # owned by uid 1000: RUNNER_UID matches the host user
+total 32
+drwxr-xr-x 7 1000 1000 4096 Dec 16 20:49 280ea0701301
+drwxr-xr-x 7 1000 1000 4096 Dec 16 20:48 52f371c16fc6
+drwxr-xr-x 3 1000 1000 4096 Dec 16 20:45 _actions
+
+# Task 3.4.3 - the runner's own logs
+$ ls ~/actions-runner/_diag
+blocks
+pages
+Runner_20261216-191905-utc.log
+Runner_20261216-191950-utc.log
+Runner_20261216-191954-utc.log
+Runner_20261216-192015-utc.log
+Runner_20261216-195051-utc.log
+Worker_20261216-195109-utc.log
+Worker_20261216-195158-utc.log
+Worker_20261216-195226-utc.log
+$ grep -E 'Running job|completed|Job request|acquire|Message received|Session|Connected' Runner_20261216-195051-utc.log | head -15
+[2026-12-16 19:50:51Z INFO BrokerMessageListener] Attempt to create session.
+[2026-12-16 19:51:09Z INFO Terminal] WRITE LINE: 2026-12-16 19:51:09Z: Running job: inspect (native)
+[2026-12-16 19:51:21Z INFO Terminal] WRITE LINE: 2026-12-16 19:51:21Z: Job inspect (native) completed with result: Succeeded
+[2026-12-16 19:51:21Z WARN GitHubActionsService] GET request to https://broker.actions.githubusercontent.com/message?sessionId=526cd3d6-1b9d-4596-9093-ace2df948d60&status=Busy&runnerVersion=2.339.1&os
+   at GitHub.Actions.RunService.WebApi.BrokerHttpClient.GetRunnerMessageAsync(Nullable`1 sessionId, String runnerVersion, Nullable`1 status, String os, String architecture, Nullable`1 disableUpdate, C
+[2026-12-16 19:51:57Z INFO Terminal] WRITE LINE: 2026-12-16 19:51:57Z: Running job: inspect (native)
+[2026-12-16 19:52:09Z INFO Terminal] WRITE LINE: 2026-12-16 19:52:09Z: Job inspect (native) completed with result: Succeeded
+[2026-12-16 19:52:09Z WARN GitHubActionsService] GET request to https://broker.actions.githubusercontent.com/message?sessionId=526cd3d6-1b9d-4596-9093-ace2df948d60&status=Busy&runnerVersion=2.339.1&os
+   at GitHub.Actions.RunService.WebApi.BrokerHttpClient.GetRunnerMessageAsync(Nullable`1 sessionId, String runnerVersion, Nullable`1 status, String os, String architecture, Nullable`1 disableUpdate, C
+[2026-12-16 19:52:25Z INFO Terminal] WRITE LINE: 2026-12-16 19:52:25Z: Running job: inspect (native)
+[2026-12-16 19:52:36Z INFO Terminal] WRITE LINE: 2026-12-16 19:52:36Z: Job inspect (native) completed with result: Succeeded
+[2026-12-16 19:52:36Z WARN GitHubActionsService] GET request to https://broker.actions.githubusercontent.com/message?sessionId=526cd3d6-1b9d-4596-9093-ace2df948d60&status=Busy&runnerVersion=2.339.1&os
+   at GitHub.Actions.RunService.WebApi.BrokerHttpClient.GetRunnerMessageAsync(Nullable`1 sessionId, String runnerVersion, Nullable`1 status, String os, String architecture, Nullable`1 disableUpdate, C
+$ grep -E 'Start process|Finish process|exit code|Step result' Worker_20261216-195226-utc.log | head -12
+[2026-12-16 19:52:27Z INFO ProcessInvokerWrapper]   Require exit code zero: 'False'
+[2026-12-16 19:52:27Z INFO ProcessInvokerWrapper] Process started with process id 811174, waiting for process exit.
+[2026-12-16 19:52:27Z INFO ProcessInvokerWrapper] Finished process 811174 with exit code 0, and elapsed time 00:00:00.0294139.
+[2026-12-16 19:52:28Z INFO StepsRunner] Starting the step.
+[2026-12-16 19:52:28Z INFO ProcessInvokerWrapper]   Require exit code zero: 'False'
+[2026-12-16 19:52:28Z INFO ProcessInvokerWrapper] Process started with process id 811183, waiting for process exit.
+[2026-12-16 19:52:29Z INFO ProcessInvokerWrapper] Finished process 811183 with exit code 0, and elapsed time 00:00:01.0483419.
+[2026-12-16 19:52:29Z INFO StepsRunner] Step result: 
+[2026-12-16 19:52:29Z INFO StepsRunner] Starting the step.
+[2026-12-16 19:52:29Z INFO ProcessInvokerWrapper]   Require exit code zero: 'False'
+[2026-12-16 19:52:29Z INFO ProcessInvokerWrapper] Process started with process id 811343, waiting for process exit.
+[2026-12-16 19:52:29Z INFO ProcessInvokerWrapper] Finished process 811343 with exit code 0, and elapsed time 00:00:00.0080348.
+[2026-12-16 19:52:29Z INFO StepsRunner] Step result: 
+[2026-12-16 19:52:29Z INFO StepsRunner] Starting the step.

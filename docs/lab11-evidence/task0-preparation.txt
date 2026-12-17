@@ -1,0 +1,26 @@
+# Task 0 - preparation (2026-12-16T19:18:28Z)
+
+$ gh auth status
+github.com
+  ✓ Logged in to github.com account ceciliagalvaoo (/home/inteli/.config/gh/hosts.yml)
+  - Active account: true
+  - Git operations protocol: https
+
+$ docker version --format '{{.Client.Version}} / {{.Server.Version}}'
+28.5.1 / 28.5.1
+
+$ gh repo view ceciliagalvaoo/runner-demo --json name,visibility
+{"name":"runner-demo","visibility":"PRIVATE"}
+
+$ curl -sI https://github.com | head -1
+HTTP/2 200 
+
+$ curl -sI https://api.github.com | head -1
+HTTP/2 200 
+
+$ cat hello.sh
+#!/usr/bin/env bash
+echo "hello from the repository script, running as $(whoami) in $(pwd)"
+
+$ ls -l hello.sh
+-rwxrwxrwx 1 inteli inteli 92 Dec 16 20:17 hello.sh

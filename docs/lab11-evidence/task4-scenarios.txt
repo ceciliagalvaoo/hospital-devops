@@ -1,0 +1,364 @@
+# Task 4 - problem scenarios (runner-problems.yml)
+
+## Scenario 1: missing-tool
+
+$ gh workflow run runner-problems.yml -f scenario=missing-tool -f target=native
+job missing-tool on native-runner [completed/failure]
+run 49889923383  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49889923383
+created 2026-12-16T19:53:09Z  updated 2026-12-16T19:53:19Z  conclusion: failure
+Run dotnet --version | dotnet --version
+Run dotnet --version | /home/inteli/actions-runner/_work/_temp/f256e04a-f2ea-4255-94df-7a694a2d5ee4.sh: line 1: dotnet: command not found
+Run dotnet --version | ##[error]Process completed with exit code 127.
+
+$ gh workflow run runner-problems.yml -f scenario=missing-tool -f target=docker
+job missing-tool on docker-d8226743ac3b [completed/failure]
+run 49890020440  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890020440
+created 2026-12-16T19:53:37Z  updated 2026-12-16T19:53:48Z  conclusion: failure
+Run dotnet --version | dotnet --version
+Run dotnet --version | /home/inteli/runner-work/d8226743ac3b/_temp/9e34c860-f558-4722-b211-a6d8b7497a93.sh: line 1: dotnet: command not found
+Run dotnet --version | ##[error]Process completed with exit code 127.
+
+## Scenario 1b: missing-tool-fixed (as written in the lab: it FAILS on both runners)
+
+$ gh workflow run runner-problems.yml -f scenario=missing-tool-fixed -f target=native
+job missing-tool-fixed on native-runner [completed/failure]
+run 49890119064  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890119064
+created 2026-12-16T19:54:05Z  updated 2026-12-16T19:54:18Z  conclusion: failure
+Run actions/setup-dotnet@v5 | with:
+Run actions/setup-dotnet@v5 |   dotnet-version: 10.0.x
+Run actions/setup-dotnet@v5 |   cache: false
+Run actions/setup-dotnet@v5 | [command]/home/inteli/actions-runner/_work/_actions/actions/setup-dotnet/v5/externals/install-dotnet.sh --skip-non-versioned-files --runtime dotnet --channel LTS
+Run actions/setup-dotnet@v5 | mkdir: cannot create directory ‘/usr/share/dotnet’: Permission denied
+Run actions/setup-dotnet@v5 | ##[warning]Failed to install dotnet runtime + cli, exit code: 1. mkdir: cannot create directory ‘/usr/share/dotnet’: Permission denied
+Run actions/setup-dotnet@v5 | 
+Run actions/setup-dotnet@v5 | [command]/home/inteli/actions-runner/_work/_actions/actions/setup-dotnet/v5/externals/install-dotnet.sh --skip-non-versioned-files --channel 10.0
+Run actions/setup-dotnet@v5 | mkdir: cannot create directory ‘/usr/share/dotnet’: Permission denied
+Run actions/setup-dotnet@v5 | ##[error]Failed to install dotnet, exit code: 1. mkdir: cannot create directory ‘/usr/share/dotnet’: Permission denied
+Run actions/setup-dotnet@v5 | 
+
+$ gh workflow run runner-problems.yml -f scenario=missing-tool-fixed -f target=docker
+job missing-tool-fixed on docker-d8226743ac3b [completed/failure]
+run 49890220039  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890220039
+created 2026-12-16T19:54:35Z  updated 2026-12-16T19:54:47Z  conclusion: failure
+Run actions/setup-dotnet@v5 | with:
+Run actions/setup-dotnet@v5 |   dotnet-version: 10.0.x
+Run actions/setup-dotnet@v5 |   cache: false
+Run actions/setup-dotnet@v5 | [command]/home/inteli/runner-work/d8226743ac3b/_actions/actions/setup-dotnet/v5/externals/install-dotnet.sh --skip-non-versioned-files --runtime dotnet --channel LTS
+Run actions/setup-dotnet@v5 | mkdir: cannot create directory '/usr/share/dotnet': Permission denied
+Run actions/setup-dotnet@v5 | ##[warning]Failed to install dotnet runtime + cli, exit code: 1. mkdir: cannot create directory '/usr/share/dotnet': Permission denied
+Run actions/setup-dotnet@v5 | 
+Run actions/setup-dotnet@v5 | [command]/home/inteli/runner-work/d8226743ac3b/_actions/actions/setup-dotnet/v5/externals/install-dotnet.sh --skip-non-versioned-files --channel 10.0
+Run actions/setup-dotnet@v5 | mkdir: cannot create directory '/usr/share/dotnet': Permission denied
+Run actions/setup-dotnet@v5 | ##[error]Failed to install dotnet, exit code: 1. mkdir: cannot create directory '/usr/share/dotnet': Permission denied
+Run actions/setup-dotnet@v5 | 
+
+## why: setup-dotnet v5 installs into DOTNET_INSTALL_DIR, which defaults to /usr/share/dotnet on Linux, not into the tool cache
+$ grep -n 'DOTNET_INSTALL_DIR' ~/actions-runner/_work/_actions/actions/setup-dotnet/v5/README.md | head -3
+363:| DOTNET_INSTALL_DIR      |Specifies a directory where .NET SDKs should be installed by the action.|*default value for each OS* |
+369:The default values of the `DOTNET_INSTALL_DIR` and `NUGET_PACKAGES` environment variables depend on the operation system which is used on a runner:
+370:| **Operation system** | `DOTNET_INSTALL_DIR` | `NUGET_PACKAGES` |
+$ grep -n "linux: '/usr/share/dotnet'" ~/actions-runner/_work/_actions/actions/setup-dotnet/v5/dist/setup/index.js
+56999:        linux: '/usr/share/dotnet',
+
+## Scenario 2: needs-root
+
+$ gh workflow run runner-problems.yml -f scenario=needs-root -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890600122
+job needs-root on docker-d8226743ac3b [completed/failure]
+run 49890600122  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890600122
+created 2026-12-16T19:56:25Z  updated 2026-12-16T19:56:35Z  conclusion: failure
+--- log (.) ---
+Run whoami | whoami
+Run whoami | sudo -n true || echo "no passwordless sudo"
+Run whoami | apt-get install -y tree
+Run whoami | /home/inteli/runner-work/d8226743ac3b/_temp/44228137-9887-44de-b8f0-64a33c36bfe1.sh: line 2: sudo: command not found
+Run whoami | runner
+Run whoami | no passwordless sudo
+Run whoami | E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
+Run whoami | E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?
+Run whoami | ##[error]Process completed with exit code 100.
+
+$ gh workflow run runner-problems.yml -f scenario=needs-root -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890695910
+job needs-root on native-runner [completed/failure]
+run 49890695910  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890695910
+created 2026-12-16T19:56:53Z  updated 2026-12-16T19:57:04Z  conclusion: failure
+--- log (.) ---
+Run whoami | whoami
+Run whoami | sudo -n true || echo "no passwordless sudo"
+Run whoami | apt-get install -y tree
+Run whoami | inteli
+Run whoami | sudo: a password is required
+Run whoami | no passwordless sudo
+Run whoami | E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
+Run whoami | E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?
+Run whoami | ##[error]Process completed with exit code 100.
+
+## Scenario 4: volume-mount
+
+$ gh workflow run runner-problems.yml -f scenario=volume-mount -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49891520115
+job volume-mount on native-runner [completed/success]
+run 49891520115  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49891520115
+created 2026-12-16T20:00:51Z  updated 2026-12-16T20:01:06Z  conclusion: success
+--- log (.) ---
+Run echo "files in the workspace, seen by the runner:" | echo "files in the workspace, seen by the runner:"
+Run echo "files in the workspace, seen by the runner:" | ls "$GITHUB_WORKSPACE" | head
+Run echo "files in the workspace, seen by the runner:" | echo "the same folder, seen by a container that this job starts:"
+Run echo "files in the workspace, seen by the runner:" | docker run --rm -v "$GITHUB_WORKSPACE:/w" alpine:3.20 ls /w
+Run echo "files in the workspace, seen by the runner:" | files in the workspace, seen by the runner:
+Run echo "files in the workspace, seen by the runner:" | hello.sh
+Run echo "files in the workspace, seen by the runner:" | runner-docker
+Run echo "files in the workspace, seen by the runner:" | the same folder, seen by a container that this job starts:
+Run echo "files in the workspace, seen by the runner:" | hello.sh
+Run echo "files in the workspace, seen by the runner:" | runner-docker
+
+$ gh workflow run runner-problems.yml -f scenario=volume-mount -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49891638874
+job volume-mount on docker-d8226743ac3b [completed/success]
+run 49891638874  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49891638874
+created 2026-12-16T20:01:22Z  updated 2026-12-16T20:01:39Z  conclusion: success
+--- log (.) ---
+Run echo "files in the workspace, seen by the runner:" | echo "files in the workspace, seen by the runner:"
+Run echo "files in the workspace, seen by the runner:" | ls "$GITHUB_WORKSPACE" | head
+Run echo "files in the workspace, seen by the runner:" | echo "the same folder, seen by a container that this job starts:"
+Run echo "files in the workspace, seen by the runner:" | docker run --rm -v "$GITHUB_WORKSPACE:/w" alpine:3.20 ls /w
+Run echo "files in the workspace, seen by the runner:" | files in the workspace, seen by the runner:
+Run echo "files in the workspace, seen by the runner:" | hello.sh
+Run echo "files in the workspace, seen by the runner:" | runner-docker
+Run echo "files in the workspace, seen by the runner:" | the same folder, seen by a container that this job starts:
+Run echo "files in the workspace, seen by the runner:" | hello.sh
+Run echo "files in the workspace, seen by the runner:" | runner-docker
+
+## Scenario 5: port-conflict
+$ docker ps -a --filter name=leftover
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+# first run (native)
+
+$ gh workflow run runner-problems.yml -f scenario=port-conflict -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49892539208
+job port-conflict on native-runner [completed/failure]
+run 49892539208  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49892539208
+created 2026-12-16T20:05:37Z  updated 2026-12-16T20:05:49Z  conclusion: failure
+--- log (.) ---
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | Unable to find image 'nginx:1.27-alpine' locally
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker: error getting credentials - err: exec: "docker-credential-desktop.exe": executable file not found in $PATH, out: ``
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | Run 'docker run --help' for more information
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | ##[error]Process completed with exit code 127.
+$ docker ps -a --filter name=leftover --format '{{.Names}} {{.Status}} {{.Ports}}'
+# second run (native)
+
+$ gh workflow run runner-problems.yml -f scenario=port-conflict -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49892641847
+job port-conflict on native-runner [completed/failure]
+run 49892641847  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49892641847
+created 2026-12-16T20:06:07Z  updated 2026-12-16T20:06:17Z  conclusion: failure
+--- log (.) ---
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | Unable to find image 'nginx:1.27-alpine' locally
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker: error getting credentials - err: exec: "docker-credential-desktop.exe": executable file not found in $PATH, out: ``
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | Run 'docker run --help' for more information
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | ##[error]Process completed with exit code 127.
+# third run, now on the ephemeral Docker runner
+
+$ gh workflow run runner-problems.yml -f scenario=port-conflict -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49892729744
+job port-conflict on docker-432f4564f656 [completed/cancelled]
+run 49892729744  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49892729744
+created 2026-12-16T20:06:32Z  updated 2026-12-16T20:16:21Z  conclusion: cancelled
+--- log (.) ---
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | Unable to find image 'nginx:1.27-alpine' locally
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 1.27-alpine: Pulling from library/nginx
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | f18232174bc9: Pulling fs layer
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 61ca4f733c80: Pulling fs layer
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | b464cfdf2a63: Pulling fs layer
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | d7e507024086: Pulling fs layer
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 81bd8ed7ec67: Pulling fs layer
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 197eb75867ef: Pulling fs layer
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 34a64644b756: Pulling fs layer
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 39c2ddfd6010: Pulling fs layer
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | d7e507024086: Waiting
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 81bd8ed7ec67: Waiting
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 197eb75867ef: Waiting
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 34a64644b756: Waiting
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 39c2ddfd6010: Waiting
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | b464cfdf2a63: Verifying Checksum
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | b464cfdf2a63: Download complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 61ca4f733c80: Verifying Checksum
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 61ca4f733c80: Download complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | f18232174bc9: Download complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | d7e507024086: Verifying Checksum
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | d7e507024086: Download complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | f18232174bc9: Pull complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 81bd8ed7ec67: Verifying Checksum
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 81bd8ed7ec67: Download complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 197eb75867ef: Verifying Checksum
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 197eb75867ef: Download complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 34a64644b756: Verifying Checksum
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 34a64644b756: Download complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 61ca4f733c80: Pull complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | b464cfdf2a63: Pull complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | d7e507024086: Pull complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 81bd8ed7ec67: Pull complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 197eb75867ef: Pull complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 34a64644b756: Pull complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 39c2ddfd6010: Verifying Checksum
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 39c2ddfd6010: Download complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 39c2ddfd6010: Pull complete
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | Digest: sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | Status: Downloaded newer image for nginx:1.27-alpine
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | f94f3ac3e5a5d3aaf5d17482efb86f6eb9d155965b19fde0c1c2ed7f98c905db
+Run curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3 | curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3
+Run curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3 | ##[error]The operation was canceled.
+
+## Scenario 5b: port-conflict-fixed
+
+$ gh workflow run runner-problems.yml -f scenario=port-conflict-fixed -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49894832807
+job port-conflict-fixed on native-runner [completed/success]
+run 49894832807  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49894832807
+created 2026-12-16T20:16:37Z  updated 2026-12-16T20:16:51Z  conclusion: success
+--- log (.) ---
+Run docker rm -f leftover 2>/dev/null || true | docker rm -f leftover 2>/dev/null || true
+Run docker rm -f leftover 2>/dev/null || true | leftover
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 18352232bfbb98d6a14896d720bc9767160cb340db6aa4bcc2a92a5ae010d0b2
+Run curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3 | curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3
+Clean up, also when the job fails | docker rm -f leftover
+Clean up, also when the job fails | leftover
+$ docker ps -a --filter name=leftover
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+$ gh workflow run runner-problems.yml -f scenario=port-conflict-fixed -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49894938062
+job port-conflict-fixed on docker-432f4564f656 [completed/cancelled]
+run 49894938062  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49894938062
+created 2026-12-16T20:17:07Z  updated 2026-12-16T20:18:56Z  conclusion: cancelled
+--- log (.) ---
+Run docker rm -f leftover 2>/dev/null || true | docker rm -f leftover 2>/dev/null || true
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 96cbe76f7d7cb28113b0cd9cc6c7edd18f7f8ba3f3eaca163131af3b23cfd0e7
+Run curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3 | curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3
+Run curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3 | ##[error]The operation was canceled.
+Clean up, also when the job fails | docker rm -f leftover
+Clean up, also when the job fails | leftover
+$ docker ps -a --filter name=leftover
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+$ gh run cancel 49894938062   # stuck in curl like the previous docker run; cancelled after ~1 min
+$ docker ps -a --filter name=leftover   # after the cancellation: the if: always() step removed it
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+run 49894938062  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49894938062
+created 2026-12-16T20:17:07Z  updated 2026-12-16T20:18:56Z  conclusion: cancelled
+job port-conflict-fixed [cancelled] steps: Set up job=success, Run docker rm -f leftover 2>/dev/null || true=success, Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine=success, Run curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3=cancelled, Clean up, also when the job fails=success, Complete job=success
+Run curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3 | ##[error]The operation was canceled.
+Clean up, also when the job fails | ##[group]Run docker rm -f leftover
+Clean up, also when the job fails | docker rm -f leftover
+Clean up, also when the job fails | shell: /usr/bin/bash -e {0}
+Clean up, also when the job fails | ##[endgroup]
+Clean up, also when the job fails | leftover
+
+## Scenario 5, again on native, now that nginx:1.27-alpine is already on the host (pulled through the socket by the Docker runner)
+$ docker image ls nginx:1.27-alpine --format '{{.Repository}}:{{.Tag}} {{.ID}}'
+nginx:1.27-alpine 6769dc3a703c
+# first run
+
+$ gh workflow run runner-problems.yml -f scenario=port-conflict -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49895459175
+job port-conflict on native-runner [completed/success]
+run 49895459175  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49895459175
+created 2026-12-16T20:19:38Z  updated 2026-12-16T20:19:57Z  conclusion: success
+--- log (.) ---
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 26a6fefdb13436d185e89320755c170d69ce7f66319673c7888a1a0081c9e737
+Run curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3 | curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3
+$ docker ps --filter name=leftover --format '{{.Names}} {{.Status}} {{.Ports}}'
+leftover Up 16 seconds 0.0.0.0:8099->80/tcp, [::]:8099->80/tcp
+# second run
+
+$ gh workflow run runner-problems.yml -f scenario=port-conflict -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49895576648
+job port-conflict on native-runner [completed/failure]
+run 49895576648  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49895576648
+created 2026-12-16T20:20:11Z  updated 2026-12-16T20:20:22Z  conclusion: failure
+--- log (.) ---
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | docker: Error response from daemon: Conflict. The container name "/leftover" is already in use by container "26a6fefdb13436d185e89320755c170d69ce7f66319673c7888a1a0081c9e737". You have to remove (or rename) that container to be able to reuse that name.
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | 
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | Run 'docker run --help' for more information
+Run docker run -d --name leftover -p 8099:80 nginx:1.27-alpine | ##[error]Process completed with exit code 125.
+
+## clean up by hand
+$ docker rm -f leftover
+leftover
+
+## Scenario 6: no-matching-runner
+$ gh workflow run runner-problems.yml -f scenario=no-matching-runner -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49895716716
+# 60 seconds later:
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runs/49895716716/jobs --jq '.jobs[] | select(.name=="no-matching-runner") | {name, status, labels, runner_name, created_at}'
+{"created_at":"2026-12-16T20:20:52Z","labels":["self-hosted","gpu"],"name":"no-matching-runner","runner_name":"","status":"queued"}
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | select(.status=="online") | {name, labels: [.labels[].name]}'
+{"labels":["self-hosted","Linux","X64","local","docker"],"name":"docker-432f4564f656"}
+{"labels":["self-hosted","Linux","X64","native","local"],"name":"native-runner"}
+$ gh run cancel 49895716716
+✓ Request to cancel workflow 49895716716 submitted.
+run 49895716716 https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49895716716 status=completed conclusion=cancelled
+
+## Scenario 1b again, with the fix DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet (commit 3ecb2ad)
+
+$ gh workflow run runner-problems.yml -f scenario=missing-tool-fixed -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902099536
+job missing-tool-fixed on native-runner [completed/success]
+run 49902099536  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902099536
+created 2026-12-16T20:52:29Z  updated 2026-12-16T20:53:04Z  conclusion: success
+--- log (.) ---
+Run actions/setup-dotnet@v5 | with:
+Run actions/setup-dotnet@v5 | env:
+Run dotnet --version | dotnet --version
+Run dotnet --version | env:
+Run dotnet --version | 10.0.405
+
+$ gh workflow run runner-problems.yml -f scenario=missing-tool-fixed -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902264557
+job missing-tool-fixed on docker-10523ff689b1 [completed/success]
+run 49902264557  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902264557
+created 2026-12-16T20:53:20Z  updated 2026-12-16T20:53:51Z  conclusion: success
+--- log (.) ---
+Run actions/setup-dotnet@v5 | with:
+Run actions/setup-dotnet@v5 | env:
+Run dotnet --version | dotnet --version
+Run dotnet --version | env:
+Run dotnet --version | 10.0.405
+
+## Scenario 2b: needs-root-fixed (tree preinstalled in the runner image, commit 3ecb2ad)
+
+$ gh workflow run runner-problems.yml -f scenario=needs-root-fixed -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902419385
+job needs-root-fixed on docker-10523ff689b1 [completed/success]
+run 49902419385  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902419385
+created 2026-12-16T20:54:07Z  updated 2026-12-16T20:54:18Z  conclusion: success
+--- log (.) ---
+Run whoami | whoami
+Run whoami | tree --version
+Run whoami | runner
+Run whoami | tree v2.1.1 (c) 1996 - 2023 by Steve Baker, Thomas Moore, Francesc Rocher, Florian Sesser, Kyosuke Tokoro
+
+## where .NET was installed (from the same logs)
+run 49902099536:
+Run actions/setup-dotnet@v5 |   DOTNET_INSTALL_DIR: /home/inteli/actions-runner/_work/_tool/dotnet
+Run actions/setup-dotnet@v5 | [command]/home/inteli/actions-runner/_work/_actions/actions/setup-dotnet/v5/externals/install-dotnet.sh --skip-non-versioned-files --runtime dotnet --channel LTS
+Run actions/setup-dotnet@v5 | dotnet-install: Installed version is 10.0.16
+Run actions/setup-dotnet@v5 | dotnet-install: Adding to current process PATH: `/home/inteli/actions-runner/_work/_tool/dotnet`. Note: This change will be visible only when sourcing script.
+Run actions/setup-dotnet@v5 | [command]/home/inteli/actions-runner/_work/_actions/actions/setup-dotnet/v5/externals/install-dotnet.sh --skip-non-versioned-files --channel 10.0
+run 49902264557:
+Run actions/setup-dotnet@v5 |   DOTNET_INSTALL_DIR: /home/inteli/runner-work/10523ff689b1/_tool/dotnet
+Run actions/setup-dotnet@v5 | [command]/home/inteli/runner-work/10523ff689b1/_actions/actions/setup-dotnet/v5/externals/install-dotnet.sh --skip-non-versioned-files --runtime dotnet --channel LTS
+Run actions/setup-dotnet@v5 | dotnet-install: Installed version is 10.0.16
+Run actions/setup-dotnet@v5 | dotnet-install: Adding to current process PATH: `/home/inteli/runner-work/10523ff689b1/_tool/dotnet`. Note: This change will be visible only when sourcing script.
+Run actions/setup-dotnet@v5 | [command]/home/inteli/runner-work/10523ff689b1/_actions/actions/setup-dotnet/v5/externals/install-dotnet.sh --skip-non-versioned-files --channel 10.0
+$ ls ~/actions-runner/_work/_tool/dotnet/sdk
+10.0.405

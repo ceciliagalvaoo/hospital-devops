@@ -1,0 +1,58 @@
+# Task 4.1 - the runner without its dependencies (2026-12-16T19:27:19Z)
+$ docker run --rm -v <scratch>/icu.sh:/icu.sh:ro ubuntu:24.04 bash /icu.sh
+$ cat icu.sh
+set -x
+apt-get update -qq && apt-get install -y -qq curl ca-certificates > /dev/null
+mkdir /r && cd /r
+curl -fsSL -o r.tar.gz https://github.com/actions/runner/releases/download/v2.339.1/actions-runner-linux-x64-2.339.1.tar.gz
+tar xzf r.tar.gz
+export RUNNER_ALLOW_RUNASROOT=1
+ldconfig -p | grep -c libicu
+./config.sh --url https://github.com/ceciliagalvaoo/runner-demo --token DUMMY
+echo "exit code: $?"
+./bin/installdependencies.sh > /tmp/deps.log 2>&1; echo "installdependencies exit code: $?"; tail -3 /tmp/deps.log
+ldconfig -p | grep libicuuc
+./config.sh --url https://github.com/ceciliagalvaoo/runner-demo --token DUMMY
+echo "exit code: $?"
+
+## output
+Unable to find image 'ubuntu:24.04' locally
+24.04: Pulling from library/ubuntu
+973cd1c1109b: Already exists
+Digest: sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+Status: Downloaded newer image for ubuntu:24.04
++ apt-get update -qq
++ apt-get install -y -qq curl ca-certificates
+debconf: delaying package configuration, since apt-utils is not installed
++ mkdir /r
++ cd /r
++ curl -fsSL -o r.tar.gz https://github.com/actions/runner/releases/download/v2.339.1/actions-runner-linux-x64-2.339.1.tar.gz
++ tar xzf r.tar.gz
++ export RUNNER_ALLOW_RUNASROOT=1
++ RUNNER_ALLOW_RUNASROOT=1
++ grep -c libicu
++ ldconfig -p
+0
++ ./config.sh --url https://github.com/ceciliagalvaoo/runner-demo --token DUMMY
+Libicu's dependencies is missing for Dotnet Core 6.0
+Execute sudo ./bin/installdependencies.sh to install any missing Dotnet Core 6.0 dependencies.
+exit code: 1
++ echo 'exit code: 1'
++ ./bin/installdependencies.sh
+installdependencies exit code: 0
++ echo 'installdependencies exit code: 0'
++ tail -3 /tmp/deps.log
+ Finish Install Dependencies
++ ldconfig -p
++ grep libicuuc
+	libicuuc.so.74 (libc6,x86-64) => /lib/x86_64-linux-gnu/libicuuc.so.74
++ ./config.sh --url https://github.com/ceciliagalvaoo/runner-demo --token DUMMY
+
+
+# Authentication
+
+Http response code: NotFound from 'POST https://api.github.com/actions/runner-registration' (Request Id: E73E:1AC720:92C0EA:DFD281:6B22E64F)
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest","status":"404"}
+Response status code does not indicate success: 404 (Not Found).
+exit code: 1
++ echo 'exit code: 1'

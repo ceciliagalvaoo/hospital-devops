@@ -1,0 +1,22 @@
+services:
+  runner:
+    build:
+      context: .
+      args:
+        RUNNER_UID: ${RUNNER_UID:-1000}
+        RUNNER_VERSION: ${RUNNER_VERSION:-}       # empty = the latest release at build time
+    environment:
+      REPO_URL: ${REPO_URL}
+      ACCESS_TOKEN: ${ACCESS_TOKEN}
+      RUNNER_LABELS: docker,local
+      RUNNER_WORKDIR: ${WORK_DIR}                 # the work folder; it is a host path (same-path mapping)
+      WORKDIR_PER_RUNNER: "1"                     # each replica works in ${WORK_DIR}/<container id> (still the same path on both sides)
+      EPHEMERAL: "1"                              # one job per registration; the container then restarts (same container, see the report)
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock # use the host's Docker
+      - ${WORK_DIR}:${WORK_DIR}                   # the SAME path inside and outside the container
+    group_add:
+      - "${DOCKER_GID}"                           # allow the runner user to use the Docker socket
+    restart: unless-stopped
+    cpus: 2                                       # resource limits: a runner must not take over the machine
+    mem_limit: 4g

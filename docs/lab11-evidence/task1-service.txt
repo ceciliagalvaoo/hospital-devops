@@ -1,0 +1,114 @@
+# Task 1.7 - the runner as a systemd service (run by the repository owner in a WSL terminal, because sudo needs a password)
+$ cd ~/actions-runner && { sudo ./svc.sh install && sudo ./svc.sh start && sleep 15 && sudo ./svc.sh status | head -15; gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | select(.name=="native-runner") | {name, status, busy}'; gh workflow run runner-problems.yml -R ceciliagalvaoo/runner-demo -f scenario=missing-path -f target=native; sleep 45; gh run list -R ceciliagalvaoo/runner-demo -w runner-problems.yml -L1; journalctl -u "actions.runner.*" -n 25 --no-pager; sudo ./svc.sh stop && sudo ./svc.sh uninstall; } 2>&1 | tee ~/svc-evidence.txt
+
+Creating launch runner in /etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service
+Run as user: inteli
+Run as uid: 1000
+gid: 1000
+Created symlink /etc/systemd/system/multi-user.target.wants/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service → /etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service.
+
+/etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service
+● actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner)
+     Loaded: loaded (/etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service; enabled; preset: enabled)
+     Active: active (running) since Wed 2026-12-16 21:50:32 CET; 19ms ago
+   Main PID: 875173 (runsvc.sh)
+      Tasks: 2 (limit: 9330)
+     Memory: 1.2M (peak: 1.2M)
+        CPU: 8ms
+     CGroup: /system.slice/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service
+             ├─875173 /bin/bash /home/inteli/actions-runner/runsvc.sh
+             └─875176 ./externals/node24/bin/node ./bin/RunnerService.js
+
+Dec 16 21:50:32 Notebook-0398 systemd[1]: Started actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner).
+Dec 16 21:50:32 Notebook-0398 runsvc.sh[875173]: .path=/home/inteli/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Dec 16 21:50:32 Notebook-0398 runsvc.sh[875176]: Starting Runner listener with startup type: service
+Dec 16 21:50:32 Notebook-0398 runsvc.sh[875176]: Started listener process, pid: 875183
+Dec 16 21:50:32 Notebook-0398 runsvc.sh[875176]: Started running service
+
+/etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service
+● actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner)
+     Loaded: loaded (/etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service; enabled; preset: enabled)
+     Active: active (running) since Wed 2026-12-16 21:50:32 CET; 15s ago
+   Main PID: 875173 (runsvc.sh)
+      Tasks: 25 (limit: 9330)
+     Memory: 48.0M (peak: 48.8M)
+        CPU: 1.648s
+     CGroup: /system.slice/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service
+             ├─875173 /bin/bash /home/inteli/actions-runner/runsvc.sh
+             ├─875176 ./externals/node24/bin/node ./bin/RunnerService.js
+             └─875183 /home/inteli/actions-runner/bin/Runner.Listener run --startuptype service
+
+Dec 16 21:50:32 Notebook-0398 systemd[1]: Started actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner).
+{"busy":false,"name":"native-runner","status":"online"}
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49901773875
+completed	success	runner-problems	runner-problems	main	workflow_dispatch	49901773875	10s	2026-12-16T20:50:52Z
+Dec 16 21:50:32 Notebook-0398 systemd[1]: Started actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner).
+Dec 16 21:50:32 Notebook-0398 runsvc.sh[875173]: .path=/home/inteli/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Dec 16 21:50:32 Notebook-0398 runsvc.sh[875176]: Starting Runner listener with startup type: service
+Dec 16 21:50:32 Notebook-0398 runsvc.sh[875176]: Started listener process, pid: 875183
+Dec 16 21:50:32 Notebook-0398 runsvc.sh[875176]: Started running service
+Dec 16 21:50:34 Notebook-0398 runsvc.sh[875176]: √ Connected to GitHub
+Dec 16 21:50:35 Notebook-0398 runsvc.sh[875176]: Current runner version: '2.339.1'
+Dec 16 21:50:35 Notebook-0398 runsvc.sh[875176]: 2026-12-16 20:50:35Z: Listening for Jobs
+Dec 16 21:50:56 Notebook-0398 runsvc.sh[875176]: 2026-12-16 20:50:56Z: Running job: missing-path
+Dec 16 21:51:01 Notebook-0398 runsvc.sh[875176]: 2026-12-16 20:51:01Z: Job missing-path completed with result: Succeeded
+
+/etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service
+○ actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner)
+     Loaded: loaded (/etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service; enabled; preset: enabled)
+     Active: inactive (dead) since Wed 2026-12-16 21:51:42 CET; 12ms ago
+   Duration: 1min 9.924s
+    Process: 875173 ExecStart=/home/inteli/actions-runner/runsvc.sh (code=exited, status=0/SUCCESS)
+   Main PID: 875173 (code=exited, status=0/SUCCESS)
+        CPU: 5.320s
+
+Dec 16 21:51:42 Notebook-0398 systemd[1]: Stopping actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner)...
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Shutting down runner listener
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Sending SIGINT to runner listener to stop
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Sending SIGKILL to runner listener
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Exiting...
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Runner listener exited with error code 0
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Runner listener exit with 0 return code, stop the service, no retry needed.
+Dec 16 21:51:42 Notebook-0398 systemd[1]: actions.runner.ceciliagalvaoo-runner-demo.native-runner.service: Deactivated successfully.
+Dec 16 21:51:42 Notebook-0398 systemd[1]: Stopped actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner).
+Dec 16 21:51:42 Notebook-0398 systemd[1]: actions.runner.ceciliagalvaoo-runner-demo.native-runner.service: Consumed 5.320s CPU time, 48.8M memory peak, 0B memory swap peak.
+
+/etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service
+○ actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner)
+     Loaded: loaded (/etc/systemd/system/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service; enabled; preset: enabled)
+     Active: inactive (dead) since Wed 2026-12-16 21:51:42 CET; 66ms ago
+   Duration: 1min 9.924s
+    Process: 875173 ExecStart=/home/inteli/actions-runner/runsvc.sh (code=exited, status=0/SUCCESS)
+   Main PID: 875173 (code=exited, status=0/SUCCESS)
+        CPU: 5.320s
+
+Dec 16 21:51:42 Notebook-0398 systemd[1]: Stopping actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner)...
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Shutting down runner listener
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Sending SIGINT to runner listener to stop
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Sending SIGKILL to runner listener
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Exiting...
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Runner listener exited with error code 0
+Dec 16 21:51:42 Notebook-0398 runsvc.sh[875176]: Runner listener exit with 0 return code, stop the service, no retry needed.
+Dec 16 21:51:42 Notebook-0398 systemd[1]: actions.runner.ceciliagalvaoo-runner-demo.native-runner.service: Deactivated successfully.
+Dec 16 21:51:42 Notebook-0398 systemd[1]: Stopped actions.runner.ceciliagalvaoo-runner-demo.native-runner.service - GitHub Actions Runner (ceciliagalvaoo-runner-demo.native-runner).
+Dec 16 21:51:42 Notebook-0398 systemd[1]: actions.runner.ceciliagalvaoo-runner-demo.native-runner.service: Consumed 5.320s CPU time, 48.8M memory peak, 0B memory swap peak.
+Removed "/etc/systemd/system/multi-user.target.wants/actions.runner.ceciliagalvaoo-runner-demo.native-runner.service".
+
+## the missing-path job that ran on the service (the PATH comes from .path, read by runsvc.sh)
+run 49901773875  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49901773875
+created 2026-12-16T20:50:52Z  updated 2026-12-16T20:51:02Z  conclusion: success
+job missing-path [success] steps: Set up job=success, Run echo "PATH=$PATH"=success, Complete job=success
+Run echo "PATH=$PATH" | ##[group]Run echo "PATH=$PATH"
+Run echo "PATH=$PATH" | echo "PATH=$PATH"
+Run echo "PATH=$PATH" | mytool
+Run echo "PATH=$PATH" | shell: /usr/bin/bash -e {0}
+Run echo "PATH=$PATH" | ##[endgroup]
+Run echo "PATH=$PATH" | PATH=/home/inteli/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Run echo "PATH=$PATH" | mytool works
+
+## afterwards
+$ systemctl list-units --all 'actions.runner*' --no-pager | head -2
+  UNIT LOAD ACTIVE SUB DESCRIPTION
+
+$ ls -ld /home/runner   # the stray folder from Task 4.4 after: sudo rm -rf /home/runner
+ls: cannot access '/home/runner': No such file or directory

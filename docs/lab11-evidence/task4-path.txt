@@ -1,0 +1,105 @@
+# Task 4.3 - the PATH problem (native runner)
+# The runner was configured from a clean shell with PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin (see task1-install.txt).
+
+$ mkdir -p ~/tools && printf '#!/bin/sh\necho "mytool works"\n' > ~/tools/mytool && chmod +x ~/tools/mytool
+$ export PATH="$HOME/tools:$PATH"; mytool
+mytool works
+$ cat ~/actions-runner/.path
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+## Scenario 3: missing-path, before the fix
+
+$ gh workflow run runner-problems.yml -f scenario=missing-path -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890833109
+job missing-path on native-runner [completed/failure]
+run 49890833109  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890833109
+created 2026-12-16T19:57:34Z  updated 2026-12-16T19:57:45Z  conclusion: failure
+--- log (.) ---
+Run echo "PATH=$PATH" | echo "PATH=$PATH"
+Run echo "PATH=$PATH" | mytool
+Run echo "PATH=$PATH" | /home/inteli/actions-runner/_work/_temp/3f18aa15-a5eb-4c84-b8d5-f61c77e3ca09.sh: line 2: mytool: command not found
+Run echo "PATH=$PATH" | PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Run echo "PATH=$PATH" | ##[error]Process completed with exit code 127.
+
+## the fix: re-capture the PATH with env.sh (from the shell that has ~/tools in its PATH)
+$ cd ~/actions-runner && ./env.sh && cat .path
+/home/inteli/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+## run the scenario again WITHOUT restarting the runner
+
+$ gh workflow run runner-problems.yml -f scenario=missing-path -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890954938
+job missing-path on native-runner [completed/failure]
+run 49890954938  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49890954938
+created 2026-12-16T19:58:10Z  updated 2026-12-16T19:58:20Z  conclusion: failure
+--- log (.) ---
+Run echo "PATH=$PATH" | echo "PATH=$PATH"
+Run echo "PATH=$PATH" | mytool
+Run echo "PATH=$PATH" | /home/inteli/actions-runner/_work/_temp/fafd7942-2701-4586-8cd7-b3296908961c.sh: line 2: mytool: command not found
+Run echo "PATH=$PATH" | PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Run echo "PATH=$PATH" | ##[error]Process completed with exit code 127.
+
+## restart the runner: Ctrl+C and ./run.sh
+
+√ Connected to GitHub
+
+Current runner version: '2.339.1'
+2026-12-16 19:58:54Z: Listening for Jobs
+
+## run the scenario after the restart
+
+$ gh workflow run runner-problems.yml -f scenario=missing-path -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49891139756
+job missing-path on native-runner [completed/failure]
+run 49891139756  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49891139756
+created 2026-12-16T19:59:05Z  updated 2026-12-16T19:59:15Z  conclusion: failure
+--- log (.) ---
+Run echo "PATH=$PATH" | echo "PATH=$PATH"
+Run echo "PATH=$PATH" | mytool
+Run echo "PATH=$PATH" | /home/inteli/actions-runner/_work/_temp/fd28d01b-cfa9-4aff-ac7d-0ab087816bb2.sh: line 2: mytool: command not found
+Run echo "PATH=$PATH" | PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Run echo "PATH=$PATH" | ##[error]Process completed with exit code 127.
+
+## why it still fails: in the runner package, only the service wrapper reads .path; the listener reads .env
+$ grep -n '\.path' run.sh run-helper.sh.template bin/runsvc.sh
+bin/runsvc.sh:7:if [ -f ".path" ]; then
+bin/runsvc.sh:9:    export PATH=`cat .path`
+bin/runsvc.sh:10:    echo ".path=${PATH}"
+$ sed -n '1,12p' bin/runsvc.sh
+#!/bin/bash
+
+# convert SIGTERM signal to SIGINT
+# for more info on how to propagate SIGTERM to a child process see: http://veithen.github.io/2014/11/16/sigterm-propagation.html
+trap 'kill -INT $PID' TERM INT
+
+if [ -f ".path" ]; then
+    # configure
+    export PATH=`cat .path`
+    echo ".path=${PATH}"
+fi
+
+$ for f in bin/Runner.Common.dll bin/Runner.Listener.dll bin/Runner.Worker.dll; do echo "$f: $(strings -e l $f | grep -cE '^\.(path|env)$')"; done
+bin/Runner.Common.dll: 0
+bin/Runner.Listener.dll: 1
+bin/Runner.Worker.dll: 0
+$ strings -e l bin/Runner.Listener.dll | grep -E '^\.(path|env)$'
+.env
+
+## the fix for a foreground runner: restart ./run.sh from a shell whose PATH contains ~/tools
+$ export PATH="$HOME/tools:$PATH"; cd ~/actions-runner && ./run.sh
+
+√ Connected to GitHub
+
+Current runner version: '2.339.1'
+2026-12-16 20:00:06Z: Listening for Jobs
+
+$ gh workflow run runner-problems.yml -f scenario=missing-path -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49891392283
+job missing-path on native-runner [completed/success]
+run 49891392283  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49891392283
+created 2026-12-16T20:00:17Z  updated 2026-12-16T20:00:28Z  conclusion: success
+--- log (.) ---
+Run echo "PATH=$PATH" | echo "PATH=$PATH"
+Run echo "PATH=$PATH" | mytool
+Run echo "PATH=$PATH" | PATH=/home/inteli/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Run echo "PATH=$PATH" | mytool works

@@ -1,0 +1,18 @@
+# Task 1.5 - first configuration from the interactive WSL shell (then removed and redone, see task1-install.txt)
+$ tr ':' '\n' < .path | wc -l
+62
+$ tr ':' '\n' < .path | grep -c '^/mnt/c/'
+39
+$ tr ':' '\n' < .path | grep '^/mnt/c/' | grep -iE 'dotnet|nodejs|python|jdk' 
+/mnt/c/Program Files/dotnet/
+/mnt/c/Program Files/Eclipse Adoptium/jdk-25.0.3.9-hotspot/bin
+/mnt/c/Program Files/nodejs/
+/mnt/c/Users/Inteli/AppData/Local/Programs/Python/Python313/
+/mnt/c/Users/Inteli/.dotnet/tools
+$ ls '/mnt/c/Program Files/nodejs/' | grep -E '^(npm|node)'
+node.exe
+node_modules
+nodevars.bat
+npm
+npm.cmd
+npm.ps1

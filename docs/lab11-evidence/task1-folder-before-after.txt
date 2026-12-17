@@ -1,0 +1,73 @@
+# Task 1.5 - folder before and after config.sh
+
+## before config.sh
+$ ls -la ~/actions-runner
+total 139464
+drwxr-xr-x  4 inteli inteli      4096 Dec 16 15:39 .
+drwxr-x--- 36 inteli inteli      4096 Dec 16 20:18 ..
+-rw-r--r--  1 inteli inteli 142750439 Dec 16 20:18 actions-runner-linux-x64-2.339.1.tar.gz
+drwxr-xr-x 17 inteli inteli     20480 Dec 16 15:39 bin
+-rwxr-xr-x  1 inteli inteli      2458 Dec 16 15:38 config.sh
+-rwxr-xr-x  1 inteli inteli       646 Dec 16 15:38 env.sh
+drwxr-xr-x  4 inteli inteli      4096 Dec 16 15:39 externals
+-rw-r--r--  1 inteli inteli      1851 Dec 16 15:38 run-helper.cmd.template
+-rwxr-xr-x  1 inteli inteli      2871 Dec 16 15:38 run-helper.sh.template
+-rwxr-xr-x  1 inteli inteli      2885 Dec 16 15:38 run.sh
+-rwxr-xr-x  1 inteli inteli       751 Dec 16 15:38 safe_sleep.sh
+
+## after config.sh (the final configuration, from the clean environment)
+$ ls -la ~/actions-runner
+total 139500
+drwxr-xr-x  5 inteli inteli      4096 Dec 16 20:19 .
+drwxr-x--- 36 inteli inteli      4096 Dec 16 20:18 ..
+-rw-r--r--  1 inteli inteli 142750439 Dec 16 20:18 actions-runner-linux-x64-2.339.1.tar.gz
+drwxr-xr-x 17 inteli inteli     20480 Dec 16 15:39 bin
+-rwxr-xr-x  1 inteli inteli      2458 Dec 16 15:38 config.sh
+-rw-r--r--  1 inteli inteli       268 Dec 16 20:19 .credentials
+-rw-------  1 inteli inteli      1667 Dec 16 20:19 .credentials_rsaparams
+drwxr-xr-x  2 inteli inteli      4096 Dec 16 20:19 _diag
+-rw-r--r--  1 inteli inteli       244 Dec 16 20:19 .env
+-rwxr-xr-x  1 inteli inteli       646 Dec 16 15:38 env.sh
+drwxr-xr-x  4 inteli inteli      4096 Dec 16 15:39 externals
+-rw-r--r--  1 inteli inteli        61 Dec 16 20:19 .path
+-rw-r--r--  1 inteli inteli      1851 Dec 16 15:38 run-helper.cmd.template
+-rwxr-xr-x  1 inteli inteli      2871 Dec 16 15:38 run-helper.sh.template
+-rw-r--r--  1 inteli inteli       396 Dec 16 20:19 .runner
+-rwxr-xr-x  1 inteli inteli      2885 Dec 16 15:38 run.sh
+-rwxr-xr-x  1 inteli inteli       751 Dec 16 15:38 safe_sleep.sh
+-rwxr-xr-x  1 inteli inteli      5246 Dec 16 20:19 svc.sh
+
+$ cat .path
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+$ cat .env
+LANG=en_US.UTF-8
+LD_LIBRARY_PATH=/opt/ros/jazzy/opt/rviz_ogre_vendor/lib:/opt/ros/jazzy/lib/x86_64-linux-gnu:/opt/ros/jazzy/opt/gz_math_vendor/lib:/opt/ros/jazzy/opt/gz_utils_vendor/lib:/opt/ros/jazzy/opt/gz_cmake_vendor/lib:/opt/ros/jazzy/lib
+
+$ cat .runner
+﻿{
+  "agentId": 3,
+  "agentName": "native-runner",
+  "poolId": 1,
+  "poolName": "Default",
+  "serverUrl": "https://pipelinesghubeus13.actions.githubusercontent.com/uRKDFqm8K5nlVEWifXV5JG4ZZJhE0qBpUoiifSCPtdM23qA1Zm/",
+  "gitHubUrl": "https://github.com/ceciliagalvaoo/runner-demo",
+  "workFolder": "_work",
+  "useV2Flow": true,
+  "serverUrlV2": "https://broker.actions.githubusercontent.com/"
+}
+$ ls _diag
+Runner_20261216-191905-utc.log
+Runner_20261216-191950-utc.log
+Runner_20261216-191954-utc.log
+
+## .env kept LD_LIBRARY_PATH from the first configuration: env.sh overwrites .path but only APPENDS missing variables to .env.
+$ grep -n -A3 'envContents=`cat .env`' env.sh; grep -n 'echo $PATH>.path' env.sh
+20:    envContents=`cat .env`
+21-else
+22-    touch .env
+23-fi
+37:echo $PATH>.path
+$ rm .env && env -i HOME=$HOME LANG=en_US.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin ./env.sh && cat .path .env
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+LANG=en_US.UTF-8

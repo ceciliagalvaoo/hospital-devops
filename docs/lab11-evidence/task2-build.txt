@@ -1,0 +1,60 @@
+# Task 2.4 - build of the runner image (2026-12-16T19:20:47Z)
+$ docker build -t gh-runner:local runner-docker
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.1s
+#2 [internal] load metadata for docker.io/library/ubuntu:24.04
+#2 DONE 2.2s
+#3 [internal] load .dockerignore
+#3 DONE 0.1s
+#4 [1/8] FROM docker.io/library/ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+#5 [internal] load build context
+#5 DONE 0.1s
+#4 [1/8] FROM docker.io/library/ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+#4 DONE 3.5s
+#6 [2/8] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates curl git jq unzip zip gnupg     && rm -rf /var/lib/apt/lists/*
+#6 DONE 93.8s
+#7 [3/8] RUN install -m 0755 -d /etc/apt/keyrings  && curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc  && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable"       > /etc/apt/sources.list.d/docker.list  && apt-get update  && apt-get install -y --no-install-recommends docker-ce-cli docker-buildx-plugin docker-compose-plugin  && rm -rf /var/lib/apt/lists/*
+#7 DONE 60.7s
+#8 [4/8] RUN (userdel -r ubuntu 2>/dev/null || true) && useradd -m -s /bin/bash -u "1000" runner
+#8 DONE 0.9s
+#9 [5/8] WORKDIR /home/runner/actions-runner
+#9 DONE 0.1s
+#10 [6/8] RUN set -eux;     case "amd64" in amd64) ARCH=x64 ;; arm64) ARCH=arm64 ;; *) echo "unsupported architecture" >&2; exit 1 ;; esac;     VERSION="$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')";     echo "runner version: ${VERSION}";     curl -fsSL -o runner.tar.gz "https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-${ARCH}-${VERSION}.tar.gz";     tar xzf runner.tar.gz; rm runner.tar.gz;     ./bin/installdependencies.sh;     chown -R runner:runner /home/runner
+#10 0.653 + echo runner version: 2.339.1
+#10 0.653 runner version: 2.339.1
+#10 8.354 + ./bin/installdependencies.sh
+#10 ERROR: process "/bin/sh -c set -eux;     case \"${TARGETARCH:-amd64}\" in amd64) ARCH=x64 ;; arm64) ARCH=arm64 ;; *) echo \"unsupported architecture\" >&2; exit 1 ;; esac;     VERSION=\"${RUNNER_VERSION:-$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')}\";     echo \"runner version: ${VERSION}\";     curl -fsSL -o runner.tar.gz \"https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-${ARCH}-${VERSION}.tar.gz\";     tar xzf runner.tar.gz; rm runner.tar.gz;     ./bin/installdependencies.sh;     chown -R runner:runner /home/runner" did not complete successfully: exit code: 1
+ > [6/8] RUN set -eux;     case "amd64" in amd64) ARCH=x64 ;; arm64) ARCH=arm64 ;; *) echo "unsupported architecture" >&2; exit 1 ;; esac;     VERSION="$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')";     echo "runner version: ${VERSION}";     curl -fsSL -o runner.tar.gz "https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-${ARCH}-${VERSION}.tar.gz";     tar xzf runner.tar.gz; rm runner.tar.gz;     ./bin/installdependencies.sh;     chown -R runner:runner /home/runner:
+  30 | >>>     echo "runner version: ${VERSION}"; \
+  33 | >>>     ./bin/installdependencies.sh; \
+ERROR: failed to build: failed to solve: process "/bin/sh -c set -eux;     case \"${TARGETARCH:-amd64}\" in amd64) ARCH=x64 ;; arm64) ARCH=arm64 ;; *) echo \"unsupported architecture\" >&2; exit 1 ;; esac;     VERSION=\"${RUNNER_VERSION:-$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')}\";     echo \"runner version: ${VERSION}\";     curl -fsSL -o runner.tar.gz \"https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-${ARCH}-${VERSION}.tar.gz\";     tar xzf runner.tar.gz; rm runner.tar.gz;     ./bin/installdependencies.sh;     chown -R runner:runner /home/runner" did not complete successfully: exit code: 1
+$ docker image ls gh-runner:local
+REPOSITORY   TAG       IMAGE ID   CREATED   SIZE
+
+## The first build failed in ./bin/installdependencies.sh (a transient Ubuntu mirror problem, not a problem of the Dockerfile):
+#10 61.69 E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/Packages.gz  File has unexpected size (1915025 != 1915045). Mirror sync in progress? [IP: 91.189.91.81 80]
+#10 61.69 'apt-get' failed with exit code '0'
+#10 61.69 Can't install dotnet core dependencies.
+
+## Second attempt (2026-12-16T19:25:12Z)
+$ docker build -t gh-runner:local runner-docker
+#1 DONE 0.1s
+#2 DONE 1.2s
+#3 DONE 0.1s
+#4 DONE 0.0s
+#5 CACHED
+#6 CACHED
+#7 CACHED
+#8 CACHED
+#9 DONE 0.1s
+#10 [6/8] RUN set -eux;     case "amd64" in amd64) ARCH=x64 ;; arm64) ARCH=arm64 ;; *) echo "unsupported architecture" >&2; exit 1 ;; esac;     VERSION="$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')";     echo "runner version: ${VERSION}";     curl -fsSL -o runner.tar.gz "https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-${ARCH}-${VERSION}.tar.gz";     tar xzf runner.tar.gz; rm runner.tar.gz;     ./bin/installdependencies.sh;     chown -R runner:runner /home/runner
+#10 0.653 runner version: 2.339.1
+#10 0.653 + echo runner version: 2.339.1
+#10 DONE 111.3s
+#11 DONE 0.1s
+#12 DONE 0.4s
+#13 naming to docker.io/library/gh-runner:local 0.0s done
+#13 DONE 3.0s
+$ docker image ls gh-runner:local
+REPOSITORY   TAG       IMAGE ID       CREATED         SIZE
+gh-runner    local     8bb11f9cacbe   3 seconds ago   836MB
