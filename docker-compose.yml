@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
@@ -24,6 +25,10 @@ services:
 
   app:
     build: .
+    # NFR-02 (US-25, #153): when the application process exits, for any reason, Docker starts the
+    # container again. Not after `docker compose stop`, which is a deliberate stop. The one-off
+    # migrate service has no restart policy: it must run once and exit.
+    restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       APP_ENV: ${APP_ENV:-production}
@@ -33,6 +38,18 @@ services:
       CSRF_SECRET: ${CSRF_SECRET:-}
     ports:
       - "${APP_PORT:-8000}:8000"
+    # Readiness: /health answers 200 only when the application can reach its database, so
+    # "healthy again" after a restart means it serves requests (the check of deploy/compose.yml).
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 2s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
     depends_on:
       db:
         condition: service_healthy

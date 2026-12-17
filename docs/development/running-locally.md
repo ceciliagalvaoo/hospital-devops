@@ -38,6 +38,8 @@ docker compose up --build
 
 Compose starts PostgreSQL 17, applies pending database migrations through the one-off `migrate` service and then starts the application. Migrations run only after the database health check passes, and the application starts only after the migrations finish successfully. Both services receive the connection settings through `DATABASE_URL`. Settings are read from `.env`, which is ignored by Git; Compose stops with an error if a required setting is missing. Database data is kept in the named volume `db-data`, so it survives `docker compose down`. To also remove the data, run `docker compose down -v`.
 
+**Restart policy** (NFR-02, #153): `app` and `db` have `restart: unless-stopped`. If the application process stops (a crash, an out-of-memory kill, an exit), Docker starts the container again within about a second, and `docker compose ps` shows it `healthy` again when `/health` answers, about 7 seconds later. A container stopped with `docker compose stop` stays stopped, but one that was running when Docker Desktop or the computer restarted is started again with Docker; use `docker compose down` to stop the stack for good. The `migrate` service runs once and is never restarted.
+
 **Run with monitoring**: `docker compose --profile monitoring up -d --build` also starts Prometheus, on <http://127.0.0.1:9090>, cAdvisor and Grafana, whose dashboard is at <http://127.0.0.1:3000>; see [monitoring.md](../monitoring.md).
 
 **Seed development accounts** for the three roles after the stack is running:

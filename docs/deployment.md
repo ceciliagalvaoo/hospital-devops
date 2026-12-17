@@ -6,7 +6,7 @@ How the application is deployed, which strategies it uses and why, and how to go
 
 The unit of deployment is the **image published to GHCR** by the CI pipeline: `ghcr.io/ceciliagalvaoo/hospital-devops:<version>`, where the version is a release (`0.3.0`), a development version (`0.4.0-dev.174`) or a commit tag (`sha-934466f`) ([versioning.md](versioning.md), [publishing.md](publishing.md)). The same image goes to every environment; only the configuration differs. Nothing is built during a deployment.
 
-A deployment always runs the **migrations of the new version** before that version serves requests, and checks readiness with the `/health` endpoint, which answers HTTP 200 only when the application can reach its database.
+A deployment always runs the **migrations of the new version** before that version serves requests, and checks readiness with the `/health` endpoint, which answers HTTP 200 only when the application can reach its database. In every environment the application, its database and the blue-green router have the restart policy `unless-stopped` (NFR-02, #153): a crashed application process is started again by Docker, without a new deployment.
 
 ## 2. Environments
 
