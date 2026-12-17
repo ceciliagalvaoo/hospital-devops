@@ -28,6 +28,7 @@ HTML = {"Accept": "text/html"}
 STATE_CHANGING_ROUTES = [
     ("POST", "/api/doctors"),
     ("POST", "/api/doctors/{doctor_id}"),
+    ("POST", "/api/doctors/{doctor_id}/deactivate"),
     ("POST", "/api/patients"),
     ("POST", "/api/appointments"),
     ("POST", "/api/appointments/{appointment_id}/consultation"),
