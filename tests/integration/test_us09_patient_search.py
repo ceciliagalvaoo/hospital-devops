@@ -60,7 +60,7 @@ def search(client, channel: str, query: str):
         listed = [p["record_number"] for p in body["patients"]] if "patients" in body else None
         return response, listed, body.get("detail")
     response = client.get("/patients", params={"q": query}, headers=HTML)
-    rows = re.findall(r"<tr>\s*<td[^>]*>(P-\d+)</td>", response.text)
+    rows = re.findall(r"<tr[^>]*>\s*<td[^>]*>(P-\d+)</td>", response.text)
     has_list = "<table>" in response.text or "No patients match" in response.text
     error = re.search(r'id="q-error"[^>]*>(.*?)</p>', response.text)
     return response, (rows if has_list else None), unescape(error.group(1)) if error else None

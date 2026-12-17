@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Deactivate {{ patient.full_name }}{% endblock %}
+{% block content %}
+<h1>Deactivate {{ patient.full_name }}</h1>
+{% if not patient.is_active %}
+<p class="message notice" role="status">The record of {{ patient.full_name }} is already inactive. New appointments for them are refused.</p>
+<p class="actions"><a href="/patients/{{ patient.id }}">Back to the patient</a></p>
+{% else %}
+<div class="card">
+  <p>Deactivate the record of <strong>{{ patient.full_name }}</strong> <span class="nowrap">({{ patient.record_number }})</span>?</p>
+  <ul>
+    <li>New appointments for them are refused, and they are no longer offered when booking.</li>
+    <li>The record, its contacts, every appointment and the medical records are kept.</li>
+    <li>The doctors who treated them can still read their record and medical history.</li>
+  </ul>
+  {% if scheduled %}
+  <p data-testid="scheduled-appointments">{{ patient.full_name }} has <strong>{{ scheduled }} scheduled appointment{{ "" if scheduled == 1 else "s" }}</strong> from today. {{ "It stays" if scheduled == 1 else "They stay" }} booked: cancel {{ "it" if scheduled == 1 else "them" }} in <a href="/appointments">Appointments</a> if the patient will not attend.</p>
+  {% else %}
+  <p data-testid="scheduled-appointments">{{ patient.full_name }} has no scheduled appointments from today.</p>
+  {% endif %}
+  <form method="post" action="/patients/{{ patient.id }}/deactivate">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="actions">
+      <button type="submit" autofocus>Deactivate patient</button>
+      <a href="/patients/{{ patient.id }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

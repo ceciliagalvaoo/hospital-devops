@@ -22,11 +22,11 @@
     </thead>
     <tbody>
       {% for patient in result.patients %}
-      <tr>
+      <tr{% if not patient.is_active %} class="inactive"{% endif %}>
         <td class="nowrap">{{ patient.record_number }}</td>
         <td><a href="/patients/{{ patient.id }}">{{ patient.full_name }}</a></td>
         <td class="nowrap">{{ patient.date_of_birth.isoformat() }}</td>
-        <td>{{ "Active" if patient.is_active else "Inactive" }}</td>
+        <td>{% if patient.is_active %}Active{% else %}<span class="status-inactive">Inactive</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

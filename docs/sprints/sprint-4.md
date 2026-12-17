@@ -146,7 +146,8 @@ Each entry records the completed work, the next action and any blockers.
 - US-16 closed (#66): both acceptance criteria verified by the tests of #69–#71. Image `sha-0bf939a` (`0.5.0-dev.291`) published, verified and deployed to `test` (run 50113094315). With US-26, US-25 and US-16, 16 points are done, the target of the midpoint check of 2026-12-20; the 11 pull requests planned for this week were merged by 2026-12-17, so US-17 starts ahead of plan.
 - US-17, deactivate a patient:
   - #48 T-17.1, patient deactivation: `POST /api/patients/<id>/deactivate`, for receptionists and administrators. Only the status changes, as for doctors (#67): the record, its contacts, every appointment and the medical records are kept, and booking already refused inactive patients (US-04). Five mutations (status unchanged, contacts cleared, appointments cancelled, doctors allowed, receptionists refused) each made a test fail; two of them first ran unchanged, because Ruff had wrapped the function's signature and the text to replace no longer matched, and were run again on the formatted code.
-- **Next:** #49 T-17.2, the confirmation page and the inactive indicator.
+  - #49 T-17.2, the confirmation page and the inactive indicator for patients, as for doctors (#68). `/patients/<id>/deactivate` explains what is refused and kept and counts the patient's scheduled appointments from today; the count of #68 now serves both, by doctor or by patient. An inactive patient is marked "Inactive" in the record, the search results, every appointment list and the doctor's view of the record, so the treating doctor sees it too. Two older tests found the result rows by a bare `<tr>` and missed the inactive row, which now has a class; they now accept any row. Six mutations each made a test fail.
+- **Next:** #50 T-17.3, the deactivation and access tests.
 - **Blockers:** none.
 
 ## 3. Increment

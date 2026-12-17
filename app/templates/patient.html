@@ -5,8 +5,13 @@
 <p class="message notice" role="status">Patient registered with record number {{ patient.record_number }}.</p>
 {% elif updated %}
 <p class="message notice" role="status">Contact details saved.</p>
+{% elif deactivated %}
+<p class="message notice" role="status">The record of {{ patient.full_name }} was deactivated. New appointments for them are refused; the appointments already booked are kept.</p>
 {% endif %}
-<h1>{{ patient.full_name }}</h1>
+<h1>{{ patient.full_name }}{% if not patient.is_active %} <span class="status-inactive">Inactive</span>{% endif %}</h1>
+{% if not patient.is_active and not deactivated %}
+<p class="message notice" role="status">This patient is inactive: new appointments for them are refused.</p>
+{% endif %}
 <dl class="card record">
   <dt>Record number</dt>
   <dd class="nowrap" data-testid="record-number">{{ patient.record_number }}</dd>
@@ -19,5 +24,5 @@
   <dt>Status</dt>
   <dd>{{ "Active" if patient.is_active else "Inactive" }}</dd>
 </dl>
-<p class="actions"><a href="/patients/{{ patient.id }}/contacts">Edit contact details</a> <a href="/patients/new">Register another patient</a> <a href="/patients">Back to patients</a></p>
+<p class="actions"><a href="/patients/{{ patient.id }}/contacts">Edit contact details</a> {% if patient.is_active %}<a href="/patients/{{ patient.id }}/deactivate">Deactivate patient</a> {% endif %}<a href="/patients/new">Register another patient</a> <a href="/patients">Back to patients</a></p>
 {% endblock %}

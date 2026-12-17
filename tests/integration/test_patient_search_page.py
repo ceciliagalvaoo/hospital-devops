@@ -60,7 +60,7 @@ def text_of(html: str) -> str:
 
 
 def rows(html: str) -> list[str]:
-    return [text_of(row) for row in re.findall(r"<tr>\s*<td.*?</tr>", html, re.S)]
+    return [text_of(row) for row in re.findall(r"<tr[^>]*>\s*<td.*?</tr>", html, re.S)]
 
 
 def search_input(html: str) -> str:

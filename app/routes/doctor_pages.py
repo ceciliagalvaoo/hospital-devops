@@ -209,7 +209,7 @@ def deactivate_confirmation(
     doctor = _doctor_or_404(db, doctor_id)
     context = {
         "doctor": doctor,
-        "scheduled": scheduled_from(db, doctor.id, hospital_now().date()),
+        "scheduled": scheduled_from(db, hospital_now().date(), doctor_id=doctor.id),
     }
     return render(request, "doctor_deactivate.html", context, account=account)
 

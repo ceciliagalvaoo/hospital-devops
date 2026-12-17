@@ -205,14 +205,21 @@ def hospital_zone() -> ZoneInfo:
     return ZoneInfo(os.environ.get("HOSPITAL_TIMEZONE", DEFAULT_TIMEZONE))
 
 
-def scheduled_from(db: Session, doctor_id: int, day: date) -> int:
-    """How many scheduled appointments the doctor has on ``day`` or later (US-16: they stay
-    booked when the doctor is deactivated)."""
+def scheduled_from(
+    db: Session, day: date, *, doctor_id: int | None = None, patient_id: int | None = None
+) -> int:
+    """How many scheduled appointments the doctor (US-16) or the patient (US-17) has on ``day``
+    or later: they stay booked when the doctor or the patient is deactivated."""
+    owner = (
+        Appointment.doctor_id == doctor_id
+        if doctor_id is not None
+        else Appointment.patient_id == patient_id
+    )
     return db.scalar(
         select(func.count())
         .select_from(Appointment)
         .where(
-            Appointment.doctor_id == doctor_id,
+            owner,
             Appointment.appointment_date >= day,
             Appointment.status == AppointmentStatus.SCHEDULED,
         )
