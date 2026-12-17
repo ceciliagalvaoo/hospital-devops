@@ -1,0 +1,99 @@
+# Task 5.2 - update the Docker runner (2026-12-16T20:27:01Z)
+## before: the running container
+$ docker compose logs runner | grep 'Current runner version'
+Current runner version: '2.339.1'
+
+## experiment: an image with the previous release 2.339.0
+$ RUNNER_VERSION=2.339.0 docker compose build
+#11 0.437 runner version: 2.339.0
+#14 naming to docker.io/library/runner-docker-runner done
+$ docker compose up -d --force-recreate
+ Container runner-docker-runner-1  Started
+$ docker compose logs --no-log-prefix runner
+# Authentication
+√ Connected to GitHub
+# Runner Registration
+√ Runner successfully added
+# Runner settings
+√ Settings Saved.
+√ Connected to GitHub
+Current runner version: '2.339.0'
+2026-12-16 20:29:54Z: Listening for Jobs
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.id)\t\(.name)\t\(.status)"'
+13	docker-1b54ead040b3	offline
+21	docker-280ea0701301	offline
+32	docker-432f4564f656	offline
+19	docker-52f371c16fc6	offline
+33	docker-9ef3f1b861fd	online
+27	docker-d21dc4139da2	offline
+14	docker-f30e4e8ec20b	offline
+3	native-runner	online
+
+## send a job to the 2.339.0 runner
+$ gh workflow run runner-demo.yml -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49897806259
+run 49897806259  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49897806259
+created 2026-12-16T20:31:04Z  updated 2026-12-16T20:31:20Z  conclusion: success
+Set up job | Current runner version: '2.339.0'
+Set up job | Runner name: 'docker-9ef3f1b861fd'
+$ docker compose logs --no-log-prefix runner
+# Authentication
+√ Connected to GitHub
+# Runner Registration
+√ Runner successfully added
+# Runner settings
+√ Settings Saved.
+√ Connected to GitHub
+Current runner version: '2.339.0'
+2026-12-16 20:29:54Z: Listening for Jobs
+2026-12-16 20:31:08Z: Running job: inspect (docker)
+2026-12-16 20:31:19Z: Job inspect (docker) completed with result: Succeeded
+√ Removed .credentials
+√ Removed .runner
+Runner listener exit with 0 return code, stop the service, no retry needed.
+Exiting runner...
+# Authentication
+√ Connected to GitHub
+# Runner Registration
+√ Runner successfully added
+# Runner settings
+√ Settings Saved.
+√ Connected to GitHub
+Current runner version: '2.339.0'
+2026-12-16 20:31:29Z: Listening for Jobs
+$ docker inspect runner-docker-runner-1 --format 'restarts={{.RestartCount}}'
+restarts=1
+
+## the clean way: rebuild the image with the current release and re-create the container
+$ docker compose build --no-cache --pull
+#11 0.602 runner version: 2.339.1
+#14 naming to docker.io/library/runner-docker-runner 0.0s done
+$ docker compose up -d --force-recreate
+ Container runner-docker-runner-1  Started
+$ docker compose logs --no-log-prefix runner | grep -E 'Current runner version|Listening|removing|Removed|removed'
+Current runner version: '2.339.1'
+2026-12-16 20:34:51Z: Listening for Jobs
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.id)\t\(.name)\t\(.status)"'
+13	docker-1b54ead040b3	offline
+21	docker-280ea0701301	offline
+35	docker-3682d2752aa5	online
+32	docker-432f4564f656	offline
+19	docker-52f371c16fc6	offline
+27	docker-d21dc4139da2	offline
+14	docker-f30e4e8ec20b	offline
+3	native-runner	online
+
+## the entrypoint change (deregister an ephemeral runner that is stopped before it ran a job), checked with stop/start
+$ docker compose stop
+ Container runner-docker-runner-1  Stopped
+$ docker compose logs --no-log-prefix --tail 8 runner
+# Runner removal
+√ Runner removed successfully
+√ Removed .credentials
+√ Removed .runner
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '[.runners[] | select(.name | startswith("docker-3682"))] | length'
+0
+$ docker compose start
+ Container runner-docker-runner-1  Started
+Current runner version: '2.339.1'
+2026-12-16 20:35:40Z: Listening for Jobs

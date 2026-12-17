@@ -1,0 +1,62 @@
+# Task 5.5 - remove everything (2026-12-16T21:07:30Z)
+
+## 1. the Docker runner
+$ docker compose down
+ Container runner-docker-runner-1  Stopping
+ Container runner-docker-runner-1  Stopped
+ Container runner-docker-runner-1  Removing
+ Container runner-docker-runner-1  Removed
+ Network runner-docker_default  Removing
+ Network runner-docker_default  Removed
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.id)\t\(.name)\t\(.status)"'
+13	docker-1b54ead040b3	offline
+21	docker-280ea0701301	offline
+32	docker-432f4564f656	offline
+19	docker-52f371c16fc6	offline
+27	docker-d21dc4139da2	offline
+14	docker-f30e4e8ec20b	offline
+3	native-runner	online
+
+## 2. the native runner: Ctrl+C, then config.sh remove
+Exiting...
+Runner listener exit with 0 return code, stop the service, no retry needed.
+Exiting runner...
+$ cd ~/actions-runner && ./config.sh remove --token "$(gh api -X POST repos/ceciliagalvaoo/runner-demo/actions/runners/remove-token --jq .token)"
+# Runner removal
+√ Runner removed successfully
+√ Removed .credentials
+√ Removed .runner
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.id)\t\(.name)\t\(.status)"'
+13	docker-1b54ead040b3	offline
+21	docker-280ea0701301	offline
+32	docker-432f4564f656	offline
+19	docker-52f371c16fc6	offline
+27	docker-d21dc4139da2	offline
+14	docker-f30e4e8ec20b	offline
+
+## 3. stale registrations (offline runners that cannot remove themselves)
+$ gh api -X DELETE repos/ceciliagalvaoo/runner-demo/actions/runners/13
+(HTTP 204, no content)
+$ gh api -X DELETE repos/ceciliagalvaoo/runner-demo/actions/runners/21
+(HTTP 204, no content)
+$ gh api -X DELETE repos/ceciliagalvaoo/runner-demo/actions/runners/32
+(HTTP 204, no content)
+$ gh api -X DELETE repos/ceciliagalvaoo/runner-demo/actions/runners/19
+(HTTP 204, no content)
+$ gh api -X DELETE repos/ceciliagalvaoo/runner-demo/actions/runners/27
+(HTTP 204, no content)
+$ gh api -X DELETE repos/ceciliagalvaoo/runner-demo/actions/runners/14
+(HTTP 204, no content)
+
+## 4. check
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq .total_count
+0
+
+## 5. the scheduled maintenance workflow (no runner is left to run it)
+$ gh workflow disable runner-maintenance.yml
+$ gh workflow list --all
+runner-demo	active	456987339
+runner-maintenance	disabled_manually	456987340
+runner-problems	active	456987341
+
+## 6. the ACCESS_TOKEN line in the local runner-docker/.env was emptied; the token itself is revoked on GitHub by its owner (Settings -> Developer settings -> Fine-grained tokens).

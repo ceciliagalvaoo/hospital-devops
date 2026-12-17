@@ -1,0 +1,22 @@
+# Task 5.4 - resource limits (2026-12-16T20:36:01Z)
+$ git diff -- docker-compose.yml | grep '^[+-] '
+-      EPHEMERAL: "1"                              # one job per container, then the container restarts clean
++      WORKDIR_PER_RUNNER: "1"                     # each replica works in ${WORK_DIR}/<container id> (still the same path on both sides)
++      EPHEMERAL: "1"                              # one job per registration; the container then restarts (same container, see the report)
++    cpus: 2                                       # resource limits: a runner must not take over the machine
++    mem_limit: 4g
+$ docker compose up -d
+ Container runner-docker-runner-1  Started
+$ docker inspect runner-docker-runner-1 --format 'NanoCpus={{.HostConfig.NanoCpus}} Memory={{.HostConfig.Memory}}'
+NanoCpus=2000000000 Memory=4294967296
+$ nproc; free -g | head -2   # the machine
+12
+               total        used        free      shared  buff/cache   available
+Mem:               7           1           0           0           5           5
+
+$ docker compose exec -d runner sh -c 'timeout 20 sh -c "yes >/dev/null & yes >/dev/null & yes >/dev/null & wait"'   # 3 busy processes, limit 2 CPUs
+$ docker stats --no-stream runner-docker-runner-1
+CONTAINER ID   NAME                     CPU %     MEM USAGE / LIMIT   MEM %     NET I/O          BLOCK I/O        PIDS
+8865bf8cd355   runner-docker-runner-1   197.56%   40.07MiB / 4GiB     0.98%     354kB / 38.8kB   254kB / 65.5kB   22
+NAME                     CPU %     MEM USAGE / LIMIT
+runner-docker-runner-1   197.54%   40.04MiB / 4GiB

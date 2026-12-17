@@ -1,0 +1,181 @@
+# Task 4.6 - a container job (scenario container-job in runner-problems.yml)
+
+$ gh workflow run runner-problems.yml -f scenario=container-job -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49896037802
+job container-job on native-runner [completed/success]
+run 49896037802  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49896037802
+created 2026-12-16T20:22:22Z  updated 2026-12-16T20:22:59Z  conclusion: success
+--- log (.) ---
+Set up job | Current runner version: '2.339.1'
+Set up job | Runner name: 'native-runner'
+Set up job | Runner group name: 'Default'
+Set up job | Machine name: 'Notebook-0398'
+Initialize containers | ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+Initialize containers | '1.51'
+Initialize containers | Docker daemon API version: '1.51'
+Initialize containers | ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+Initialize containers | '1.51'
+Initialize containers | Docker client API version: '1.51'
+Initialize containers | ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=de77ed"
+Initialize containers | ##[command]/usr/bin/docker network prune --force --filter "label=de77ed"
+Initialize containers | ##[command]/usr/bin/docker network create --label de77ed github_network_c459ee97430c41179cf87fc51888bb15
+Initialize containers | 513f3207848866da04bda85cbe346f53c6711edc854d5b0bc6f291db0adc760e
+Initialize containers | ##[command]/usr/bin/docker pull mcr.microsoft.com/dotnet/sdk:10.0
+Initialize containers | 10.0: Pulling from dotnet/sdk
+Initialize containers | 973cd1c1109b: Already exists
+Initialize containers | 3c75df14d670: Pulling fs layer
+Initialize containers | 0980a46de8ae: Pulling fs layer
+Initialize containers | 135e787571b3: Pulling fs layer
+Initialize containers | 834b04f29af4: Pulling fs layer
+Initialize containers | 4bc5c7587f36: Pulling fs layer
+Initialize containers | eaec768ffbd3: Pulling fs layer
+Initialize containers | 834b04f29af4: Waiting
+Initialize containers | 4bc5c7587f36: Waiting
+Initialize containers | eaec768ffbd3: Waiting
+Initialize containers | 38eb18bfaf92: Pulling fs layer
+Initialize containers | 0cbfe8fb52ab: Pulling fs layer
+Initialize containers | 38eb18bfaf92: Waiting
+Initialize containers | 0a59df76bd9d: Pulling fs layer
+Initialize containers | 0cbfe8fb52ab: Waiting
+Initialize containers | 9246f270f179: Pulling fs layer
+Initialize containers | 0a59df76bd9d: Waiting
+Initialize containers | 9246f270f179: Waiting
+Initialize containers | 0980a46de8ae: Download complete
+Initialize containers | 834b04f29af4: Verifying Checksum
+Initialize containers | 834b04f29af4: Download complete
+Initialize containers | 3c75df14d670: Verifying Checksum
+Initialize containers | 3c75df14d670: Download complete
+Initialize containers | 4bc5c7587f36: Verifying Checksum
+Initialize containers | 4bc5c7587f36: Download complete
+Initialize containers | 135e787571b3: Verifying Checksum
+Initialize containers | 135e787571b3: Download complete
+Initialize containers | eaec768ffbd3: Download complete
+Initialize containers | 0a59df76bd9d: Download complete
+Initialize containers | 0cbfe8fb52ab: Verifying Checksum
+Initialize containers | 0cbfe8fb52ab: Download complete
+Initialize containers | 3c75df14d670: Pull complete
+Initialize containers | 0980a46de8ae: Pull complete
+Initialize containers | 9246f270f179: Verifying Checksum
+Initialize containers | 9246f270f179: Download complete
+Initialize containers | 135e787571b3: Pull complete
+Initialize containers | 834b04f29af4: Pull complete
+Initialize containers | 4bc5c7587f36: Pull complete
+Initialize containers | 38eb18bfaf92: Verifying Checksum
+Initialize containers | 38eb18bfaf92: Download complete
+Initialize containers | eaec768ffbd3: Pull complete
+Initialize containers | 38eb18bfaf92: Pull complete
+Initialize containers | 0cbfe8fb52ab: Pull complete
+Initialize containers | 0a59df76bd9d: Pull complete
+Initialize containers | 9246f270f179: Pull complete
+Initialize containers | Digest: sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da
+Initialize containers | Status: Downloaded newer image for mcr.microsoft.com/dotnet/sdk:10.0
+Initialize containers | mcr.microsoft.com/dotnet/sdk:10.0
+Initialize containers | ##[command]/usr/bin/docker create --name 882b80b9750c491d8ca80e45dd8fa084_mcrmicrosoftcomdotnetsdk100_84776d --label de77ed --workdir /__w/runner-demo/runner-demo --network github_network_c459ee97430c41179cf87fc51888bb15  -e "HOME=/github/home" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/inteli/actions-runner/_work":"/__w" -v "/home/inteli/actions-runner/externals":"/__e":ro -v "/home/inteli/actions-runner/_work/_temp":"/__w/_temp" -v "/home/inteli/actions-runner/_work/_actions":"/__w/_actions" -v "/home/inteli/actions-runner/_work/_tool":"/__w/_tool" -v "/home/inteli/actions-runner/_work/_temp/_github_home":"/github/home" -v "/home/inteli/actions-runner/_work/_temp/_github_workflow":"/github/workflow" --entrypoint "tail" mcr.microsoft.com/dotnet/sdk:10.0 "-f" "/dev/null"
+Initialize containers | d7f7e4986b2b96a8fcbd64a55726c6322fc55c266bb53ffc30c53d5948a37ac5
+Initialize containers | ##[command]/usr/bin/docker start d7f7e4986b2b96a8fcbd64a55726c6322fc55c266bb53ffc30c53d5948a37ac5
+Initialize containers | d7f7e4986b2b96a8fcbd64a55726c6322fc55c266bb53ffc30c53d5948a37ac5
+Initialize containers | ##[command]/usr/bin/docker ps --all --filter id=d7f7e4986b2b96a8fcbd64a55726c6322fc55c266bb53ffc30c53d5948a37ac5 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+Initialize containers | d7f7e4986b2b96a8fcbd64a55726c6322fc55c266bb53ffc30c53d5948a37ac5 Up Less than a second
+Initialize containers | ##[command]/usr/bin/docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" d7f7e4986b2b96a8fcbd64a55726c6322fc55c266bb53ffc30c53d5948a37ac5
+Initialize containers | CI=true
+Initialize containers | HOME=/github/home
+Initialize containers | GITHUB_ACTIONS=true
+Initialize containers | PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Initialize containers | APP_UID=1654
+Initialize containers | ASPNETCORE_HTTP_PORTS=8080
+Initialize containers | DOTNET_RUNNING_IN_CONTAINER=true
+Initialize containers | DOTNET_VERSION=10.0.16
+Initialize containers | ASPNET_VERSION=10.0.16
+Initialize containers | DOTNET_GENERATE_ASPNET_CERTIFICATE=false
+Initialize containers | DOTNET_NOLOGO=true
+Initialize containers | DOTNET_SDK_VERSION=10.0.405
+Initialize containers | DOTNET_USE_POLLING_FILE_WATCHER=true
+Initialize containers | VSTEST_ARTIFACTS_BASE_DIRECTORY=/tmp
+Initialize containers | NUGET_XMLDOC_MODE=skip
+Initialize containers | POWERSHELL_DISTRIBUTION_CHANNEL=PSDocker-DotnetSDK-Ubuntu-24.04
+Run dotnet --version | dotnet --version
+Run dotnet --version | 10.0.405
+Stop containers | Stop and remove container: 882b80b9750c491d8ca80e45dd8fa084_mcrmicrosoftcomdotnetsdk100_84776d
+Stop containers | ##[command]/usr/bin/docker rm --force d7f7e4986b2b96a8fcbd64a55726c6322fc55c266bb53ffc30c53d5948a37ac5
+Stop containers | d7f7e4986b2b96a8fcbd64a55726c6322fc55c266bb53ffc30c53d5948a37ac5
+Stop containers | Remove container network: github_network_c459ee97430c41179cf87fc51888bb15
+Stop containers | ##[command]/usr/bin/docker network rm github_network_c459ee97430c41179cf87fc51888bb15
+Stop containers | github_network_c459ee97430c41179cf87fc51888bb15
+
+
+$ gh workflow run runner-problems.yml -f scenario=container-job -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49896439494
+job container-job on docker-432f4564f656 [completed/success]
+run 49896439494  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49896439494
+created 2026-12-16T20:24:21Z  updated 2026-12-16T20:25:24Z  conclusion: success
+--- log (.) ---
+Set up job | Current runner version: '2.339.1'
+Set up job | Runner name: 'docker-432f4564f656'
+Set up job | Runner group name: 'Default'
+Set up job | Machine name: '432f4564f656'
+Initialize containers | ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+Initialize containers | '1.51'
+Initialize containers | Docker daemon API version: '1.51'
+Initialize containers | ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+Initialize containers | '1.51'
+Initialize containers | Docker client API version: '1.51'
+Initialize containers | ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=bbc90f"
+Initialize containers | ##[command]/usr/bin/docker network prune --force --filter "label=bbc90f"
+Initialize containers | ##[command]/usr/bin/docker network create --label bbc90f github_network_6a4a87e7c50c4bad80688d07ca4a4efc
+Initialize containers | afe836df99e48e37260e8bd19951cb0a5e72b932828627077ecfc20254e313e4
+Initialize containers | ##[command]/usr/bin/docker pull mcr.microsoft.com/dotnet/sdk:10.0
+Initialize containers | 10.0: Pulling from dotnet/sdk
+Initialize containers | Digest: sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da
+Initialize containers | Status: Image is up to date for mcr.microsoft.com/dotnet/sdk:10.0
+Initialize containers | mcr.microsoft.com/dotnet/sdk:10.0
+Initialize containers | ##[command]/usr/bin/docker create --name 7978001ae24144979d889221fa2c4791_mcrmicrosoftcomdotnetsdk100_8149da --label bbc90f --workdir /__w/runner-demo/runner-demo --network github_network_6a4a87e7c50c4bad80688d07ca4a4efc  -e "HOME=/github/home" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/inteli/runner-work/432f4564f656":"/__w" -v "/home/runner/actions-runner/externals":"/__e":ro -v "/home/inteli/runner-work/432f4564f656/_temp":"/__w/_temp" -v "/home/inteli/runner-work/432f4564f656/_actions":"/__w/_actions" -v "/home/inteli/runner-work/432f4564f656/_tool":"/__w/_tool" -v "/home/inteli/runner-work/432f4564f656/_temp/_github_home":"/github/home" -v "/home/inteli/runner-work/432f4564f656/_temp/_github_workflow":"/github/workflow" --entrypoint "tail" mcr.microsoft.com/dotnet/sdk:10.0 "-f" "/dev/null"
+Initialize containers | b440bffe20e9cb49e7544f21bfc3c876d1a8d63f68b0edc134dfe0574cc9ac27
+Initialize containers | ##[command]/usr/bin/docker start b440bffe20e9cb49e7544f21bfc3c876d1a8d63f68b0edc134dfe0574cc9ac27
+Initialize containers | b440bffe20e9cb49e7544f21bfc3c876d1a8d63f68b0edc134dfe0574cc9ac27
+Initialize containers | ##[command]/usr/bin/docker ps --all --filter id=b440bffe20e9cb49e7544f21bfc3c876d1a8d63f68b0edc134dfe0574cc9ac27 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+Initialize containers | b440bffe20e9cb49e7544f21bfc3c876d1a8d63f68b0edc134dfe0574cc9ac27 Up Less than a second
+Initialize containers | ##[command]/usr/bin/docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" b440bffe20e9cb49e7544f21bfc3c876d1a8d63f68b0edc134dfe0574cc9ac27
+Initialize containers | HOME=/github/home
+Initialize containers | GITHUB_ACTIONS=true
+Initialize containers | CI=true
+Initialize containers | PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Initialize containers | APP_UID=1654
+Initialize containers | ASPNETCORE_HTTP_PORTS=8080
+Initialize containers | DOTNET_RUNNING_IN_CONTAINER=true
+Initialize containers | DOTNET_VERSION=10.0.16
+Initialize containers | ASPNET_VERSION=10.0.16
+Initialize containers | DOTNET_GENERATE_ASPNET_CERTIFICATE=false
+Initialize containers | DOTNET_NOLOGO=true
+Initialize containers | DOTNET_SDK_VERSION=10.0.405
+Initialize containers | DOTNET_USE_POLLING_FILE_WATCHER=true
+Initialize containers | VSTEST_ARTIFACTS_BASE_DIRECTORY=/tmp
+Initialize containers | NUGET_XMLDOC_MODE=skip
+Initialize containers | POWERSHELL_DISTRIBUTION_CHANNEL=PSDocker-DotnetSDK-Ubuntu-24.04
+Run dotnet --version | dotnet --version
+Run dotnet --version | 10.0.405
+Stop containers | Stop and remove container: 7978001ae24144979d889221fa2c4791_mcrmicrosoftcomdotnetsdk100_8149da
+Stop containers | ##[command]/usr/bin/docker rm --force b440bffe20e9cb49e7544f21bfc3c876d1a8d63f68b0edc134dfe0574cc9ac27
+Stop containers | b440bffe20e9cb49e7544f21bfc3c876d1a8d63f68b0edc134dfe0574cc9ac27
+Stop containers | Remove container network: github_network_6a4a87e7c50c4bad80688d07ca4a4efc
+Stop containers | ##[command]/usr/bin/docker network rm github_network_6a4a87e7c50c4bad80688d07ca4a4efc
+Stop containers | github_network_6a4a87e7c50c4bad80688d07ca4a4efc
+
+## the externals mount of the Docker runner is a container path, not under the same-path mapping
+$ grep -o '\-v "[^"]*externals":"/__e":ro' task4-container-job.txt
+-v "/home/inteli/actions-runner/externals":"/__e":ro     (native runner: a real host path)
+-v "/home/runner/actions-runner/externals":"/__e":ro     (Docker runner: a path inside the runner container; on the host Docker creates it empty)
+$ ls -la /home/runner /home/runner/actions-runner   # on the WSL host, afterwards
+/home/runner:
+total 16
+drwxr-xr-x 4 root root 4096 Dec 16 21:25 .
+drwxr-xr-x 4 root root 4096 Dec 16 21:03 ..
+drwxr-xr-x 3 root root 4096 Dec 16 21:25 actions-runner
+drwxr-xr-x 3 root root 4096 Dec 16 21:03 work
+
+/home/runner/actions-runner:
+total 12
+drwxr-xr-x 3 root root 4096 Dec 16 21:25 .
+drwxr-xr-x 4 root root 4096 Dec 16 21:25 ..
+drwxr-xr-x 2 root root 4096 Dec 16 21:25 externals
+/home/runner/actions-runner
+/home/runner/actions-runner/externals

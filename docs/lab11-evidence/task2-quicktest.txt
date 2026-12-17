@@ -1,0 +1,58 @@
+# Task 2.4 - quick test without Compose: one-time RUNNER_TOKEN, no Docker socket
+
+$ docker run -d --rm --name quicktest -e REPO_URL=https://github.com/ceciliagalvaoo/runner-demo -e RUNNER_TOKEN="$(gh api -X POST repos/ceciliagalvaoo/runner-demo/actions/runners/registration-token --jq .token)" -e RUNNER_LABELS=docker,local -e EPHEMERAL=1 gh-runner:local
+$ docker logs quicktest
+# Authentication
+√ Connected to GitHub
+# Runner Registration
+√ Runner successfully added
+# Runner settings
+√ Settings Saved.
+√ Connected to GitHub
+Current runner version: '2.339.1'
+2026-12-16 19:37:28Z: Listening for Jobs
+
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | {name, status, labels: [.labels[].name]}'
+{"labels":["self-hosted","Linux","X64","local","docker"],"name":"docker-f06fe983c784","status":"online"}
+{"labels":["self-hosted","Linux","X64","native","local"],"name":"native-runner","status":"offline"}
+
+$ gh workflow run runner-demo.yml -f target=docker
+run 49886729546  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49886729546
+created 2026-12-16T19:37:49Z  updated 2026-12-16T19:38:04Z  conclusion: failure
+job inspect (docker) [failure] steps: Set up job=success, Run actions/checkout@v6=success, Where am I running?=success, Which tools does this machine have?=success, Run the repository's script=success, Can the job use Docker?=failure, Is there state left from earlier runs?=skipped, Post Run actions/checkout@v6=success, Complete job=success
+--- log (Can the job use Docker|Where am I) ---
+Where am I running? | ##[group]Run echo "runner name:      $RUNNER_NAME"
+Where am I running? | echo "runner name:      $RUNNER_NAME"
+Where am I running? | echo "runner os/arch:   $RUNNER_OS / $RUNNER_ARCH"
+Where am I running? | echo "environment:      $RUNNER_ENVIRONMENT"
+Where am I running? | echo "workspace:        $GITHUB_WORKSPACE"
+Where am I running? | echo "tool cache:       $RUNNER_TOOL_CACHE"
+Where am I running? | echo "user / host:      $(whoami) / $(hostname)"
+Where am I running? | uname -a
+Where am I running? | head -3 /etc/os-release 2>/dev/null || true
+Where am I running? | shell: /usr/bin/bash -e {0}
+Where am I running? | ##[endgroup]
+Where am I running? | runner name:      docker-f06fe983c784
+Where am I running? | runner os/arch:   Linux / X64
+Where am I running? | environment:      self-hosted
+Where am I running? | workspace:        /home/runner/actions-runner/_work/runner-demo/runner-demo
+Where am I running? | tool cache:       /home/runner/actions-runner/_work/_tool
+Where am I running? | user / host:      runner / f06fe983c784
+Where am I running? | Linux f06fe983c784 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+Where am I running? | PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Where am I running? | NAME="Ubuntu"
+Where am I running? | VERSION_ID="24.04"
+Can the job use Docker? | ##[group]Run docker version --format 'docker server: {{.Server.Version}}'
+Can the job use Docker? | docker version --format 'docker server: {{.Server.Version}}'
+Can the job use Docker? | docker run --rm alpine:3.20 echo "hello from a container started by the workflow"
+Can the job use Docker? | shell: /usr/bin/bash -e {0}
+Can the job use Docker? | ##[endgroup]
+Can the job use Docker? | docker server: 
+Can the job use Docker? | failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory
+Can the job use Docker? | ##[error]Process completed with exit code 1.
+
+## afterwards: the ephemeral runner deregistered itself and the --rm container is gone
+$ docker ps -a --filter name=quicktest
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.id)\t\(.name)\t\(.status)"'
+3	native-runner	offline

@@ -1,0 +1,136 @@
+# Task 5.3 - runner-maintenance (2026-12-16T20:40:30Z)
+$ gh workflow run runner-maintenance.yml
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49899724432
+run 49899724432  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49899724432
+created 2026-12-16T20:40:34Z  updated 2026-12-16T20:41:09Z  conclusion: success
+job cleanup [success] steps: Set up job=success, Disk before=success, Remove unused Docker data older than 3 days=success, Disk after=success, Complete job=success
+--- log (.) ---
+Disk before | df -h . && docker system df
+Disk before | Filesystem      Size  Used Avail Use% Mounted on
+Disk before | /dev/sdd       1007G   40G  916G   5% /
+Disk before | TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Disk before | Images          204       8         14.84GB   13.23GB (89%)
+Disk before | Containers      9         5         73.14kB   63B (0%)
+Disk before | Local Volumes   17        3         2.621GB   2.418GB (92%)
+Disk before | Build Cache     292       0         1.854GB   1.854GB
+Remove unused Docker data older than 3 days | docker container prune -f --filter "until=72h"
+Remove unused Docker data older than 3 days | docker image prune -af --filter "until=72h"
+Remove unused Docker data older than 3 days | docker builder prune -af --filter "until=72h"
+Remove unused Docker data older than 3 days | Deleted Containers:
+Remove unused Docker data older than 3 days | 2617c5811ebcb15c8a8ec30afb4376c182bc73df7f735d66c1ba6090ae673f92
+Remove unused Docker data older than 3 days | 0ee6333a33dbcf7176486dbee72981d1a9a148f1a6ecee4800464b3edb06dd66
+Remove unused Docker data older than 3 days | 1b826f01554da9f01b1464854463617f9c38c4dea0fb91a44f02db7c68654dad
+Remove unused Docker data older than 3 days | d97d9fbdb4123c6730cbc286a0e186e70b021f4bbd0ffe03f6f499d4932320ee
+Remove unused Docker data older than 3 days | 
+Remove unused Docker data older than 3 days | Total reclaimed space: 63B
+Remove unused Docker data older than 3 days | Deleted Images:
+Remove unused Docker data older than 3 days | (574 more "untagged:"/"deleted:" lines omitted: layers and images of other projects on the same Docker host)
+Remove unused Docker data older than 3 days | untagged: alpine:3.20
+Remove unused Docker data older than 3 days | untagged: nginx:1.27-alpine
+Remove unused Docker data older than 3 days | untagged: busybox:1.37
+Remove unused Docker data older than 3 days | 
+Remove unused Docker data older than 3 days | Total reclaimed space: 5.764GB
+Remove unused Docker data older than 3 days | ID
+Remove unused Docker data older than 3 days | 27kh7x777k6iinzfmx62wu6lh               
+Remove unused Docker data older than 3 days | 3xdxt85fyccy0a0a8qnreb5qq               
+Remove unused Docker data older than 3 days | rnm7vohyi4kxqn6kya3wwp5nq               
+Remove unused Docker data older than 3 days | sd415hjrvjhxpodx4mh4ghwlr               
+Remove unused Docker data older than 3 days | khvygdwwdvil27386fv1mgozg               
+Remove unused Docker data older than 3 days | qz345j7lldolbe6kucjxqv1fy               
+Remove unused Docker data older than 3 days | 05hy87f6w6w9myb1jfts9d1fm               
+Remove unused Docker data older than 3 days | i56g5b3zw5zllh6nki6h6sg54*              
+Remove unused Docker data older than 3 days | beu6gmwk5vs4mrbw3yfidqzx9               
+Remove unused Docker data older than 3 days | m48wwytf8nb5jfb6p9sd2b1d5               
+Remove unused Docker data older than 3 days | lqpwvl8jnexdlg8qtu2397kee               
+Remove unused Docker data older than 3 days | ddnytyt55wd4h7xvjjdy8kw6m               
+Remove unused Docker data older than 3 days | i9thgn903cmmbmmb98dmqgoza               
+Remove unused Docker data older than 3 days | l8fa62ad2omplpen3uz8yy9ci               
+Remove unused Docker data older than 3 days | p0enucmasiid53cjn555aok6u               
+Remove unused Docker data older than 3 days | ro6ztp0t4ep1c89ha0zipgd51               
+Remove unused Docker data older than 3 days | ymjfly4oved61so48bm8hf3w9               
+Remove unused Docker data older than 3 days | 8ktqlsih7v7nogou6o90ljld5               
+Remove unused Docker data older than 3 days | kj56tfuxzhrexqbwowbwzf4q9               
+Remove unused Docker data older than 3 days | pf0j3nyvu23623mh5o18cepwt               
+Remove unused Docker data older than 3 days | 8ywrwmgsx6dospvemu0w4alkh               
+Remove unused Docker data older than 3 days | owdmet6wbyjeo0tt64op857mz               
+Remove unused Docker data older than 3 days | wr6s1uw3rtuin0h2xzyg7n6w1               
+Remove unused Docker data older than 3 days | m8vubs38wbcw0wy9s1nhtsuub               
+Remove unused Docker data older than 3 days | svq00esj9r25uy7mdvqu1zckw               
+Remove unused Docker data older than 3 days | ze769osn54807u0952e6u3fj7               
+Remove unused Docker data older than 3 days | 2gy945h0ttywq8bevzi4ou8o8               
+Remove unused Docker data older than 3 days | vypab41v0ae92227r8nuy4pap               
+Remove unused Docker data older than 3 days | 0fqshzvz2uof3imiz8tx59lye               
+Remove unused Docker data older than 3 days | ktbwc6wie1qxbpdl2q6s27jba               
+Remove unused Docker data older than 3 days | 2dq03m35bmmqghl2d9jlteey4               
+Remove unused Docker data older than 3 days | jfho7gj20mo9jdbkitrvqo4a8*              
+Remove unused Docker data older than 3 days | 2d4klp4ltgiif0wdkoge5xjd2               
+Remove unused Docker data older than 3 days | o00ngmg49h4ey5zhmz85fs9l5               
+Remove unused Docker data older than 3 days | psw3jou0205wt2635yiwqrm3o               
+Remove unused Docker data older than 3 days | nvk29lzektlw5ft3e85uletms               
+Remove unused Docker data older than 3 days | o6irhq8pflu3z7jywylnyh5p2               
+Remove unused Docker data older than 3 days | t3sik38p74gzuqwkeirhron4g               
+Remove unused Docker data older than 3 days | 0u8p2cqi6u7f8l8d6mbcitr5c*              
+Remove unused Docker data older than 3 days | uqog8vm9rgcyxa6294ojcxshy               
+Remove unused Docker data older than 3 days | 2p1an9niitla475xy78w1y5yx               
+Remove unused Docker data older than 3 days | tzh3kux9nvoykmqnhx396dr3k               
+Remove unused Docker data older than 3 days | zeqedujpuup9ze1qmup5i1tlc               
+Remove unused Docker data older than 3 days | 81ov9offuyn9rmh6xtdihs0te               
+Remove unused Docker data older than 3 days | 9jzrzue22wwz33heqgzmtc1r2               
+Remove unused Docker data older than 3 days | iz7xv4gbl87rj6b3qiz4kpmpd               
+Remove unused Docker data older than 3 days | 7a25ms0b9rnuemlkcfb5xct6o               
+Remove unused Docker data older than 3 days | dtqc3rdpsc8i3a7hk4ygp9m80               
+Remove unused Docker data older than 3 days | n2aoh3pm4zy6jsqwzmnzbt1lz               
+Remove unused Docker data older than 3 days | k8g0kwprxzu882cem6rc2k778               
+Remove unused Docker data older than 3 days | nrqmc1srpql04ygiz10y0x19o               
+Remove unused Docker data older than 3 days | t2359b09cefe7l0nyqyne5usc               
+Remove unused Docker data older than 3 days | u7pmjejmq6xrscmkzmcj2zkik               
+Remove unused Docker data older than 3 days | qxol62dy0kl7k9d717jpo7abx               
+Remove unused Docker data older than 3 days | 26aqp3mu1amzmj0ymaacnkii7               
+Remove unused Docker data older than 3 days | b7yags7dpbh0i1hnmesn3qh4f               
+Remove unused Docker data older than 3 days | qql6vacb26mxvb8ocvpi7888x               
+Remove unused Docker data older than 3 days | tn0uvk8kt5h51q3gs60zt75jq               
+Remove unused Docker data older than 3 days | zcc8n4mju10y361bknmlmaua7               
+Remove unused Docker data older than 3 days | vwmrbm6vz668i0wbn3qzgqf9z               
+Remove unused Docker data older than 3 days | ufqdvekx3j57qzx21kcdst8b6               
+Remove unused Docker data older than 3 days | wwsqg7yfif5st785smcxuxu0q*              
+Remove unused Docker data older than 3 days | uubf7uuxo7rdqa51azbze97jf               
+Remove unused Docker data older than 3 days | dvn3m61pztdj8tbww8rq2640g               
+Remove unused Docker data older than 3 days | lornrhyuxq0yxvfylaw59daii               
+Remove unused Docker data older than 3 days | v60zjn13qgz8dbla2q2pnlab9               
+Remove unused Docker data older than 3 days | 2selgnunsaz9nmqrhtuqwh4lq               
+Remove unused Docker data older than 3 days | jwkeih94v7cv6qn40ov7cg5mt               
+Remove unused Docker data older than 3 days | lemjm84kwwy6rp917mp85hzvw               
+Remove unused Docker data older than 3 days | snzlqu8lqh87y0n6i2mj4sk83*              
+Remove unused Docker data older than 3 days | 6aevjqit492jdpmd9jfl4d623               
+Remove unused Docker data older than 3 days | a3peij430xz0b7zc9wlcu86t2               
+Remove unused Docker data older than 3 days | 7g3njqvd9n4fn25q56uv8qjin               
+Remove unused Docker data older than 3 days | 7vvg7wasca84y2cwprsaou90p               
+Remove unused Docker data older than 3 days | ekq6vu07h5xsk8mx1ou34r7gh               
+Remove unused Docker data older than 3 days | oscbcru1kswgxp5j244crq2z1*              
+Remove unused Docker data older than 3 days | sxhkowumh15rf7r159806oxtk               
+Remove unused Docker data older than 3 days | alhptfr3cesclq8tr6wmzd3lw               
+Remove unused Docker data older than 3 days | jueoev380yttae7v1qrquca63               
+Remove unused Docker data older than 3 days | 57e44vy7f7hpjqz0wr6599k41               
+Remove unused Docker data older than 3 days | nsn0sr6e5fpt77fu3f8tgg6v8               
+Remove unused Docker data older than 3 days | cnb8ul8yk856oy3ixy2oja33q               
+Remove unused Docker data older than 3 days | 8h7gg555ymc2yzh4gcohtondb               
+Remove unused Docker data older than 3 days | yro3gv8nz8snkeffjc3louh44               
+Remove unused Docker data older than 3 days | a57nsfcokeurhtqaada2c9k6j               
+Remove unused Docker data older than 3 days | hpox856it3gjp5po32cx435h4               
+Remove unused Docker data older than 3 days | n6sh3v3u2i9czvxn1l7xz25pc               
+Remove unused Docker data older than 3 days | xueba1tptmssusn9sy7r7bad8               
+Remove unused Docker data older than 3 days | wbarfyxupn3a9m32u0kzvf6ds               
+Remove unused Docker data older than 3 days | 8fgrglxwslad1y51k7axu0kd2*              
+Remove unused Docker data older than 3 days | s0hmfbeu92nq5sovrusynfto7               
+Remove unused Docker data older than 3 days | uwnpvfstnefaua6hamq1j9ws5               
+Remove unused Docker data older than 3 days | q3m2qu1bci5av58nou0nymcx5               
+Remove unused Docker data older than 3 days | ovvjshf5j4ckwhhofht5457et               
+Remove unused Docker data older than 3 days | Total:
+Disk after | df -h . && docker system df
+Disk after | Filesystem      Size  Used Avail Use% Mounted on
+Disk after | /dev/sdd       1007G   33G  923G   4% /
+Disk after | TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Disk after | Images          18        5         4.681GB   3.282GB (70%)
+Disk after | Containers      5         5         73.08kB   0B (0%)
+Disk after | Local Volumes   17        2         2.621GB   2.468GB (94%)
+Disk after | Build Cache     198       0         1.664GB   1.664GB

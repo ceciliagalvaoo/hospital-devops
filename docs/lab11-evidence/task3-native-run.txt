@@ -1,0 +1,96 @@
+# Task 3.2 - runner-demo on the native runner
+$ cd ~/actions-runner && ./run.sh
+
+√ Connected to GitHub
+
+Current runner version: '2.339.1'
+2026-12-16 19:50:54Z: Listening for Jobs
+
+$ gh workflow run runner-demo.yml -f target=native
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49889492543
+
+## the runner's terminal (./run.sh output) during and after the job
+Current runner version: '2.339.1'
+2026-12-16 19:50:54Z: Listening for Jobs
+2026-12-16 19:51:09Z: Running job: inspect (native)
+2026-12-16 19:51:21Z: Job inspect (native) completed with result: Succeeded
+
+run 49889492543  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49889492543
+created 2026-12-16T19:51:04Z  updated 2026-12-16T19:51:22Z  conclusion: success
+job inspect (native) [success] steps: Set up job=success, Run actions/checkout@v6=success, Where am I running?=success, Which tools does this machine have?=success, Run the repository's script=success, Can the job use Docker?=success, Is there state left from earlier runs?=success, Post Run actions/checkout@v6=success, Complete job=success
+--- log (Set up job|Where am I|Which tools|repository.s script|Can the job|state left) ---
+Set up job | Current runner version: '2.339.1'
+Set up job | Runner name: 'native-runner'
+Set up job | Runner group name: 'Default'
+Set up job | Machine name: 'Notebook-0398'
+Set up job | ##[group]GITHUB_TOKEN Permissions
+Set up job | Contents: read
+Set up job | Metadata: read
+Set up job | Packages: read
+Set up job | Cache mode: write
+Where am I running? | ##[group]Run echo "runner name:      $RUNNER_NAME"
+Where am I running? | echo "runner name:      $RUNNER_NAME"
+Where am I running? | echo "runner os/arch:   $RUNNER_OS / $RUNNER_ARCH"
+Where am I running? | echo "environment:      $RUNNER_ENVIRONMENT"
+Where am I running? | echo "workspace:        $GITHUB_WORKSPACE"
+Where am I running? | echo "tool cache:       $RUNNER_TOOL_CACHE"
+Where am I running? | echo "user / host:      $(whoami) / $(hostname)"
+Where am I running? | uname -a
+Where am I running? | head -3 /etc/os-release 2>/dev/null || true
+Where am I running? | shell: /usr/bin/bash -e {0}
+Where am I running? | ##[endgroup]
+Where am I running? | runner name:      native-runner
+Where am I running? | runner os/arch:   Linux / X64
+Where am I running? | environment:      self-hosted
+Where am I running? | workspace:        /home/inteli/actions-runner/_work/runner-demo/runner-demo
+Where am I running? | tool cache:       /home/inteli/actions-runner/_work/_tool
+Where am I running? | user / host:      inteli / Notebook-0398
+Where am I running? | Linux Notebook-0398 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+Where am I running? | PRETTY_NAME="Ubuntu 24.04.3 LTS"
+Where am I running? | NAME="Ubuntu"
+Where am I running? | VERSION_ID="24.04"
+Which tools does this machine have? | ##[group]Run for tool in git curl jq docker dotnet java mvn node npm python3 make; do
+Which tools does this machine have? | for tool in git curl jq docker dotnet java mvn node npm python3 make; do
+Which tools does this machine have? |   if command -v "$tool" > /dev/null; then
+Which tools does this machine have? |     printf '%-8s %s\n' "$tool" "$("$tool" --version 2>&1 | head -1)"
+Which tools does this machine have? |   else
+Which tools does this machine have? |     printf '%-8s %s\n' "$tool" "NOT INSTALLED"
+Which tools does this machine have? |   fi
+Which tools does this machine have? | done
+Which tools does this machine have? | shell: /usr/bin/bash -e {0}
+Which tools does this machine have? | ##[endgroup]
+Which tools does this machine have? | git      git version 2.43.0
+Which tools does this machine have? | curl     curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7
+Which tools does this machine have? | jq       NOT INSTALLED
+Which tools does this machine have? | docker   Docker version 28.5.1, build e180ab8
+Which tools does this machine have? | dotnet   NOT INSTALLED
+Which tools does this machine have? | java     openjdk 21.0.13.1 2026-11-17
+Which tools does this machine have? | mvn      NOT INSTALLED
+Which tools does this machine have? | node     v24.14.1
+Which tools does this machine have? | npm      11.11.0
+Which tools does this machine have? | python3  Python 3.12.3
+Which tools does this machine have? | make     GNU Make 4.3
+Run the repository's script | ##[group]Run ./hello.sh
+Run the repository's script | ./hello.sh
+Run the repository's script | shell: /usr/bin/bash -e {0}
+Run the repository's script | ##[endgroup]
+Run the repository's script | hello from the repository script, running as inteli in /home/inteli/actions-runner/_work/runner-demo/runner-demo
+Can the job use Docker? | ##[group]Run docker version --format 'docker server: {{.Server.Version}}'
+Can the job use Docker? | docker version --format 'docker server: {{.Server.Version}}'
+Can the job use Docker? | docker run --rm alpine:3.20 echo "hello from a container started by the workflow"
+Can the job use Docker? | shell: /usr/bin/bash -e {0}
+Can the job use Docker? | ##[endgroup]
+Can the job use Docker? | docker server: 28.5.1
+Can the job use Docker? | hello from a container started by the workflow
+Is there state left from earlier runs? | ##[group]Run FILE="$HOME/.runner-demo-count"
+Is there state left from earlier runs? | FILE="$HOME/.runner-demo-count"
+Is there state left from earlier runs? | COUNT=$(( $(cat "$FILE" 2>/dev/null || echo 0) + 1 ))
+Is there state left from earlier runs? | echo "$COUNT" > "$FILE"
+Is there state left from earlier runs? | echo "this machine has run this job $COUNT time(s) (the counter file lives outside the workspace)"
+Is there state left from earlier runs? | {
+Is there state left from earlier runs? |   echo "### Runner: $RUNNER_NAME"
+Is there state left from earlier runs? |   echo "- run number on this machine: **$COUNT**"
+Is there state left from earlier runs? | } >> "$GITHUB_STEP_SUMMARY"
+Is there state left from earlier runs? | shell: /usr/bin/bash -e {0}
+Is there state left from earlier runs? | ##[endgroup]
+Is there state left from earlier runs? | this machine has run this job 1 time(s) (the counter file lives outside the workspace)

@@ -1,0 +1,60 @@
+name: runner-demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "which runner: native, docker, or local (both runners have this label)"
+        type: choice
+        options: [native, docker, local]
+        default: native
+
+jobs:
+  inspect:
+    name: inspect (${{ inputs.target || 'native' }})
+    # ALL the labels must match a runner: [self-hosted, native] → only the native one, [self-hosted, docker] → the container
+    runs-on: [self-hosted, "${{ inputs.target || 'native' }}"]
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Where am I running?
+        run: |
+          echo "runner name:      $RUNNER_NAME"
+          echo "runner os/arch:   $RUNNER_OS / $RUNNER_ARCH"
+          echo "environment:      $RUNNER_ENVIRONMENT"
+          echo "workspace:        $GITHUB_WORKSPACE"
+          echo "tool cache:       $RUNNER_TOOL_CACHE"
+          echo "user / host:      $(whoami) / $(hostname)"
+          uname -a
+          head -3 /etc/os-release 2>/dev/null || true
+
+      - name: Which tools does this machine have?
+        run: |
+          for tool in git curl jq docker dotnet java mvn node npm python3 make; do
+            if command -v "$tool" > /dev/null; then
+              printf '%-8s %s\n' "$tool" "$("$tool" --version 2>&1 | head -1)"
+            else
+              printf '%-8s %s\n' "$tool" "NOT INSTALLED"
+            fi
+          done
+
+      - name: Run the repository's script
+        run: ./hello.sh
+
+      - name: Can the job use Docker?
+        run: |
+          docker version --format 'docker server: {{.Server.Version}}'
+          docker run --rm alpine:3.20 echo "hello from a container started by the workflow"
+
+      - name: Is there state left from earlier runs?
+        run: |
+          FILE="$HOME/.runner-demo-count"
+          COUNT=$(( $(cat "$FILE" 2>/dev/null || echo 0) + 1 ))
+          echo "$COUNT" > "$FILE"
+          echo "this machine has run this job $COUNT time(s) (the counter file lives outside the workspace)"
+          {
+            echo "### Runner: $RUNNER_NAME"
+            echo "- run number on this machine: **$COUNT**"
+          } >> "$GITHUB_STEP_SUMMARY"

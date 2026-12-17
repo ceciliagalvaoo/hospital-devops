@@ -1,0 +1,21 @@
+# Task 1.6 - ./run.sh in the foreground, and what GitHub sees (2026-12-16T19:20:32Z)
+
+$ cd ~/actions-runner && ./run.sh      # started with the same clean environment as config.sh
+
+√ Connected to GitHub
+
+Current runner version: '2.339.1'
+2026-12-16 19:20:17Z: Listening for Jobs
+
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | {name, status, busy, labels: [.labels[].name]}'
+{"busy":false,"labels":["self-hosted","Linux","X64","native","local"],"name":"native-runner","status":"online"}
+
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | {id, name, os, labels: [.labels[] | {name, type}]}'
+{"id":3,"labels":[{"name":"self-hosted","type":"read-only"},{"name":"Linux","type":"read-only"},{"name":"X64","type":"read-only"},{"name":"native","type":"custom"},{"name":"local","type":"custom"}],"name":"native-runner","os":"Linux"}
+
+## after Ctrl+C (SIGINT) in the runner's terminal:
+Exiting...
+Runner listener exit with 0 return code, stop the service, no retry needed.
+Exiting runner...
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | "\(.id)\t\(.name)\t\(.status)"'
+3	native-runner	offline

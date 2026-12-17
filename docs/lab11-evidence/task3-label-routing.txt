@@ -1,0 +1,41 @@
+# Task 3.4.4 - route by label: runs-on: [self-hosted, local] (input target=local, commit 4fba3cc)
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | select(.status=="online") | {name, labels: [.labels[].name]}'
+{"labels":["self-hosted","Linux","X64","local","docker"],"name":"docker-10523ff689b1"}
+{"labels":["self-hosted","Linux","X64","native","local"],"name":"native-runner"}
+
+## one job
+$ gh workflow run runner-demo.yml -f target=local
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902601051
+run 49902601051  inspect (local)  labels=self-hosted,local  runner=native-runner  created 2026-12-16T20:55:05Z  started 2026-12-16T20:55:07Z  completed 2026-12-16T20:55:18Z  failure
+
+## three jobs at once (two runners)
+$ for i in 1 2 3; do gh workflow run runner-demo.yml -f target=local; done
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902718932
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902729037
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902739733
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | select(.status=="online") | "\(.name)\tbusy=\(.busy)"'   # 12 s later
+docker-10523ff689b1	busy=true
+native-runner	busy=true
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runs/49902739733/jobs --jq '.jobs[] | .status'
+in_progress
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runs/49902729037/jobs --jq '.jobs[] | .status'
+completed
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runs/49902718932/jobs --jq '.jobs[] | .status'
+completed
+
+## afterwards
+run 49902718932  inspect (local)  labels=self-hosted,local  runner=native-runner  created 2026-12-16T20:55:41Z  started 2026-12-16T20:55:43Z  completed 2026-12-16T20:55:53Z  failure
+run 49902729037  inspect (local)  labels=self-hosted,local  runner=docker-10523ff689b1  created 2026-12-16T20:55:43Z  started 2026-12-16T20:55:46Z  completed 2026-12-16T20:55:59Z  success
+run 49902739733  inspect (local)  labels=self-hosted,local  runner=native-runner  created 2026-12-16T20:55:47Z  started 2026-12-16T20:55:55Z  completed 2026-12-16T20:56:07Z  success
+
+## why two native runs failed: the Docker Desktop credential helper (see task4-docker-credentials.txt)
+run 49902601051  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902601051
+Can the job use Docker? | docker: error getting credentials - err: exec: "docker-credential-desktop.exe": executable file not found in $PATH, out: ``
+Can the job use Docker? | ##[error]Process completed with exit code 127.
+run 49902718932  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49902718932
+Can the job use Docker? | docker: error getting credentials - err: exec: "docker-credential-desktop.exe": executable file not found in $PATH, out: ``
+Can the job use Docker? | ##[error]Process completed with exit code 127.
+# alpine:3.20 had been removed by runner-maintenance (Task 5.3), so 'docker run alpine:3.20' needed an implicit pull on native.
+# Run 49902729037 on the Docker runner pulled alpine:3.20 into the host's Docker; the next native run (49902739733) then succeeded.
+$ docker events --since 2026-12-16T20:55:00Z --until 2026-12-16T20:56:10Z --filter type=image --filter event=pull --format '{{.Time}} {{.Action}} {{.Actor.ID}}'
+1797454552 pull alpine:3.20

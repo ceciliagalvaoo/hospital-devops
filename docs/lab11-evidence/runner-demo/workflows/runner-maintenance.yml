@@ -1,0 +1,20 @@
+name: runner-maintenance
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"            # Sundays, 03:00 UTC
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: [self-hosted, native]
+    steps:
+      - name: Disk before
+        run: df -h . && docker system df
+      - name: Remove unused Docker data older than 3 days
+        run: |
+          docker container prune -f --filter "until=72h"
+          docker image prune -af --filter "until=72h"
+          docker builder prune -af --filter "until=72h"
+      - name: Disk after
+        run: df -h . && docker system df

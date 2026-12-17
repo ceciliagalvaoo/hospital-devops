@@ -1,0 +1,123 @@
+name: runner-problems
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "which problem to reproduce"
+        type: choice
+        required: true
+        options:
+          - missing-tool
+          - missing-tool-fixed
+          - needs-root
+          - needs-root-fixed
+          - missing-path
+          - volume-mount
+          - port-conflict
+          - port-conflict-fixed
+          - no-matching-runner
+          - container-job
+      target:
+        description: "native or docker"
+        type: choice
+        default: native
+        options: [native, docker]
+
+jobs:
+  # 1) the tool is not on the machine
+  missing-tool:
+    if: inputs.scenario == 'missing-tool'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    steps:
+      - run: dotnet --version
+
+  # 1b) the fix: let an action install the SDK (it downloads into the runner's tool cache)
+  missing-tool-fixed:
+    if: inputs.scenario == 'missing-tool-fixed'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    steps:
+      - uses: actions/setup-dotnet@v5
+        env:
+          # the default install folder on Linux is /usr/share/dotnet, which needs root on a self-hosted runner
+          DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet --version
+
+  # 2) the job wants to install a package
+  needs-root:
+    if: inputs.scenario == 'needs-root'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    steps:
+      - run: |
+          whoami
+          sudo -n true || echo "no passwordless sudo"
+          apt-get install -y tree
+
+  # 2b) the fix: the package is preinstalled in the runner image (runner-docker/Dockerfile), so the job needs no root
+  needs-root-fixed:
+    if: inputs.scenario == 'needs-root-fixed'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    steps:
+      - run: |
+          whoami
+          tree --version
+
+  # 3) a tool that works in YOUR terminal, installed after the runner was configured
+  missing-path:
+    if: inputs.scenario == 'missing-path'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    steps:
+      - run: |
+          echo "PATH=$PATH"
+          mytool
+
+  # 4) the folder of the job, seen by a container that the job starts
+  volume-mount:
+    if: inputs.scenario == 'volume-mount'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          echo "files in the workspace, seen by the runner:"
+          ls "$GITHUB_WORKSPACE" | head
+          echo "the same folder, seen by a container that this job starts:"
+          docker run --rm -v "$GITHUB_WORKSPACE:/w" alpine:3.20 ls /w
+
+  # 5) a container left behind by an earlier run
+  port-conflict:
+    if: inputs.scenario == 'port-conflict'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    steps:
+      - run: docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+      - run: curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3
+      # no clean-up: the container outlives the job
+
+  # 5b) the fix: always clean up
+  port-conflict-fixed:
+    if: inputs.scenario == 'port-conflict-fixed'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    steps:
+      - run: docker rm -f leftover 2>/dev/null || true
+      - run: docker run -d --name leftover -p 8099:80 nginx:1.27-alpine
+      - run: curl --fail --silent --retry 10 --retry-connrefused http://localhost:8099 | head -3
+      - name: Clean up, also when the job fails
+        if: always()
+        run: docker rm -f leftover
+
+  # 6) no runner has these labels
+  no-matching-runner:
+    if: inputs.scenario == 'no-matching-runner'
+    runs-on: [self-hosted, gpu]
+    steps:
+      - run: echo "this will never run"
+
+  # tool strategy: a container job (the job runs inside the given image, the host needs only Docker)
+  container-job:
+    if: inputs.scenario == 'container-job'
+    runs-on: [self-hosted, "${{ inputs.target }}"]
+    container:
+      image: mcr.microsoft.com/dotnet/sdk:10.0
+    steps:
+      - run: dotnet --version        # works without installing .NET on the host

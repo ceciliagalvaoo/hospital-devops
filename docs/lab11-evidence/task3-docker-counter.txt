@@ -1,0 +1,54 @@
+# Task 3.4 - the Docker job, two more times (the counter)
+
+$ gh workflow run runner-demo.yml -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49887313999
+run 49887313999  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49887313999
+created 2026-12-16T19:40:37Z  updated 2026-12-16T19:40:54Z  conclusion: success
+Set up job | Runner name: 'docker-85593fa718d3'
+Set up job | Machine name: '85593fa718d3'
+Is there state left from earlier runs? | echo "this machine has run this job $COUNT time(s) (the counter file lives outside the workspace)"
+Is there state left from earlier runs? | this machine has run this job 2 time(s) (the counter file lives outside the workspace)
+$ docker inspect runner-docker-runner-1 --format '{{.Id}} started={{.State.StartedAt}} restarts={{.RestartCount}}'
+85593fa718d349b0f0918019a5ae4e37b1da3e2e300903f430e6feadf0106bdb started=2026-12-16T19:40:54.633896007Z restarts=2
+
+$ gh workflow run runner-demo.yml -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49887455301
+run 49887455301  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49887455301
+created 2026-12-16T19:41:17Z  updated 2026-12-16T19:41:35Z  conclusion: success
+Set up job | Runner name: 'docker-85593fa718d3'
+Set up job | Machine name: '85593fa718d3'
+Is there state left from earlier runs? | echo "this machine has run this job $COUNT time(s) (the counter file lives outside the workspace)"
+Is there state left from earlier runs? | this machine has run this job 3 time(s) (the counter file lives outside the workspace)
+$ docker inspect runner-docker-runner-1 --format '{{.Id}} started={{.State.StartedAt}} restarts={{.RestartCount}}'
+85593fa718d349b0f0918019a5ae4e37b1da3e2e300903f430e6feadf0106bdb started=2026-12-16T19:41:34.986282854Z restarts=3
+
+$ docker compose exec runner cat /home/runner/.runner-demo-count
+3
+
+## Re-create the container (a new container, not a restart) and run the job again
+$ docker compose up -d --force-recreate
+ Container runner-docker-runner-1  Recreate
+ Container runner-docker-runner-1  Recreated
+ Container runner-docker-runner-1  Starting
+ Container runner-docker-runner-1  Started
+$ docker inspect runner-docker-runner-1 --format '{{.Id}} restarts={{.RestartCount}}'
+1b54ead040b36efa6183e78e25972a9faf1932440f0ff1c601770efbbf7960e2 restarts=0
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | {id, name, status}'
+{"id":9,"name":"docker-1b54ead040b3","status":"online"}
+{"id":8,"name":"docker-85593fa718d3","status":"online"}
+{"id":3,"name":"native-runner","status":"offline"}
+$ gh workflow run runner-demo.yml -f target=docker
+https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49887731477
+run 49887731477  https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49887731477
+created 2026-12-16T19:42:38Z  updated 2026-12-16T19:44:13Z  conclusion: success
+Set up job | Runner name: 'docker-1b54ead040b3'
+Set up job | Machine name: '1b54ead040b3'
+Is there state left from earlier runs? | echo "this machine has run this job $COUNT time(s) (the counter file lives outside the workspace)"
+Is there state left from earlier runs? | this machine has run this job 1 time(s) (the counter file lives outside the workspace)
+
+## the old registration (id 8, docker-85593fa718d3) stayed 'online' right after the re-creation; a few minutes later:
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | {id, name, status, busy}'
+{"busy":false,"id":10,"name":"docker-1b54ead040b3","status":"online"}
+{"busy":false,"id":3,"name":"native-runner","status":"offline"}
+$ gh api repos/ceciliagalvaoo/runner-demo/actions/runs/49887731477/jobs --jq '.jobs[] | {created_at, started_at, completed_at, runner_name}'
+{"completed_at":"2026-12-16T19:44:12Z","created_at":"2026-12-16T19:42:42Z","runner_name":"docker-1b54ead040b3","started_at":"2026-12-16T19:44:00Z"}
