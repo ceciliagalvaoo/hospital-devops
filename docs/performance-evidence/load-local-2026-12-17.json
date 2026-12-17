@@ -1,0 +1,76 @@
+{
+ "source": "developer machine, commit 90cb31c (main), 2026-12-17 15:05 CET: pytest -m smoke tests/smoke/test_performance.py tests/smoke/test_recovery.py; test-reports/load.json without the individual samples",
+ "users": 20,
+ "duration_seconds": 60.0,
+ "summary": {
+  "requests": 1080,
+  "failed": 0,
+  "within_limit": 1080,
+  "share_within_limit": 1.0,
+  "p50": 0.0529,
+  "p95": 0.5876,
+  "max": 1.8496,
+  "pages": {
+   "/": {
+    "requests": 260,
+    "failed": 0,
+    "p95": 0.2792,
+    "max": 0.6017
+   },
+   "/appointments": {
+    "requests": 245,
+    "failed": 0,
+    "p95": 1.0827,
+    "max": 1.8496
+   },
+   "/appointments/new": {
+    "requests": 40,
+    "failed": 0,
+    "p95": 0.5952,
+    "max": 0.7796
+   },
+   "/doctors": {
+    "requests": 15,
+    "failed": 0,
+    "p95": 0.1799,
+    "max": 0.1799
+   },
+   "/doctors/{doctor_id}": {
+    "requests": 15,
+    "failed": 0,
+    "p95": 0.8638,
+    "max": 0.8638
+   },
+   "/patients/{patient_id}": {
+    "requests": 40,
+    "failed": 0,
+    "p95": 0.2033,
+    "max": 0.2338
+   },
+   "/patients?q=": {
+    "requests": 40,
+    "failed": 0,
+    "p95": 0.1798,
+    "max": 0.2533
+   },
+   "/records/patients/{patient_id}": {
+    "requests": 205,
+    "failed": 0,
+    "p95": 0.485,
+    "max": 0.9232
+   },
+   "/records/patients/{patient_id}/history": {
+    "requests": 205,
+    "failed": 0,
+    "p95": 0.4522,
+    "max": 0.7045
+   },
+   "/staff": {
+    "requests": 15,
+    "failed": 0,
+    "p95": 0.3497,
+    "max": 0.3497
+   }
+  }
+ }
+}

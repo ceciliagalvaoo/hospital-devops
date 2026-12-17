@@ -1,0 +1,76 @@
+{
+ "source": "CI run 50069099478, job Container, pull request #364, commit 7191a2d: test-reports/load.json without the individual samples",
+ "users": 20,
+ "duration_seconds": 60.0,
+ "summary": {
+  "requests": 1181,
+  "failed": 0,
+  "within_limit": 1181,
+  "share_within_limit": 1.0,
+  "p50": 0.0102,
+  "p95": 0.2523,
+  "max": 0.6141,
+  "pages": {
+   "/": {
+    "requests": 284,
+    "failed": 0,
+    "p95": 0.1031,
+    "max": 0.2209
+   },
+   "/appointments": {
+    "requests": 268,
+    "failed": 0,
+    "p95": 0.3168,
+    "max": 0.6141
+   },
+   "/appointments/new": {
+    "requests": 45,
+    "failed": 0,
+    "p95": 0.2379,
+    "max": 0.2587
+   },
+   "/doctors": {
+    "requests": 16,
+    "failed": 0,
+    "p95": 0.2914,
+    "max": 0.2914
+   },
+   "/doctors/{doctor_id}": {
+    "requests": 16,
+    "failed": 0,
+    "p95": 0.1513,
+    "max": 0.1513
+   },
+   "/patients/{patient_id}": {
+    "requests": 45,
+    "failed": 0,
+    "p95": 0.0704,
+    "max": 0.0965
+   },
+   "/patients?q=": {
+    "requests": 45,
+    "failed": 0,
+    "p95": 0.0741,
+    "max": 0.2175
+   },
+   "/records/patients/{patient_id}": {
+    "requests": 223,
+    "failed": 0,
+    "p95": 0.1887,
+    "max": 0.2844
+   },
+   "/records/patients/{patient_id}/history": {
+    "requests": 223,
+    "failed": 0,
+    "p95": 0.1805,
+    "max": 0.3916
+   },
+   "/staff": {
+    "requests": 16,
+    "failed": 0,
+    "p95": 0.0255,
+    "max": 0.0255
+   }
+  }
+ }
+}
