@@ -1,10 +1,10 @@
 """JSON API for patient records: registration (US-03), search (US-09), contact updates (US-10),
-opening a record (US-06) and the medical history (US-08).
+opening a record (US-06), the medical history (US-08) and deactivation (US-17).
 
-Receptionists and administrators register, search and edit patients, following the RBAC matrix
-(docs/requirements.md §2.2); doctors receive HTTP 403. Doctors open only the records of patients
-with a scheduled or completed appointment with them (§2.4); only doctors read medical histories,
-and only of those patients."""
+Receptionists and administrators register, search, edit and deactivate patients, following the
+RBAC matrix (docs/requirements.md §2.2); doctors receive HTTP 403. Doctors open only the records
+of patients with a scheduled or completed appointment with them (§2.4); only doctors read medical
+histories, and only of those patients."""
 
 from datetime import date
 from typing import Annotated
@@ -20,6 +20,7 @@ from app.models import MedicalRecord, Patient, Role, StaffAccount
 from app.patients import (
     InvalidPatient,
     InvalidSearch,
+    deactivate_patient,
     register_patient,
     search_patients,
     update_contacts,
@@ -108,6 +109,19 @@ def update_patient_contacts(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
     return patient_response(update_contacts(db, patient, contacts))
+
+
+@router.post("/{patient_id}/deactivate")
+def deactivate(
+    db: DbSession, account: PatientStaff, patient_id: int
+) -> dict[str, str | bool | None]:
+    """Deactivate a patient: the record, the appointments and the medical records are kept, and
+    new bookings for the patient are refused. HTTP 200 with the record, also when already
+    inactive; HTTP 404 for an unknown patient."""
+    patient = db.get(Patient, patient_id)
+    if patient is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return patient_response(deactivate_patient(db, patient))
 
 
 @router.get("/{patient_id}")
