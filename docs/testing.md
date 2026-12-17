@@ -59,7 +59,7 @@ Legend: test files of delivered stories are named; for the other stories the pla
 | **US-23** Continuous integration and merge checks | `tests/ci/test_ci_workflow.py` (workflow contract) | n/a: the workflow runs on GitHub, not in the test process | n/a: verified by real pipeline runs | n/a: no pages | [us-23-manual-checks.md](testing/us-23-manual-checks.md) (a blocked merge) |
 | **US-24** Automated container publication | `test_image_metadata.py` (versions and tags) | n/a: publishing needs the registry | `tests/published/` (the published image, anonymously) | n/a: no pages | [us-24-manual-checks.md](testing/us-24-manual-checks.md) |
 | **US-25** Performance and recovery verification | n/a: measures the running system | n/a: needs the running container | T-25.2 (A): load test, 20 users; T-25.4 (A): crash and recovery | n/a: no pages | n/a: results are measured automatically |
-| **US-26** Monitoring and metrics dashboard | n/a (R) | T-26.4 (A): metrics updated by requests | n/a (J) | n/a: the dashboard is a monitoring tool, not an application page | T-26.5 (M): refresh, units, labels |
+| **US-26** Monitoring and metrics dashboard | `tests/test_metrics.py` (route labels, methods, failed requests), `tests/ci/test_monitoring_config.py` (Compose, Prometheus and Grafana contract) | n/a: the metrics need the running stack | `tests/smoke/test_monitoring.py` (requests counted by Prometheus, container metrics, Grafana dashboard and password check) | n/a: the dashboard is a monitoring tool, not an application page | [us-26-manual-checks.md](testing/us-26-manual-checks.md) (20 of 20 pass) |
 
 ## 3. Pipeline
 
