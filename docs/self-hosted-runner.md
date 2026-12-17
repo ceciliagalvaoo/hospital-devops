@@ -1,6 +1,8 @@
 # Self-hosted deployment runner
 
-How the deployments of this project run on a self-hosted runner (Lab 11, Task 6, #350): which jobs run where, how the runner is installed, operated and removed, and the problems met. The experiments behind it are in [runner-lab.md](runner-lab.md); the pipeline itself is in [pipeline.md](pipeline.md). Evidence: [task6-runner.txt](lab11-evidence/task6-runner.txt) and [task6-deployments.txt](lab11-evidence/task6-deployments.txt).
+How the deployments of this project run on a self-hosted runner (Lab 11, Task 6, #350): which jobs run where, how the runner is installed, operated and removed, and the problems met. The experiments behind it are in [runner-lab.md](runner-lab.md); the pipeline itself is in [pipeline.md](pipeline.md). Evidence: [task6-runner.txt](lab11-evidence/task6-runner.txt), [task6-deployments.txt](lab11-evidence/task6-deployments.txt) and [task6-after-the-lab.txt](lab11-evidence/task6-after-the-lab.txt).
+
+**Current state (2026-12-17):** the lab is over, `DEPLOY_RUNNER` is `ubuntu-latest` and no self-hosted runner is registered (§7). The sections below describe how the runner was set up and operated, to repeat it on another machine.
 
 ## 1. Which jobs run where
 
@@ -79,12 +81,19 @@ It removes nothing else, because the machine is shared: in Lab 11, `docker syste
 4. **The blue-green rehearsal of an earlier deployment.** The rehearsal starts a pair from the version `latest` and switches it to the new version. On a persistent machine the pair of the previous deployment, with its newer schema, would still be there. Fix: the rehearsal starts from nothing every time (`deploy-bluegreen.sh down` first), and `down` now removes the pair even when its records are gone.
 5. **A deployment from an older tag runs that tag's workflow.** The deployment of `0.4.0` to `production` was started from the tag `v0.4.0`, because `production` accepts only tags, so it ran the `deploy.yml` of `v0.4.0`, from before fixes 1 and 2. It deployed correctly, but its clean checkout removed the records of `test` and the blue-green pair. Recovered by removing the `test` environment and the pair, whose data is disposable; the next deployment started them again. Releases from `v1.0.0` on contain the fixes.
 
-## 7. After the lab
+## 7. The lifecycle on the runner, and after the lab
 
-The runner is a personal laptop: it is not always on, and the repository is public. After the lab:
+| What | Run | Result on `hospital-deploy` |
+| --- | --- | --- |
+| a push to `main` (the merge of #359) deploys to `test` | [50048368547](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50048368547) | `sha-3e90f45` live on port 8101; the blue-green switch lost 0 of 140 requests |
+| a release deploys to `production` after its approval | [50041760683](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50041760683) | `0.4.0` from the tag `v0.4.0`, approved by the required reviewer, live on port 8100 |
+| the unhealthy drill | [50041139567](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50041139567) | rolled back to `sha-fe7d067` |
+| the maintenance | [50049897089](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50049897089) | removed `sha-68ec30c`, `sha-fe7d067` and the drill's image; kept the images in use; images 25 → 21 (4.04 GB → 3.90 GB), containers and volumes unchanged |
 
-- `DEPLOY_RUNNER` is set back to `ubuntu-latest`, so `main` is deployed again to an ephemeral environment on a GitHub-hosted runner (Option A in [pipeline.md](pipeline.md) §8) and is never stuck waiting for an offline machine. The maintenance workflow is then skipped.
-- The runner is removed: `sudo ./svc.sh stop && sudo ./svc.sh uninstall`, then `./config.sh remove --token "$(gh api -X POST repos/ceciliagalvaoo/hospital-devops/actions/runners/remove-token --jq .token)"`, and the environments on the machine with `docker compose --project-name hospital-<test|prod> --env-file .env --file deploy/compose.yml down --volumes` in the runner's workspace.
+The runner is a personal laptop: it is not always on, and the repository is public. So after the lab, on 2026-12-17 ([task6-after-the-lab.txt](lab11-evidence/task6-after-the-lab.txt)):
+
+- `DEPLOY_RUNNER` was set back to `ubuntu-latest`, so `main` is deployed again to an ephemeral environment on a GitHub-hosted runner (Option A in [pipeline.md](pipeline.md) §8) and is never stuck waiting for an offline machine. The maintenance workflow is then skipped.
+- The runner was removed (the API lists 0 runners), with its folder and its Docker configuration: `sudo ./svc.sh stop && sudo ./svc.sh uninstall`, then `./config.sh remove --token "$(gh api -X POST repos/ceciliagalvaoo/hospital-devops/actions/runners/remove-token --jq .token)"`, and the environments on the machine, first, with `docker compose --project-name hospital-<test|prod> --env-file .env --file deploy/compose.yml down --volumes` in the runner's workspace.
 - The stricter approval of fork pull requests stays.
 
 To use a self-hosted runner again, for example on a team server that is always on, repeat §3 on that machine with its own label and set `DEPLOY_RUNNER` to it.

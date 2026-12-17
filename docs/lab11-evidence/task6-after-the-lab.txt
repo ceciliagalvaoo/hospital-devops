@@ -1,0 +1,88 @@
+# Task 6 - the deployment of main, the maintenance run, and the end of the lab, 2026-12-17 (#350)
+
+=== the merge of #359: run 50048368547 (ci.yml on main at 3e90f45), job Deploy to test
+Runner name: 'hospital-deploy'
+Machine name: 'Notebook-0398'
+[test] deploying sha-3e90f45 (currently: nothing) on http://localhost:8101
+[test] sha-3e90f45 is live on http://localhost:8101
+blue and green run latest; blue is live on http://localhost:8110
+live: blue   idle: green   deploying sha-3e90f45 to green
+requests=140 failed=0 live=green
+
+=== gh workflow run runner-maintenance.yml: run 50049897089, conclusion success
+Disk before | Filesystem      Size  Used Avail Use% Mounted on
+Disk before | /dev/sdd       1007G   35G  922G   4% /
+Disk before | TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Disk before | Images          25        13        4.041GB   1.077GB (26%)
+Disk before | Containers      20        12        33.07kB   0B (0%)
+Disk before | Local Volumes   22        8         2.771GB   2.418GB (87%)
+Disk before | Build Cache     224       0         4.774GB   4.774GB
+Remove unused images of this project | Untagged: ghcr.io/ceciliagalvaoo/hospital-devops:sha-68ec30c
+Remove unused images of this project | Untagged: ghcr.io/ceciliagalvaoo/hospital-devops@sha256:1be950ff4115a5d54ca5daed3861c3efa853a7d794043ab7add2e5ad6ce55205
+Remove unused images of this project | Deleted: sha256:edc9771da2790fa129f30801aca2bc20d370f97fc52340edf0c0005e73643c77
+Remove unused images of this project | Deleted: sha256:c2a1367548735b4b94dff2cba3b8c47a18abdc3af03b989edf2ccfe81895b032
+Remove unused images of this project | Deleted: sha256:7a78b42345f9918229cd5d91ae0536558bf25ce337b25bd4a9fde7ac3eda4d4e
+Remove unused images of this project | Deleted: sha256:9e55fde75177239eb5f6a097d11223335b7421ef5a6d3032754919ab8b0a14ea
+Remove unused images of this project | Deleted: sha256:7fd859407b4356772301f427cf99ac417448cfa7fd903b8121c1f60b069fbacd
+Remove unused images of this project | Deleted: sha256:7451f9fa69a25b2f308e344c73709b86737d34634e029327b029747c7f06542e
+Remove unused images of this project | Deleted: sha256:72b96a09cafb44a7ad508dd6f431b1eae776aba748a3613d8785f5effc0eb1cb
+Remove unused images of this project | Untagged: ghcr.io/ceciliagalvaoo/hospital-devops:sha-fe7d067
+Remove unused images of this project | Untagged: ghcr.io/ceciliagalvaoo/hospital-devops@sha256:fd5a417607899ec2e90362ec4e9abdbb36d5ea71d87a5613e0b97a9c276af350
+Remove unused images of this project | Deleted: sha256:c7a8ab632ea2d2ae575b095c4eda6dc9b48894d125a7068cf2a87aef322bbe0e
+Remove unused images of this project | Untagged: ghcr.io/ceciliagalvaoo/hospital-devops:sha-fe7d067-unhealthy
+Remove unused images of this project | Deleted: sha256:f9d544087174393e9b1735f19b00e14c8f6f658ae231547dfe4aa203bec1883c
+Remove unused images of this project | Deleted Images:
+Remove unused images of this project | deleted: sha256:53a46143acf795e5e509a7564daea9a08a0ff51dcda5e74f6405ab4702fa0e5a
+Remove unused images of this project | 
+Remove unused images of this project | Total reclaimed space: 0B
+Disk after | Filesystem      Size  Used Avail Use% Mounted on
+Disk after | /dev/sdd       1007G   35G  922G   4% /
+Disk after | TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Disk after | Images          21        13        3.897GB   585.9MB (15%)
+Disk after | Containers      20        12        33.07kB   0B (0%)
+Disk after | Local Volumes   22        8         2.771GB   2.418GB (87%)
+Disk after | Build Cache     224       0         4.775GB   4.775GB
+Disk after | REPOSITORY                               TAG           IMAGE ID       CREATED         SIZE
+Disk after | ghcr.io/ceciliagalvaoo/hospital-devops   sha-3e90f45   8700a7065386   7 minutes ago   190MB
+Disk after | ghcr.io/ceciliagalvaoo/hospital-devops   0.4.0         81ce43ab6552   5 days ago      189MB
+Disk after | ghcr.io/ceciliagalvaoo/hospital-devops   latest        81ce43ab6552   5 days ago      189MB
+
+=== DEPLOY_RUNNER back to ubuntu-latest
+$ gh variable set DEPLOY_RUNNER --body ubuntu-latest && gh variable list
+DEPLOY_RUNNER	ubuntu-latest	2026-12-17T12:12:45Z
+
+=== the environments on the runner removed (in the runner's workspace)
+$ PORT=8100 VERSION=down docker compose --project-name hospital-prod --env-file .env --file deploy/compose.yml down --volumes
+ Container hospital-prod-app-1  Removed
+ Container hospital-prod-migrate-1  Removed
+ Container hospital-prod-db-1  Removed
+ Volume hospital-prod_db-data  Removed
+ Network hospital-prod_default  Removed
+$ PORT=8101 VERSION=down docker compose --project-name hospital-test --env-file .env --file deploy/compose.yml down --volumes
+ Container hospital-test-app-1  Removed
+ Container hospital-test-migrate-1  Removed
+ Container hospital-test-db-1  Removed
+ Volume hospital-test_db-data  Removed
+ Network hospital-test_default  Removed
+$ deploy/deploy-bluegreen.sh down
+ Container hospital-bluegreen-router-1  Removed
+ Container hospital-bluegreen-blue-1  Removed
+ Container hospital-bluegreen-green-1  Removed
+ Container hospital-bluegreen-db-1  Removed
+ Volume hospital-bluegreen_db-data  Removed
+ Network hospital-bluegreen_default  Removed
+$ docker ps -a --filter name=hospital-prod --filter name=hospital-test --filter name=hospital-bluegreen --format '{{.Names}}'   # nothing is left
+
+=== the runner removed
+$ sudo ./svc.sh stop && sudo ./svc.sh uninstall   (run by the repository owner)
+$ systemctl list-unit-files 'actions.runner.*'
+units: 0
+$ ./config.sh remove --token "$(gh api -X POST repos/ceciliagalvaoo/hospital-devops/actions/runners/remove-token --jq .token)"
+√ Runner removed successfully
+√ Removed .credentials
+√ Removed .runner
+$ gh api repos/ceciliagalvaoo/hospital-devops/actions/runners --jq .total_count
+0
+$ gh api repos/ceciliagalvaoo/hospital-devops/actions/permissions/fork-pr-contributor-approval   # kept
+{"approval_policy":"all_external_contributors"}
+$ rm -rf ~/hospital-runner ~/.docker-runner

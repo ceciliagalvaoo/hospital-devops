@@ -130,7 +130,8 @@ Each entry records the completed work, the next action and any blockers.
   - #350 LAB11-02, first part: the runner `hospital-deploy` installed as a service on the developer's machine, with only its own label, and `DEPLOY_RUNNER` set to it ([self-hosted-runner.md](../self-hosted-runner.md)). The workflows of every external fork pull request now need approval, because the repository is public.
   - The runner revealed that `deploy.yml` assumed a runner that is thrown away: the second deployment to `test` failed with `password authentication failed`, and nothing was rolled back, because the checkout had cleaned the deployment record. Fixed: a self-hosted runner keeps the database password and the records, and the blue-green rehearsal starts from nothing every time. After the fix, two deployments in a row passed, the unhealthy drill rolled back to the previous version, the blue-green switch lost 0 of 149 requests, and `0.4.0` was deployed to `production` from its tag after approval.
   - `runner-maintenance.yml`, a weekly clean-up of the runner that removes only this project's unused images and old runner logs, because the machine is shared.
-- **Next:** #350, second part: the deployment of `main` to `test` and the maintenance run on the runner, then `DEPLOY_RUNNER` back to `ubuntu-latest` and the runner removed.
+  - #350, second part: the merge of #359 deployed `main` (`sha-3e90f45`) to `test` on the runner, with 0 of 140 requests lost in the blue-green switch, and the maintenance workflow removed only the three unused images of this project. Then `DEPLOY_RUNNER` was set back to `ubuntu-latest`, and the runner, its service and the environments on the machine were removed; the stricter approval of fork pull requests stays. Lab 11 is complete.
+- **Next:** US-25 from #151.
 - **Blockers:** none.
 
 ## 3. Increment
