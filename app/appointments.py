@@ -1,5 +1,6 @@
-"""Appointment rules: booking (US-04), the appointments each account may see (US-05) and the
-patients a doctor may open (US-06), shared by the JSON API and the pages.
+"""Appointment rules: booking (US-04), the appointments each account may see (US-05), the
+patients a doctor may open (US-06), cancelling (US-12) and updating an appointment (US-11),
+shared by the JSON API and the pages.
 
 A booking names an active patient, an active doctor, the hospital's local date and a start
 time on the half hour, and a required reason. The appointment takes one 30-minute slot, which
@@ -12,6 +13,12 @@ The rules here give a clear message before saving. The partial unique index of t
 appointments table (migration 0006) is the final guard against two bookings of the same slot
 arriving at the same time; the transactional creation (T-04.3) reports that case with the
 same message.
+
+An update (US-11) follows the same rules, with the patient of the appointment, and the
+appointment never conflicts with itself. A slot left unchanged is not checked again: the
+availability, the time and the conflict rules apply to new and rescheduled slots only
+(docs/tasks.md, US-13), so the reason of an appointment whose doctor changed their availability
+can still be corrected.
 """
 
 import os
@@ -148,9 +155,13 @@ def validate_booking(
     start_time: str | None,
     reason: str | None,
     now: datetime,
+    updating: Appointment | None = None,
 ) -> BookingDetails:
     """Return the cleaned booking, or raise InvalidBooking listing every bad field. ``now`` is
-    the hospital's current local date and time, given by the caller."""
+    the hospital's current local date and time, given by the caller. ``updating`` is the
+    appointment being changed (US-11): its slot, when left unchanged, is accepted as it is, so
+    it never conflicts with itself; a new slot is checked like a booking, and the appointment's
+    own row cannot hold it, since its doctor, date or time differ."""
     errors: dict[str, str] = {}
 
     patient = _active(
@@ -179,7 +190,14 @@ def validate_booking(
     else:
         start = time.fromisoformat(time_text)
 
-    if day is not None and day < now.date():
+    unchanged = updating is not None and (
+        doctor is not None
+        and (doctor.id, day, start)
+        == (updating.doctor_id, updating.appointment_date, updating.start_time)
+    )
+    if unchanged:
+        pass  # the slot stays as it is: it was valid when booked
+    elif day is not None and day < now.date():
         errors["appointment_date"] = MESSAGES["date_past"]
     elif day is not None and start is not None and doctor is not None:
         ranges = [(r.weekday, r.start_time, r.end_time) for r in doctor.availability]
@@ -389,3 +407,85 @@ def cancel_appointment(
         raise NotCancellable(NOT_CANCELLABLE[appointment.status])
     db.commit()
     return db.scalars(_with_people(select(Appointment).where(Appointment.id == cancelled))).one()
+
+
+# Like a cancellation, only a scheduled appointment can be updated (US-11).
+NOT_UPDATABLE = {
+    AppointmentStatus.COMPLETED: "This appointment is completed: its consultation was recorded, "
+    "so it cannot be changed.",
+    AppointmentStatus.CANCELLED: "This appointment is cancelled, so it cannot be changed. "
+    "Book a new appointment instead.",
+}
+
+
+class NotUpdatable(Exception):
+    """An update of an appointment that is not scheduled (US-11)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+def updatable_appointment(db: Session, appointment_id: int) -> Appointment | None:
+    """The scheduled appointment to update, locked for the rest of the transaction, like a
+    consultation locks it (app/consultations.py), so an update cannot overwrite a consultation
+    or a cancellation saved at the same moment. None when it does not exist; NotUpdatable when
+    it is completed or cancelled."""
+    appointment = db.scalar(
+        select(Appointment).where(Appointment.id == appointment_id).with_for_update()
+    )
+    if appointment is None:
+        db.rollback()
+        return None
+    if appointment.status is not AppointmentStatus.SCHEDULED:
+        db.rollback()
+        raise NotUpdatable(NOT_UPDATABLE[appointment.status])
+    return appointment
+
+
+def update_appointment(
+    db: Session,
+    appointment_id: int,
+    doctor_id: str | None,
+    appointment_date: str | None,
+    start_time: str | None,
+    reason: str | None,
+    now: datetime,
+) -> Appointment | None:
+    """Change the doctor, date, start time and reason of a scheduled appointment for a
+    receptionist or administrator (US-11), with the rules of a booking and the patient of the
+    appointment, which stays the same. None when the appointment does not exist; NotUpdatable
+    when it is not scheduled; InvalidBooking listing every bad field, and nothing changes. If
+    another booking took the new slot after the rules checked it, the partial unique index
+    refuses the change, reported like any other conflict."""
+    appointment = updatable_appointment(db, appointment_id)
+    if appointment is None:
+        return None
+    try:
+        details = validate_booking(
+            db,
+            str(appointment.patient_id),
+            doctor_id,
+            appointment_date,
+            start_time,
+            reason,
+            now=now,
+            updating=appointment,
+        )
+    except InvalidBooking:
+        db.rollback()  # releases the lock on the appointment
+        raise
+    appointment.doctor_id = details.doctor_id
+    appointment.appointment_date = details.appointment_date
+    appointment.start_time = details.start_time
+    appointment.reason = details.reason
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        if SLOT_INDEX in str(error.orig):
+            raise InvalidBooking({"start_time": MESSAGES["slot_taken"]}) from error
+        raise
+    return db.scalars(
+        _with_people(select(Appointment).where(Appointment.id == appointment_id))
+    ).one()
