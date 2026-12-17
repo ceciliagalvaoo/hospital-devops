@@ -1,0 +1,25 @@
+{
+ "source": "developer machine, commit 90cb31c (main), 2026-12-17 15:05 CET: pytest -m smoke tests/smoke/test_performance.py tests/smoke/test_recovery.py; test-reports/recovery.json",
+ "recoveries": [
+  {
+   "cause": "crash 1: SIGKILL",
+   "seconds": 5.8,
+   "limit_seconds": 30
+  },
+  {
+   "cause": "crash 2: SIGKILL",
+   "seconds": 5.7,
+   "limit_seconds": 30
+  },
+  {
+   "cause": "crash 3: SIGKILL",
+   "seconds": 5.9,
+   "limit_seconds": 30
+  },
+  {
+   "cause": "exit with code 0: SIGTERM",
+   "seconds": 7.3,
+   "limit_seconds": 30
+  }
+ ]
+}

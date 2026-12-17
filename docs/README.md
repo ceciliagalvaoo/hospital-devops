@@ -29,6 +29,7 @@ Index of the project documentation. The [README](../README.md) has the project o
 - [Testing and code quality](development/testing.md): unit, integration, smoke, end-to-end and published-image tests, Ruff and the coverage gate.
 - [Continuous integration](development/ci.md): the CI jobs, required checks and deliberate failures.
 - [CI/CD pipeline](pipeline.md): the guide to the pipeline for a new team member: the workflows and stages, the data flow, the secrets and environments, the deployment options, how to release and roll back, troubleshooting and maintenance (Lab 10).
+- [Performance and recovery](performance.md): how NFR-01 and NFR-02 are verified, the commands to run the checks again, the environments, the results and their limitations (US-25).
 - [Monitoring](monitoring.md): the application and container metrics, Prometheus, cAdvisor, the Grafana dashboard, the queries and how to start them.
 - [Deployment](deployment.md): environments, the regular and blue-green strategies and why, expand/contract, evidence and the rollback procedure.
 - [Database migrations](development/migrations.md): Alembic commands and conventions.

@@ -1,0 +1,25 @@
+{
+ "source": "CI run 50069099478, job Container, pull request #364, commit 7191a2d: test-reports/recovery.json",
+ "recoveries": [
+  {
+   "cause": "crash 1: SIGKILL",
+   "seconds": 5.5,
+   "limit_seconds": 30
+  },
+  {
+   "cause": "crash 2: SIGKILL",
+   "seconds": 5.5,
+   "limit_seconds": 30
+  },
+  {
+   "cause": "crash 3: SIGKILL",
+   "seconds": 5.8,
+   "limit_seconds": 30
+  },
+  {
+   "cause": "exit with code 0: SIGTERM",
+   "seconds": 6.9,
+   "limit_seconds": 30
+  }
+ ]
+}
