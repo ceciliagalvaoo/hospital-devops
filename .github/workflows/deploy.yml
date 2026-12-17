@@ -76,7 +76,12 @@ jobs:
       DEPLOY_ENV: ${{ inputs.environment == 'production' && 'prod' || 'test' }}
       EPHEMERAL: ${{ (vars.DEPLOY_RUNNER || 'ubuntu-latest') == 'ubuntu-latest' }}
     steps:
+      # On a self-hosted runner the environments keep running between deployments, and their
+      # records (.env, deploy/.deployed-*, the blue-green state) are git-ignored files of this
+      # workspace: they are kept, not cleaned, so a rollback finds the previous version (#350).
       - uses: actions/checkout@v7.0.1
+        with:
+          clean: ${{ env.EPHEMERAL == 'true' }}
 
       - name: Check the secret of the environment
         env:
@@ -91,8 +96,14 @@ jobs:
         env:
           CSRF_SECRET: ${{ secrets.CSRF_SECRET }}
         run: |
-          # The database password of an ephemeral environment exists only on this runner.
-          password="$(openssl rand -hex 16)"
+          # The database password exists only on the runner. An ephemeral environment gets a new
+          # one; a self-hosted runner keeps the one of its first deployment, because its
+          # databases keep their data and the password they were created with (#350).
+          password=""
+          if [ "$EPHEMERAL" != true ] && [ -f .env ]; then
+            password="$(sed -n 's/^POSTGRES_PASSWORD=//p' .env)"
+          fi
+          [ -n "$password" ] || password="$(openssl rand -hex 16)"
           echo "::add-mask::$password"
           {
             echo "POSTGRES_DB=hospital"
@@ -130,6 +141,10 @@ jobs:
         env:
           FROM: ${{ inputs.bluegreen_from }}
         run: |
+          # The pair is a rehearsal of the switch under traffic, not an environment that users
+          # reach: it starts from nothing every time, also on a self-hosted runner, where the
+          # pair of the previous deployment (and its newer schema) would otherwise remain (#350).
+          deploy/deploy-bluegreen.sh down
           deploy/deploy-bluegreen.sh init "$FROM"
           PROBE_LOG=deploy/probe-bluegreen.log deploy/probe.sh http://localhost:8110/health 600 0.1 &
           probe=$!
