@@ -139,6 +139,19 @@ def update_contacts(db: Session, patient: Patient, contacts: ContactDetails) -> 
     return patient
 
 
+def deactivate_patient(db: Session, patient: Patient) -> Patient:
+    """Deactivate a patient record (US-17): new appointments can no longer be booked for the
+    patient.
+
+    Nothing is deleted or changed besides the status: the record, its number and contacts, every
+    appointment (past, scheduled or cancelled) and the medical records stay as they are, so the
+    doctors who treated the patient can still read them. Deactivating an inactive patient
+    changes nothing."""
+    patient.is_active = False
+    db.commit()
+    return patient
+
+
 def register_patient(db: Session, details: PatientDetails) -> Patient:
     """Save a new active patient and return it with its record number."""
     patient = Patient(**asdict(details))
