@@ -616,3 +616,16 @@ Task 4.4, was removed. The lab's own files outside the repository (`~/actions-ru
    automatic restart (`svc.sh`, or Compose `restart: unless-stopped`); have more than one runner with the same label
    (on another machine, or replicas); keep the machine awake and monitored (an alert on `status: offline`); and set
    `timeout-minutes`, plus a fallback such as a repository variable (`DEPLOY_RUNNER`) to move the job to another runner.
+
+---
+
+## Task 3.5 and Task 6: The project's deployments on a self-hosted runner
+
+Done in this repository (#350) with the runner `hospital-deploy`, installed as a service on the same machine; the guide is [self-hosted-runner.md](self-hosted-runner.md) and the evidence [task6-runner.txt](lab11-evidence/task6-runner.txt) and [task6-deployments.txt](lab11-evidence/task6-deployments.txt).
+
+- **Which jobs run where.** Every build, test and image job stays on GitHub-hosted runners: they run on pull requests, also from forks, and need a clean, reproducible machine. Only `deploy.yml` follows `DEPLOY_RUNNER`, and a weekly `runner-maintenance.yml` cleans the runner ([self-hosted-runner.md](self-hosted-runner.md) §1 and §5).
+- **Security.** The repository is public, so the runner has only the label `hospital-deploy` (`--no-default-labels`), and the workflows of every external fork pull request need approval.
+- **The lifecycle on the runner.** Deployments to `test` ran on `hospital-deploy` (`Machine name: 'Notebook-0398'`), and `0.4.0` was deployed to `production` from the tag `v0.4.0` after the required reviewer approved it (run [50041760683](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50041760683)).
+- **What the runner revealed.** `deploy.yml` had been written for runners that are thrown away: the second deployment to `test` failed with `password authentication failed`, and no rollback was possible, because the checkout had removed the deployment record (run [50040296682](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50040296682)). After the fix, two deployments in a row passed and the unhealthy drill rolled back. These and three other problems are in [self-hosted-runner.md](self-hosted-runner.md) §6.
+- **`DEPLOY_RUNNER` after the lab** is `ubuntu-latest` again and the runner is removed, because a laptop is not always online and the repository is public ([self-hosted-runner.md](self-hosted-runner.md) §7).
+

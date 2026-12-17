@@ -1,0 +1,45 @@
+# Task 6 - the deployment runner of hospital-devops, installed on 2026-12-17 (#350)
+
+$ gh api repos/ceciliagalvaoo/hospital-devops/actions/permissions/fork-pr-contributor-approval
+{"approval_policy":"all_external_contributors"}   (before: {"approval_policy":"first_time_contributors"})
+
+$ curl -o actions-runner-linux-x64-2.339.1.tar.gz -L https://github.com/actions/runner/releases/download/v2.339.1/actions-runner-linux-x64-2.339.1.tar.gz
+$ echo "54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f  actions-runner-linux-x64-2.339.1.tar.gz" | sha256sum -c
+actions-runner-linux-x64-2.339.1.tar.gz: OK
+
+$ env -i HOME=$HOME USER=inteli LANG=en_US.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    ./config.sh --url https://github.com/ceciliagalvaoo/hospital-devops --token <registration token> \
+    --name hospital-deploy --labels hospital-deploy --no-default-labels --unattended --work _work
+√ Connected to GitHub
+√ Runner successfully added
+√ Settings Saved.
+
+$ cat ~/hospital-runner/.path
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+$ cat ~/hospital-runner/.env
+LANG=en_US.UTF-8
+DOCKER_CONFIG=/home/inteli/.docker-runner
+$ cat ~/.docker-runner/config.json   # no credsStore: Docker Desktop's Windows helper is not on the runner's PATH
+{}
+
+$ sudo ./svc.sh install && sudo ./svc.sh start   (run by the repository owner)
+$ systemctl is-active actions.runner.ceciliagalvaoo-hospital-devops.hospital-deploy.service
+active
+$ systemctl show actions.runner.ceciliagalvaoo-hospital-devops.hospital-deploy.service -p User -p UnitFileState
+User=inteli
+UnitFileState=enabled
+
+$ gh api repos/ceciliagalvaoo/hospital-devops/actions/runners --jq '.runners[] | {name, status, busy, labels: [.labels[].name]}'
+{"busy":false,"labels":["hospital-deploy"],"name":"hospital-deploy","status":"online"}
+
+$ gh variable set DEPLOY_RUNNER --body hospital-deploy && gh variable list
+DEPLOY_RUNNER	hospital-deploy	2026-12-17T11:15:55Z
+
+$ env -i PATH="$(cat ~/hospital-runner/.path)" bash -c 'the version of bash, git, curl, openssl, docker and docker compose'   # the tools of the deployment, on the runner's PATH
+bash 5.2.21(1)-release
+git version 2.43.0
+curl 8.5.0
+OpenSSL 3.0.13
+docker 28.5.1
+compose 2.40.2

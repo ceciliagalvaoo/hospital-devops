@@ -538,6 +538,61 @@ def test_only_the_unhealthy_drill_builds_and_it_never_pushes(deploy):
     assert "docker push" not in _commands(job) and "docker login" not in _commands(job)
 
 
+def test_a_self_hosted_runner_keeps_the_state_of_its_environments(deploy):
+    # #350: on a self-hosted runner the environments keep running, so their records and the
+    # database password must survive from one deployment to the next.
+    steps = deploy["jobs"]["deploy"]["steps"]
+    settings = next(s for s in steps if s.get("name") == "Write the settings of the environment")
+
+    assert steps[0]["uses"].startswith("actions/checkout@")
+    assert steps[0]["with"]["clean"] == "${{ env.EPHEMERAL == 'true' }}"
+    assert '[ "$EPHEMERAL" != true ] && [ -f .env ]' in settings["run"]
+    assert "s/^POSTGRES_PASSWORD=//p" in settings["run"]
+    assert '[ -n "$password" ] || password="$(openssl rand -hex 16)"' in settings["run"]
+
+
+def test_the_blue_green_rehearsal_starts_from_nothing_every_time(deploy):
+    steps = {step.get("name", ""): step for step in deploy["jobs"]["deploy"]["steps"]}
+    run = next(step["run"] for name, step in steps.items() if name.startswith("Blue-green"))
+
+    assert run.index("deploy/deploy-bluegreen.sh down") < run.index("deploy-bluegreen.sh init")
+
+
+MAINTENANCE_FILE = ROOT / ".github" / "workflows" / "runner-maintenance.yml"
+
+
+@pytest.fixture(scope="module")
+def maintenance() -> dict:
+    return yaml.safe_load(MAINTENANCE_FILE.read_text(encoding="utf-8"))
+
+
+def test_the_runner_is_cleaned_weekly_only_while_it_is_self_hosted(maintenance):
+    triggers = _triggers(maintenance)
+    job = maintenance["jobs"]["cleanup"]
+
+    assert set(triggers) == {"schedule", "workflow_dispatch"}
+    assert len(triggers["schedule"]) == 1
+    assert job["runs-on"] == "${{ vars.DEPLOY_RUNNER }}"
+    # With ubuntu-latest there is nothing to clean, and a job for an offline runner would wait.
+    assert job["if"] == "vars.DEPLOY_RUNNER != '' && vars.DEPLOY_RUNNER != 'ubuntu-latest'"
+    assert maintenance["permissions"] == {"contents": "read"}
+
+
+def test_the_maintenance_removes_only_what_this_project_leaves(maintenance):
+    job = maintenance["jobs"]["cleanup"]
+    commands = _commands(job)
+    names = [step["name"] for step in job["steps"]]
+
+    assert names[0] == "Disk before" and names[-1] == "Disk after"
+    assert job["steps"][-1]["if"] == "always()"
+    assert job["env"]["REPOSITORY"] == "ghcr.io/${{ github.repository }}"
+    assert 'docker image ls "$REPOSITORY"' in commands
+    assert "docker ps --all" in commands  # images of containers are kept, for the rollback
+    # The machine is shared: nothing that removes other projects' images, containers or volumes.
+    for broad in ("system prune", "prune -a", "prune --all", "container prune", "volume prune"):
+        assert broad not in commands, broad
+
+
 def _uploads(workflow_file: Path) -> list[dict]:
     workflow = yaml.safe_load(workflow_file.read_text(encoding="utf-8"))
     return [

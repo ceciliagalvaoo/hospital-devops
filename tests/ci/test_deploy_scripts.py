@@ -4,6 +4,7 @@ They do not deploy anything: the deployments themselves are recorded in docs/lab
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -114,3 +115,18 @@ def test_the_blue_green_deployment_switches_only_after_the_idle_environment_pass
     positions = [script.index(step) for step in order]
     assert positions == sorted(positions)
     assert script.count("Nothing was switched") == 2  # both failures leave the live one untouched
+
+
+def test_the_blue_green_pair_is_removed_even_without_its_records(bluegreen):
+    # #350: a clean checkout on a self-hosted runner removes .bluegreen.env; the pair must still
+    # be removed, so every variable that Compose requires to read the file is given.
+    script = (DEPLOY / "deploy-bluegreen.sh").read_text(encoding="utf-8")
+    down = script[script.index("  down)") : script.index(";;", script.index("  down)"))]
+    text = (DEPLOY / "bluegreen.yml").read_text(encoding="utf-8")
+    required = set(re.findall(r"\$\{([A-Z_]+):\?", text))
+
+    assert 'if [ -f "$VERSIONS" ]' not in down
+    assert "down --volumes --remove-orphans" in down
+    assert required
+    for name in required:
+        assert f"{name}=" in down, name

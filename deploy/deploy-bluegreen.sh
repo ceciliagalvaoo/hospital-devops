@@ -60,7 +60,11 @@ deploy() {
 case "${1:-}" in
   init)   shift; init "$@" ;;
   status) echo "live: $(cat .live 2>/dev/null || echo none)"; cat "$VERSIONS" 2>/dev/null ;;
-  down)   if [ -f "$VERSIONS" ]; then compose down --volumes; fi; rm -f .live "$VERSIONS" router/default.conf ;;
+  # down also works without the records of this folder (a clean checkout removes them, #350):
+  # Compose needs every variable to read the file, not to remove the project's containers.
+  down)   BLUE_VERSION=down GREEN_VERSION=down POSTGRES_DB=down POSTGRES_USER=down POSTGRES_PASSWORD=down CSRF_SECRET=down \
+            docker compose --project-name "$PROJECT" --file bluegreen.yml down --volumes --remove-orphans
+          rm -f .live "$VERSIONS" router/default.conf ;;
   ""|-*)  echo "usage: deploy-bluegreen.sh init <version> | <version> | status | down" >&2; exit 1 ;;
   *)      deploy "$1" ;;
 esac

@@ -1,0 +1,58 @@
+# Weekly clean-up of the self-hosted deployment runner (Lab 11, Task 5.3 and Task 6, #350).
+#
+# It runs only while DEPLOY_RUNNER names a self-hosted runner: with ubuntu-latest there is
+# nothing to clean, and a scheduled job for a runner that is not online would only wait in the
+# queue. The runner is a computer shared with other projects, so it removes only what this
+# project leaves behind (Lab 11 Task 5.3 showed that `docker system prune` also deletes other
+# projects' images and stopped containers): unused images of this project's repository, the
+# images built by the unhealthy drill, dangling layers, and old runner logs.
+name: Runner maintenance
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"  # Mondays 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-maintenance
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Clean the deployment runner
+    if: vars.DEPLOY_RUNNER != '' && vars.DEPLOY_RUNNER != 'ubuntu-latest'
+    runs-on: ${{ vars.DEPLOY_RUNNER }}
+    timeout-minutes: 15
+    env:
+      REPOSITORY: ghcr.io/${{ github.repository }}
+    steps:
+      - name: Disk before
+        run: |
+          df -h "$RUNNER_WORKSPACE"
+          docker system df
+
+      - name: Remove unused images of this project
+        run: |
+          # Images used by a container (running or stopped) are kept: the live versions and
+          # the version a rollback returns to.
+          used="$(docker ps --all --format '{{.Image}}' | sort -u)"
+          docker image ls "$REPOSITORY" --format '{{.Repository}}:{{.Tag}}' | sort -u | while read -r image; do
+            if ! grep -qxF "$image" <<< "$used"; then
+              docker image rm "$image" || true
+            fi
+          done
+          docker image prune --force
+
+      - name: Remove runner logs older than 14 days
+        run: |
+          find "$RUNNER_WORKSPACE/../../_diag" -maxdepth 1 -name '*.log' -mtime +14 -print -delete || true
+
+      - name: Disk after
+        if: always()
+        run: |
+          df -h "$RUNNER_WORKSPACE"
+          docker system df
+          docker image ls "$REPOSITORY"
