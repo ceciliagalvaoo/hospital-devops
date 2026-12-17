@@ -1,4 +1,4 @@
-"""JSON API for doctor profiles: registration (US-02) and updates (US-13).
+"""JSON API for doctor profiles: registration (US-02), updates (US-13) and deactivation (US-16).
 
 Administrators only, following the RBAC matrix (docs/requirements.md §2.2); receptionists and
 doctors receive HTTP 403.
@@ -13,6 +13,7 @@ from starlette.responses import Response
 from app.access import DbSession, require_roles
 from app.doctors import (
     InvalidDoctor,
+    deactivate_doctor,
     register_doctor,
     update_doctor,
     validate_doctor,
@@ -104,3 +105,14 @@ def update(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
     return doctor_response(update_doctor(db, doctor, changes))
+
+
+@router.post("/{doctor_id}/deactivate", response_model=None)
+def deactivate(db: DbSession, account: Administrator, doctor_id: int) -> dict:
+    """Deactivate a doctor: the profile and every appointment are kept, and new bookings with
+    the doctor are refused. HTTP 200 with the doctor, also when already inactive; HTTP 404 for
+    an unknown doctor."""
+    doctor = db.get(Doctor, doctor_id)
+    if doctor is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return doctor_response(deactivate_doctor(db, doctor))

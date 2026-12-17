@@ -235,3 +235,15 @@ def register_doctor(db: Session, details: DoctorDetails) -> Doctor:
     db.add(doctor)
     db.commit()
     return doctor
+
+
+def deactivate_doctor(db: Session, doctor: Doctor) -> Doctor:
+    """Deactivate a doctor (US-16): new appointments can no longer be booked with them.
+
+    Nothing is deleted or changed besides the status: the profile, the weekly availability,
+    every appointment (past, scheduled or cancelled) and the consultation records stay as they
+    are, and the doctor's staff account stays active, so the doctor can still read and complete
+    the appointments already booked. Deactivating an inactive doctor changes nothing."""
+    doctor.is_active = False
+    db.commit()
+    return doctor
