@@ -54,6 +54,7 @@ Everything above the line `Publish` runs on a pull request as well as on `main`,
 | `.github/workflows/ci.yml` | a pull request to `main`, a push to `main`, or by hand | builds and tests every change, and on `main` publishes the tested image and deploys it to `test` |
 | `.github/workflows/release.yml` | a pushed tag `v*` | promotes the tested image of the tagged commit to an rc or a release (no rebuild), deploys it, and creates the GitHub Release with the deployment bundle |
 | `.github/workflows/deploy.yml` | called by the two workflows above (`workflow_call`), or by hand (`workflow_dispatch`) | deploys one published version to one environment and verifies it (§8) |
+| `.github/workflows/runner-maintenance.yml` | weekly, or by hand | cleans the self-hosted deployment runner, only while `DEPLOY_RUNNER` names one ([self-hosted-runner.md](self-hosted-runner.md) §5) |
 | `.github/dependabot.yml` | weekly | opens a pull request when an action used by the workflows has a new version (§14) |
 
 ## 1. The commands, as scripts
@@ -230,7 +231,7 @@ A release therefore asks for two approvals of `production`. The first, on `Promo
 
 - **Option A.** With `DEPLOY_RUNNER` unset or `ubuntu-latest`, the deployment runs on a GitHub-hosted runner, so every deployment is an ephemeral environment that proves the version deploys, migrates, starts and answers, and is then removed.
 - **Option D.** Every GitHub Release carries the deployment bundle: `compose.yml`, `deploy-regular.sh`, `lib.sh` and `env.example`. A version is deployed on any machine with Docker from the downloaded files ([deploy/README.md](../deploy/README.md), "Deploying from a release").
-- **Self-hosted runner.** To deploy on a machine of our own instead, register a self-hosted runner there and set `DEPLOY_RUNNER` to its label. The environment then stays running between deployments.
+- **Self-hosted runner.** To deploy on a machine of our own instead, register a self-hosted runner there and set `DEPLOY_RUNNER` to its label. The environment then stays running between deployments: the checkout keeps the deployment records and the database password (#350). Only the deployment jobs go there; every build and test job stays on GitHub-hosted runners. Lab 11 ran the lifecycle on the runner `hospital-deploy` ([self-hosted-runner.md](self-hosted-runner.md)).
 
 **How to switch between the options.** The workflows do not change; only the repository variable `DEPLOY_RUNNER` does:
 
@@ -408,3 +409,4 @@ A flaky failure can be re-run with `gh run rerun <run> --failed`, which runs onl
 - **Dev images in the registry.** Dev versions (`sha-<commit>`, `X.Y.Z-dev.N`) older than 30 days and without an rc or release name may be deleted from the package page at the end of a sprint. Release and rc versions are never deleted ([publishing.md](publishing.md) §8).
 - **The status badge** of `ci.yml` on `main` is at the top of [README.md](../README.md).
 - **The required checks** of `main` are in §4.
+- **The self-hosted deployment runner**, when one is used: `runner-maintenance.yml` removes the unused images of this project and old runner logs every week ([self-hosted-runner.md](self-hosted-runner.md) §5).
