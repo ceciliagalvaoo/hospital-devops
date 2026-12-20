@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 
 from app.doctors import MESSAGES
 from app.models import Doctor, Role
-from tests.e2e.browser import log_in
 
 pytestmark = pytest.mark.e2e
 
@@ -32,12 +31,10 @@ def profiles_of(db_engine: Engine, login: str) -> int:
         )
 
 
-def test_register_a_doctor_and_view_the_profile(
-    page: Page, e2e_accounts, unlinked_doctor_account, db_engine
-):
+def test_register_a_doctor_and_view_the_profile(signed_in, unlinked_doctor_account, db_engine):
     login = unlinked_doctor_account.login
     name = f"Dr Synthetic {login.rsplit('.', 1)[1]}"
-    log_in(page, e2e_accounts[Role.ADMINISTRATOR])
+    page = signed_in(Role.ADMINISTRATOR)
 
     # From the navigation to the form, where the new account is offered.
     page.get_by_role("navigation", name="Main").get_by_role("link", name="Doctors").click()
@@ -96,8 +93,8 @@ def test_register_a_doctor_and_view_the_profile(
 
 
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.DOCTOR], ids=str)
-def test_receptionists_and_doctors_cannot_register_doctors(page: Page, e2e_accounts, role):
-    log_in(page, e2e_accounts[role])
+def test_receptionists_and_doctors_cannot_register_doctors(signed_in, role):
+    page = signed_in(role)
 
     navigation = page.get_by_role("navigation", name="Main")
     expect(navigation.get_by_role("link", name="Doctors")).to_have_count(0)

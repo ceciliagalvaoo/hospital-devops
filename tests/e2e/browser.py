@@ -4,12 +4,12 @@ import re
 
 from playwright.sync_api import Page, expect
 
+from tests.e2e.pages import LoginPage
+
 
 def log_in(page: Page, account) -> None:
-    page.goto("/login")
-    page.get_by_label("Login", exact=True).fill(account.login)
-    page.get_by_label("Password", exact=True).fill(account.password)
-    page.get_by_role("button", name="Log in").click()
+    """Log in through the form. Most tests start from a saved login instead (``signed_in``)."""
+    LoginPage(page).open().log_in(account.login, account.password)
     page.wait_for_url("**/")
 
 

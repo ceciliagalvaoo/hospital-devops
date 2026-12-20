@@ -11,7 +11,7 @@ from playwright.sync_api import Page, expect
 
 from app.models import Role
 from app.patients import SEARCH_MESSAGES
-from tests.e2e.browser import log_in, register_patient
+from tests.e2e.browser import register_patient
 
 pytestmark = pytest.mark.e2e
 
@@ -26,10 +26,11 @@ def listed(page: Page) -> list[str]:
     return [row.inner_text().split("\t")[1] for row in page.locator("tbody tr").all()]
 
 
+@pytest.mark.ui_smoke
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.ADMINISTRATOR], ids=str)
-def test_register_search_and_open_the_correct_record(page: Page, e2e_accounts, patient_name, role):
+def test_register_search_and_open_the_correct_record(signed_in, patient_name, role):
     alpha, beta = f"{patient_name} Alpha", f"{patient_name} Beta"
-    log_in(page, e2e_accounts[role])
+    page = signed_in(role)
     alpha_number = register_patient(page, alpha)
     beta_number = register_patient(page, beta, "1985-01-02")
 
@@ -68,8 +69,8 @@ def test_register_search_and_open_the_correct_record(page: Page, e2e_accounts, p
     assert page.evaluate("document.activeElement.id") == "q"
 
 
-def test_doctors_cannot_search_patients(page: Page, e2e_accounts):
-    log_in(page, e2e_accounts[Role.DOCTOR])
+def test_doctors_cannot_search_patients(signed_in):
+    page = signed_in(Role.DOCTOR)
 
     navigation = page.get_by_role("navigation", name="Main")
     expect(navigation.get_by_role("link", name="Patients")).to_have_count(0)

@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from datetime import time as clock
 
 import pytest
-from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import Browser, expect
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -61,7 +61,7 @@ def scheduled_appointment(db_engine: Engine, booked_appointments: int, patient_n
 
 
 def test_deactivate_a_doctor_and_new_bookings_are_refused(
-    page: Page,
+    signed_in,
     browser: Browser,
     base_url,
     e2e_accounts,
@@ -73,7 +73,7 @@ def test_deactivate_a_doctor_and_new_bookings_are_refused(
     assert state(db_engine, doctor_id) == (True, [AppointmentStatus.SCHEDULED])
 
     # The administrator finds the doctor in the list and opens the confirmation.
-    log_in(page, e2e_accounts[Role.ADMINISTRATOR])
+    page = signed_in(Role.ADMINISTRATOR)
     page.get_by_role("navigation", name="Main").get_by_role("link", name="Doctors").click()
     row = page.get_by_role("row", name=re.compile(rf"^{NAME} "))
     expect(row).to_contain_text("Active")
@@ -130,9 +130,9 @@ def test_deactivate_a_doctor_and_new_bookings_are_refused(
 
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.DOCTOR], ids=str)
 def test_receptionists_and_doctors_cannot_deactivate_doctors(
-    page: Page, e2e_accounts, doctor_profile, db_engine, role
+    signed_in, doctor_profile, db_engine, role
 ):
-    log_in(page, e2e_accounts[role])
+    page = signed_in(role)
 
     expect(
         page.get_by_role("navigation", name="Main").get_by_role("link", name="Doctors")

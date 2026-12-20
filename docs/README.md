@@ -27,6 +27,7 @@ Index of the project documentation. The [README](../README.md) has the project o
 
 - [Running locally](development/running-locally.md): install, run, containers, Docker Compose, development accounts and the pages.
 - [Testing and code quality](development/testing.md): unit, integration, smoke, end-to-end and published-image tests, Ruff and the coverage gate.
+- [UI test plan](ui-tests.md): the browser tests of three stories, and how the browser tests log in once, use page objects and select a smoke subset (Lab 12).
 - [Continuous integration](development/ci.md): the CI jobs, required checks and deliberate failures.
 - [CI/CD pipeline](pipeline.md): the guide to the pipeline for a new team member: the workflows and stages, the data flow, the secrets and environments, the deployment options, how to release and roll back, troubleshooting and maintenance (Lab 10).
 - [Performance and recovery](performance.md): how NFR-01 and NFR-02 are verified, the commands to run the checks again, the environments, the results and their limitations (US-25).

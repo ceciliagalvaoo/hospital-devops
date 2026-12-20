@@ -6,7 +6,7 @@ only; the ``receptionist_to_deactivate`` fixture deletes the account."""
 import re
 
 import pytest
-from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import Browser, expect
 from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -31,7 +31,7 @@ def account_state(db_engine: Engine, login: str) -> tuple[bool, int]:
 
 
 def test_deactivate_an_account_and_its_access_is_refused(
-    page: Page, browser: Browser, base_url, e2e_accounts, receptionist_to_deactivate, db_engine
+    signed_in, browser: Browser, base_url, receptionist_to_deactivate, db_engine
 ):
     login = receptionist_to_deactivate.login
     # The receptionist is logged in and working in its own browser.
@@ -42,7 +42,7 @@ def test_deactivate_an_account_and_its_access_is_refused(
     assert account_state(db_engine, login) == (True, 1)
 
     # The administrator finds the account in the list and opens its confirmation.
-    log_in(page, e2e_accounts[Role.ADMINISTRATOR])
+    page = signed_in(Role.ADMINISTRATOR)
     page.get_by_role("navigation", name="Main").get_by_role("link", name="Staff accounts").click()
     expect(page.get_by_role("row", name=re.compile(rf"^{re.escape(login)} "))).to_contain_text(
         "Active"
@@ -88,9 +88,9 @@ def test_deactivate_an_account_and_its_access_is_refused(
 
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.DOCTOR], ids=str)
 def test_receptionists_and_doctors_cannot_deactivate_accounts(
-    page: Page, e2e_accounts, receptionist_to_deactivate, db_engine, role
+    signed_in, receptionist_to_deactivate, db_engine, role
 ):
-    log_in(page, e2e_accounts[role])
+    page = signed_in(role)
 
     expect(
         page.get_by_role("navigation", name="Main").get_by_role("link", name="Staff accounts")

@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from datetime import time as clock
 
 import pytest
-from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import Browser, expect
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -46,17 +46,16 @@ def state(db_engine: Engine, patient: int) -> tuple[bool, list[AppointmentStatus
 
 
 def test_deactivate_a_patient_and_new_bookings_are_refused(
-    page: Page,
+    signed_in,
     browser: Browser,
     base_url,
-    e2e_accounts,
     unlinked_doctor_account,
     booked_appointments,
     patient_name,
     db_engine,
 ):
     name = f"{patient_name} Ana"
-    log_in(page, e2e_accounts[Role.RECEPTIONIST])
+    page = signed_in(Role.RECEPTIONIST)
     record_number = register_patient(page, name)
     patient = patient_id(db_engine, name)
     with Session(db_engine) as session:
@@ -127,13 +126,13 @@ def test_deactivate_a_patient_and_new_bookings_are_refused(
     assert state(db_engine, patient) == (False, [AppointmentStatus.SCHEDULED])
 
 
-def test_doctors_cannot_deactivate_patients(page: Page, e2e_accounts, patient_name, db_engine):
+def test_doctors_cannot_deactivate_patients(signed_in, patient_name, db_engine):
     name = f"{patient_name} Bruno"
     with Session(db_engine) as session:
         session.add(Patient(full_name=name, date_of_birth=date(1990, 5, 17)))
         session.commit()
     patient = patient_id(db_engine, name)
-    log_in(page, e2e_accounts[Role.DOCTOR])
+    page = signed_in(Role.DOCTOR)
 
     expect(
         page.get_by_role("navigation", name="Main").get_by_role("link", name="Patients")

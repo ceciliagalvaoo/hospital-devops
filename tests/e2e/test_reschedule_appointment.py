@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.appointments import MESSAGES
 from app.models import Appointment, AppointmentStatus, Patient, Role
 from tests.e2e.browser import log_in, register_patient
+from tests.e2e.pages import AppointmentForm, AppointmentsPage
 
 pytestmark = pytest.mark.e2e
 
@@ -32,14 +33,9 @@ def next_monday() -> date:
 
 
 def book(page: Page, patient: str, day: date, start: str, reason: str) -> None:
-    page.goto("/appointments/new")
-    page.get_by_label("Patient").select_option(label=patient)
-    page.get_by_label("Doctor").select_option(label=DOCTOR)
-    page.get_by_label("Date").fill(day.isoformat())
-    page.get_by_label("Start time").fill(start)
-    page.get_by_label("Reason").fill(reason)
-    page.get_by_role("button", name="Book appointment").click()
-    page.wait_for_url(re.compile(r"/appointments\?booked=\d+$"))
+    form = AppointmentForm(page).open_new()
+    form.fill(patient=patient, doctor=DOCTOR, day=day, start=start, reason=reason).book()
+    AppointmentsPage(page).wait_for("booked")
 
 
 def stored(db_engine, patient_name: str) -> list[tuple]:
@@ -53,11 +49,12 @@ def stored(db_engine, patient_name: str) -> list[tuple]:
         return [tuple(row) for row in rows]
 
 
+@pytest.mark.ui_smoke
 def test_reschedule_an_appointment_and_refuse_a_conflicting_slot(
-    page: Page, e2e_accounts, patient_name, booked_appointments, db_engine
+    signed_in, patient_name, booked_appointments, db_engine
 ):
     monday = next_monday()
-    log_in(page, e2e_accounts[Role.RECEPTIONIST])
+    page = signed_in(Role.RECEPTIONIST)
     ana_name, bruno_name = f"{patient_name} Ana", f"{patient_name} Bruno"
     ana = f"{ana_name} ({register_patient(page, ana_name)})"
     bruno = f"{bruno_name} ({register_patient(page, bruno_name)})"
@@ -65,50 +62,42 @@ def test_reschedule_an_appointment_and_refuse_a_conflicting_slot(
     book(page, bruno, monday, "10:00", "First visit")
 
     # The receptionist opens the form from the list: it is filled in as the appointment is.
-    page.get_by_role("navigation", name="Main").get_by_role("link", name="Appointments").click()
-    page.get_by_role(
-        "link", name=f"Change the appointment of {ana_name}, {monday.isoformat()} 09:00"
-    ).click()
-    expect(page.get_by_role("heading", level=1)).to_have_text("Change an appointment")
-    expect(page.get_by_label("Doctor")).to_have_value(str(booked_appointments))
-    expect(page.get_by_label("Date")).to_have_value(monday.isoformat())
-    expect(page.get_by_label("Start time")).to_have_value("09:00")
-    expect(page.get_by_label("Reason")).to_have_value("Follow-up visit")
+    appointments, form = AppointmentsPage(page).open(), AppointmentForm(page)
+    appointments.change_link(ana_name, monday, "09:00").click()
+    expect(appointments.heading).to_have_text("Change an appointment")
+    expect(form.doctor).to_have_value(str(booked_appointments))
+    expect(form.date).to_have_value(monday.isoformat())
+    expect(form.start_time).to_have_value("09:00")
+    expect(form.reason).to_have_value("Follow-up visit")
 
     # Bruno holds 10:00: the change is refused with the reason, and what was typed is kept.
-    page.get_by_label("Start time").fill("10:00")
-    page.get_by_label("Reason").fill("Moved at the patient's request")
-    page.get_by_role("button", name="Save changes").click()
+    form.fill(start="10:00", reason="Moved at the patient's request").save()
     expect(page).to_have_title(re.compile(r"^Error: Change an appointment"))
-    expect(page.get_by_role("alert")).to_contain_text(MESSAGES["slot_taken"])
-    expect(page.get_by_label("Start time")).to_have_value("10:00")
-    expect(page.get_by_label("Start time")).to_be_focused()
+    expect(form.error_summary).to_contain_text(MESSAGES["slot_taken"])
+    expect(form.start_time).to_have_value("10:00")
+    expect(form.start_time).to_be_focused()
     assert stored(db_engine, ana_name) == [
         (clock(9), "Follow-up visit", AppointmentStatus.SCHEDULED)
     ]
 
     # A free slot is saved: the list confirms it and highlights the row.
-    page.get_by_label("Start time").fill("11:00")
-    page.get_by_role("button", name="Save changes").click()
-    page.wait_for_url(re.compile(r"/appointments\?updated=\d+$"))
-    expect(page.get_by_role("status")).to_contain_text(
+    form.fill(start="11:00").save()
+    appointments.wait_for("updated")
+    expect(appointments.confirmation).to_contain_text(
         f"Appointment changed: {ana} with Dr Synthetic Edit on Monday, {monday.isoformat()}, "
         "from 11:00 to 11:30. Reason: Moved at the patient's request"
     )
-    expect(page.locator("tr.highlight")).to_contain_text(ana_name)
-    expect(page.locator("tr.highlight")).to_contain_text("11:00–11:30")
+    expect(appointments.highlighted_row).to_contain_text(ana_name)
+    expect(appointments.highlighted_row).to_contain_text("11:00–11:30")
     assert stored(db_engine, ana_name) == [
         (clock(11), "Moved at the patient's request", AppointmentStatus.SCHEDULED)
     ]
 
     # The 09:00 slot is free again; saving without moving the appointment does not conflict
     # with itself.
-    page.get_by_role(
-        "link", name=f"Change the appointment of {ana_name}, {monday.isoformat()} 11:00"
-    ).click()
-    page.get_by_label("Reason").fill("Follow-up visit, moved")
-    page.get_by_role("button", name="Save changes").click()
-    page.wait_for_url(re.compile(r"/appointments\?updated=\d+$"))
+    appointments.change_link(ana_name, monday, "11:00").click()
+    form.fill(reason="Follow-up visit, moved").save()
+    appointments.wait_for("updated")
     assert stored(db_engine, ana_name) == [
         (clock(11), "Follow-up visit, moved", AppointmentStatus.SCHEDULED)
     ]
