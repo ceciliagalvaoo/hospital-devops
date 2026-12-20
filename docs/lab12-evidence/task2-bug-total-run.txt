@@ -1,0 +1,79 @@
+
+Running 8 tests using 6 workers
+
+  ✓  4 [chromium] › tests/cart.spec.ts:84:1 › an empty cart shows a message and a link back to the books (2.2s)
+  ✓  2 [chromium] › tests/cart.spec.ts:30:1 › removing a book asks for confirmation (3.2s)
+  ✓  6 [chromium] › tests/cart.spec.ts:18:1 › the cart survives a page reload (it lives in localStorage) (3.0s)
+  ✓  3 [chromium] › tests/cart.spec.ts:51:1 › the "−" button is disabled at quantity 1 and enabled at quantity 2 (3.1s)
+  ✓  7 [chromium] › tests/cart.spec.ts:95:1 › the About dialog opens and closes with the keyboard (875ms)
+  ✓  8 [chromium] › tests/cart.spec.ts:104:1 › the About dialog closes with its Close button (704ms)
+  ✘  1 [chromium] › tests/cart.spec.ts:9:1 › the cart total reflects the quantity (8.0s)
+  ✘  5 [chromium] › tests/cart.spec.ts:69:1 › the "+" button of a book with stock 4 is disabled at quantity 4 (7.9s)
+
+
+  1) [chromium] › tests/cart.spec.ts:9:1 › the cart total reflects the quantity ────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('total')
+    Expected: "€69.80"
+    Received: "€34.90"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('total') with timeout 5000ms
+      - waiting for getByTestId('total')
+        14 × locator resolved to <strong data-testid="total">€34.90</strong>
+           - unexpected value "€34.90"
+
+
+      13 |
+      14 |   await expect(page.getByTestId('qty-1')).toHaveText('2');
+    > 15 |   await expect(page.getByTestId('total')).toHaveText('€69.80');
+         |                                           ^
+      16 | });
+      17 |
+      18 | test('the cart survives a page reload (it lives in localStorage)', async ({ page }) => {
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/cart.spec.ts:15:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/cart-the-cart-total-reflects-the-quantity-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/cart-the-cart-total-reflects-the-quantity-chromium/error-context.md
+
+  2) [chromium] › tests/cart.spec.ts:69:1 › the "+" button of a book with stock 4 is disabled at quantity 4 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('total')
+    Expected: "€75.00"
+    Received: "€18.75"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('total') with timeout 5000ms
+      - waiting for getByTestId('total')
+        14 × locator resolved to <strong data-testid="total">€18.75</strong>
+           - unexpected value "€18.75"
+
+
+      78 |   }
+      79 |   await expect(increase).toBeDisabled();
+    > 80 |   await expect(page.getByTestId('total')).toHaveText('€75.00');
+         |                                           ^
+      81 | });
+      82 |
+      83 | // TODO 3
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/cart.spec.ts:80:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/cart-the-button-of-a-book--55e63-4-is-disabled-at-quantity-4-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/cart-the-button-of-a-book--55e63-4-is-disabled-at-quantity-4-chromium/error-context.md
+
+  2 failed
+    [chromium] › tests/cart.spec.ts:9:1 › the cart total reflects the quantity ─────────────────────
+    [chromium] › tests/cart.spec.ts:69:1 › the "+" button of a book with stock 4 is disabled at quantity 4 
+  6 passed (15.6s)

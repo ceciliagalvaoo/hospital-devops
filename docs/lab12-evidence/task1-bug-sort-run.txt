@@ -1,0 +1,69 @@
+
+Running 9 tests using 6 workers
+
+  ✓  2 [chromium] › tests/products.spec.ts:54:3 › with the list loaded › sorts by title A–Z by default (3.2s)
+  ✓  3 [chromium] › tests/products.spec.ts:40:3 › with the list loaded › sorts by price from low to high (3.2s)
+  ✓  4 [chromium] › tests/products.spec.ts:61:3 › with the list loaded › "In stock only" hides the book that is out of stock (3.2s)
+  ✓  1 [chromium] › tests/products.spec.ts:18:3 › with the list loaded › search finds books by title and by author (3.8s)
+  ✓  6 [chromium] › tests/products.spec.ts:4:1 › shows a loading message, then the books (2.4s)
+  ✓  8 [chromium] › tests/products.spec.ts:80:3 › with the list loaded › a book that is out of stock cannot be added (2.3s)
+  ✓  9 [chromium] › tests/products.spec.ts:87:3 › with the list loaded › adding the same book twice shows two toasts and a count of 2 (2.3s)
+  ✘  5 [chromium] › tests/products.spec.ts:47:3 › with the list loaded › sorts by price from high to low (7.9s)
+  ✓  7 [chromium] › tests/products.spec.ts:69:3 › with the list loaded › adding a book shows a toast that disappears, and updates the cart count (5.6s)
+
+
+  1) [chromium] › tests/products.spec.ts:47:3 › with the list loaded › sorts by price from high to low 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('article').locator('.price')
+    Timeout: 5000ms
+    - Expected  - 5
+    + Received  + 5
+
+      Array [
+    -   "€44.00",
+    -   "€39.50",
+    -   "€34.90",
+    -   "€18.75",
+    -   "€12.99",
+        "€9.50",
+    +   "€12.99",
+    +   "€18.75",
+    +   "€34.90",
+    +   "€39.50",
+    +   "€44.00",
+      ]
+
+    Call log:
+      - Expect "toHaveText" getByRole('article').locator('.price') with timeout 5000ms
+      - waiting for getByRole('article').locator('.price')
+        14 × locator resolved to 6 elements
+
+
+      47 |   test('sorts by price from high to low', async ({ page }) => {
+      48 |     await page.getByLabel('Sort by').selectOption('price-desc');
+    > 49 |     await expect(page.getByRole('article').locator('.price')).toHaveText(
+         |                                                               ^
+      50 |       ['€44.00', '€39.50', '€34.90', '€18.75', '€12.99', '€9.50']);
+      51 |   });
+      52 |
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/products.spec.ts:49:63
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/products-with-the-list-loa-4d408-s-by-price-from-high-to-low-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/products-with-the-list-loa-4d408-s-by-price-from-high-to-low-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/products-with-the-list-loa-4d408-s-by-price-from-high-to-low-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/products-with-the-list-loa-4d408-s-by-price-from-high-to-low-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests/products.spec.ts:47:3 › with the list loaded › sorts by price from high to low 
+  8 passed (17.2s)

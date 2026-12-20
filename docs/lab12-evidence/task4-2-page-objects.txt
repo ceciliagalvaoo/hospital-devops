@@ -1,0 +1,11 @@
+
+Running 6 tests using 5 workers
+
+  ✓  1 [setup] › tests/auth.setup.ts:6:1 › sign in once and save the state (364ms)
+  ✓  4 [chromium] › tests/products.pom.spec.ts:4:1 › sorts by price from low to high (1.6s)
+  ✓  2 [chromium] › tests/products.pom.spec.ts:9:1 › "In stock only" hides the book that is out of stock (1.8s)
+  ✓  6 [chromium] › tests/products.pom.spec.ts:15:1 › adding a book updates the cart count (1.5s)
+  ✓  3 [chromium] › tests/checkout.pom.spec.ts:14:1 › express shipping and a promo code give the expected total (2.0s)
+  ✓  5 [chromium] › tests/checkout.pom.spec.ts:5:1 › placing an order shows the order number and empties the cart (2.0s)
+
+  6 passed (9.6s)

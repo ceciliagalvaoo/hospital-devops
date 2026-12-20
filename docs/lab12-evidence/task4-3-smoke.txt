@@ -1,0 +1,13 @@
+
+Running 8 tests using 6 workers
+
+  ✓  1 [setup] › tests/auth.setup.ts:6:1 › sign in once and save the state (524ms)
+  ✓  6 [chromium] › tests/api.spec.ts:25:1 › an order needs a session and valid data @smoke (389ms)
+  ✓  3 [chromium] › tests/login.spec.ts:25:1 › a correct login shows the e-mail in the header and a "Sign out" button @smoke (991ms)
+  ✓  4 [chromium] › tests/products.spec.ts:4:1 › shows a loading message, then the books @smoke (1.9s)
+  ✓  2 [chromium] › tests/cart.spec.ts:9:1 › the cart total reflects the quantity @smoke (2.0s)
+  ✓  8 [chromium] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (1.4s)
+  ✓  5 [chromium] › tests/checkout.spec.ts:64:1 › placing an order shows the order number and empties the cart @smoke (2.1s)
+  ✓  7 [chromium] › tests/products.spec.ts:69:3 › with the list loaded › adding a book shows a toast that disappears, and updates the cart count @smoke (5.0s)
+
+  8 passed (13.2s)

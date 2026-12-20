@@ -1,0 +1,179 @@
+
+Running 65 tests using 6 workers
+
+  ✓   1 [setup] › tests/auth.setup.ts:6:1 › sign in once and save the state (357ms)
+  ✓   4 [chromium] › tests/api.spec.ts:19:1 › a wrong password is rejected with 401 (121ms)
+  ✓   3 [chromium] › tests/api.spec.ts:71:5 › order numbers are unique across parallel tests › parallel order 1 (134ms)
+  ✓   2 [chromium] › tests/api.spec.ts:25:1 › an order needs a session and valid data @smoke (151ms)
+  ✓   5 [chromium] › tests/api.spec.ts:51:1 › GET /api/me returns null when signed out and the e-mail after login (137ms)
+  ✓   8 [chromium] › tests/api.spec.ts:71:5 › order numbers are unique across parallel tests › parallel order 2 (58ms)
+  ✓   9 [chromium] › tests/api.spec.ts:71:5 › order numbers are unique across parallel tests › parallel order 3 (59ms)
+  ✓  10 [chromium] › tests/api.spec.ts:71:5 › order numbers are unique across parallel tests › parallel order 4 (52ms)
+  ✓   6 [chromium] › tests/api.spec.ts:8:1 › the products API returns the catalogue (895ms)
+  ✓   7 [chromium] › tests/api.spec.ts:42:1 › a session created through the API is accepted by the browser (905ms)
+  ✓  12 [chromium] › tests/cart.spec.ts:9:1 › the cart total reflects the quantity @smoke (1.9s)
+  ✓  11 [chromium] › tests/cart.spec.ts:18:1 › the cart survives a page reload (it lives in localStorage) (1.9s)
+  ✓  13 [chromium] › tests/cart.spec.ts:30:1 › removing a book asks for confirmation (1.9s)
+  ✓  14 [chromium] › tests/cart.spec.ts:51:1 › the "−" button is disabled at quantity 1 and enabled at quantity 2 (2.0s)
+  ✓  16 [chromium] › tests/cart.spec.ts:84:1 › an empty cart shows a message and a link back to the books (1.4s)
+  ✓  15 [chromium] › tests/cart.spec.ts:69:1 › the "+" button of a book with stock 4 is disabled at quantity 4 (1.7s)
+  ✓  17 [chromium] › tests/cart.spec.ts:95:1 › the About dialog opens and closes with the keyboard (552ms)
+  ✓  18 [chromium] › tests/cart.spec.ts:104:1 › the About dialog closes with its Close button (689ms)
+  ✓  20 [chromium] › tests/checkout.pom.spec.ts:14:1 › express shipping and a promo code give the expected total (1.9s)
+  ✓  19 [chromium] › tests/checkout.pom.spec.ts:5:1 › placing an order shows the order number and empties the cart (2.0s)
+  ✓  21 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects an empty name (1.9s)
+  ✓  23 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects a malformed e-mail (1.9s)
+  ✓  22 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects a too short address (1.9s)
+  ✓  24 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects no country (1.8s)
+  ✓  28 [chromium] › tests/checkout.spec.ts:32:1 › the first invalid field gets the focus, and Enter submits the form (1.8s)
+  ✓  25 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects the terms not accepted (2.0s)
+  ✓  26 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects an address of exactly 4 characters (2.1s)
+  ✓  27 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects an e-mail without a dot in the domain (2.1s)
+  ✓  29 [chromium] › tests/checkout.spec.ts:40:1 › shipping and the promo code change the total (2.1s)
+  ✓  30 [chromium] › tests/checkout.spec.ts:64:1 › placing an order shows the order number and empties the cart @smoke (2.0s)
+  ✓  34 [chromium] › tests/isolation.spec.ts:10:1 › my new order is in the list of orders (77ms)
+  ✓  35 [chromium] › tests/login.spec.ts:18:1 › checkout is protected: a signed-out user is sent to the sign-in page (322ms)
+  ✓  36 [chromium] › tests/login.spec.ts:8:1 › a wrong password shows an error and does not sign in (469ms)
+  ✓  37 [chromium] › tests/login.spec.ts:25:1 › a correct login shows the e-mail in the header and a "Sign out" button @smoke (507ms)
+  ✓  39 [chromium] › tests/login.spec.ts:49:1 › the error alert is not shown before the form is submitted (315ms)
+  ✓  38 [chromium] › tests/login.spec.ts:38:1 › after "Sign out" the header shows the "Sign in" link again (500ms)
+  ✓  40 [chromium] › tests/network.spec.ts:5:1 › shows an empty state when the API returns no books (446ms)
+  ✓  33 [chromium] › tests/flaky.spec.ts:10:1 › the list has six books (was flaky, fixed with a web-first assertion) (1.3s)
+  ✓  41 [chromium] › tests/network.spec.ts:13:1 › renders exactly the data the API returns (638ms)
+  ✓  32 [chromium] › tests/checkout.spec.ts:91:1 › after a successful order the cart is empty (1.9s)
+  ✓  31 [chromium] › tests/checkout.spec.ts:76:1 › an order with express shipping and a valid promo code reaches the done page (2.0s)
+  ✓  42 [chromium] › tests/network.spec.ts:24:1 › shows an error, and recovers when "Retry" is pressed (1.4s)
+  ✓  45 [chromium] › tests/network.spec.ts:57:1 › sends the order with the options the user chose (1.7s)
+  ✓  46 [chromium] › tests/network.spec.ts:71:1 › shows an error and keeps the cart when the order cannot be placed (1.6s)
+  ✓  47 [chromium] › tests/network.spec.ts:83:1 › the order payload has no terms flag, and promo is false when no code was applied (1.6s)
+  ✓  51 [chromium] › tests/network.spec.ts:146:1 › browsing the shop causes no uncaught JavaScript errors (1.4s)
+  ✓  44 [chromium] › tests/network.spec.ts:44:1 › keeps the loading message while the API is slow (3.3s)
+  ✓  50 [chromium] › tests/network.spec.ts:133:1 › an expired session (401) sends the user to the sign-in page (1.7s)
+  ✓  48 [chromium] › tests/network.spec.ts:99:1 › the submit button is disabled and says "Placing order…" while the order is being sent (3.3s)
+  ✓  52 [chromium] › tests/products.pom.spec.ts:9:1 › "In stock only" hides the book that is out of stock (1.3s)
+  ✓  53 [chromium] › tests/products.pom.spec.ts:4:1 › sorts by price from low to high (1.3s)
+  ✓  54 [chromium] › tests/products.pom.spec.ts:15:1 › adding a book updates the cart count (1.3s)
+  ✘  43 [chromium] › tests/network.spec.ts:38:1 › shows an error when the network fails (5.4s)
+  ✓  49 [chromium] › tests/network.spec.ts:119:1 › a slow but successful order ends on the done page (3.6s)
+  ✓  55 [chromium] › tests/products.spec.ts:4:1 › shows a loading message, then the books @smoke (1.3s)
+  ✓  56 [chromium] › tests/products.spec.ts:18:3 › with the list loaded › search finds books by title and by author (1.3s)
+  ✓  57 [chromium] › tests/products.spec.ts:40:3 › with the list loaded › sorts by price from low to high (1.2s)
+  ✓  58 [chromium] › tests/products.spec.ts:47:3 › with the list loaded › sorts by price from high to low (1.2s)
+  ✓  59 [chromium] › tests/products.spec.ts:54:3 › with the list loaded › sorts by title A–Z by default (1.2s)
+  ✓  60 [chromium] › tests/products.spec.ts:61:3 › with the list loaded › "In stock only" hides the book that is out of stock (1.2s)
+  ✓  62 [chromium] › tests/products.spec.ts:80:3 › with the list loaded › a book that is out of stock cannot be added (1.3s)
+  ✓  63 [chromium] › tests/products.spec.ts:87:3 › with the list loaded › adding the same book twice shows two toasts and a count of 2 (1.3s)
+  ✓  64 [chromium] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (1.2s)
+  ✘  65 [chromium] › tests/tmp-retry.spec.ts:4:1 › fails on the first attempt only (EXPERIMENT 4.4.3) (2.5s)
+  ✓  61 [chromium] › tests/products.spec.ts:69:3 › with the list loaded › adding a book shows a toast that disappears, and updates the cart count @smoke (4.6s)
+  ✓  67 [chromium] › tests/tmp-retry.spec.ts:4:1 › fails on the first attempt only (EXPERIMENT 4.4.3) (retry #1) (1.5s)
+  ✘  66 [chromium] › tests/network.spec.ts:38:1 › shows an error when the network fails (retry #1) (5.8s)
+
+
+  1) [chromium] › tests/network.spec.ts:38:1 › shows an error when the network fails ───────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('alert')
+    Expected: "Could not load the books!"
+    Received: "Could not load the books."
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        14 × locator resolved to <div role="alert" class="banner error">Could not load the books.</div>
+           - unexpected value "Could not load the books."
+
+
+      39 |   await page.route('**/api/products', (route) => route.abort('connectionfailed'));
+      40 |   await page.goto(START_URL);
+    > 41 |   await expect(page.getByRole('alert')).toHaveText('Could not load the books!')   // EXPERIMENT 4.4.3: wrong on purpose;
+         |                                         ^
+      42 | });
+      43 |
+      44 | test('keeps the loading message while the API is slow', async ({ page }) => {
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/network.spec.ts:41:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/network-shows-an-error-when-the-network-fails-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/network-shows-an-error-when-the-network-fails-chromium/error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('alert')
+    Expected: "Could not load the books!"
+    Received: "Could not load the books."
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        14 × locator resolved to <div role="alert" class="banner error">Could not load the books.</div>
+           - unexpected value "Could not load the books."
+
+
+      39 |   await page.route('**/api/products', (route) => route.abort('connectionfailed'));
+      40 |   await page.goto(START_URL);
+    > 41 |   await expect(page.getByRole('alert')).toHaveText('Could not load the books!')   // EXPERIMENT 4.4.3: wrong on purpose;
+         |                                         ^
+      42 | });
+      43 |
+      44 | test('keeps the loading message while the API is slow', async ({ page }) => {
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/network.spec.ts:41:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/network-shows-an-error-when-the-network-fails-chromium-retry1/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/network-shows-an-error-when-the-network-fails-chromium-retry1/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/network-shows-an-error-when-the-network-fails-chromium-retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/network-shows-an-error-when-the-network-fails-chromium-retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests/tmp-retry.spec.ts:4:1 › fails on the first attempt only (EXPERIMENT 4.4.3) ─
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('article')
+    Expected: 7
+    Received: 6
+    Timeout:  2000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('article') with timeout 2000ms
+      - waiting for getByRole('article')
+        8 × locator resolved to 0 elements
+          - unexpected value "0"
+        12 × locator resolved to 6 elements
+           - unexpected value "6"
+
+
+      4 | test('fails on the first attempt only (EXPERIMENT 4.4.3)', async ({ page }, testInfo) => {
+      5 |   await page.goto(START_URL);
+    > 6 |   await expect(page.getByRole('article')).toHaveCount(testInfo.retry === 0 ? 7 : 6, { timeout: 2_000 });
+        |                                           ^
+      7 | });
+      8 |
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/tmp-retry.spec.ts:6:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/tmp-retry-fails-on-the-first-attempt-only-EXPERIMENT-4-4-3--chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/tmp-retry-fails-on-the-first-attempt-only-EXPERIMENT-4-4-3--chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/network.spec.ts:38:1 › shows an error when the network fails ────────────────
+  1 flaky
+    [chromium] › tests/tmp-retry.spec.ts:4:1 › fails on the first attempt only (EXPERIMENT 4.4.3) ──
+  63 passed (32.7s)

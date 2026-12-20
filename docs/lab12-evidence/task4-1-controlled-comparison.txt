@@ -1,0 +1,19 @@
+npx playwright test tests/checkout.spec.ts tests/network.spec.ts --project=chromium --workers=1 --repeat-each=3
+### after storageState
+auth.setup.ts             0.4 s
+checkout.spec.ts         55.5 s
+network.spec.ts          58.6 s
+TOTAL                   114.5 s  (73 results, wall clock 131.4 s)
+### before storageState
+checkout.spec.ts         55.9 s
+network.spec.ts          57.8 s
+TOTAL                   113.7 s  (72 results, wall clock 128.0 s)
+### after storageState
+auth.setup.ts             0.4 s
+checkout.spec.ts         53.4 s
+network.spec.ts          56.3 s
+TOTAL                   110.0 s  (73 results, wall clock 126.3 s)
+### before storageState
+checkout.spec.ts         54.4 s
+network.spec.ts          56.0 s
+TOTAL                   110.5 s  (72 results, wall clock 122.3 s)

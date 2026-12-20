@@ -1,0 +1,37 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › tests/products.spec.ts:80:3 › with the list loaded › a book that is out of stock cannot be added (1.5s)
+
+
+  1) [chromium] › tests/products.spec.ts:80:3 › with the list loaded › a book that is out of stock cannot be added 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Add to cart' }) resolved to 6 elements:
+        1) <button type="button">Add to cart</button> aka getByTestId('book-1').getByRole('button', { name: 'Add to cart' })
+        2) <button type="button">Add to cart</button> aka getByTestId('book-4').getByRole('button', { name: 'Add to cart' })
+        3) <button disabled type="button">Add to cart</button> aka getByTestId('book-3').getByRole('button', { name: 'Add to cart' })
+        4) <button type="button">Add to cart</button> aka getByTestId('book-6').getByRole('button', { name: 'Add to cart' })
+        5) <button type="button">Add to cart</button> aka getByTestId('book-5').getByRole('button', { name: 'Add to cart' })
+        6) <button type="button">Add to cart</button> aka getByTestId('book-2').getByRole('button', { name: 'Add to cart' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Add to cart' })
+
+
+      79 |   // TODO 5
+      80 |   test('a book that is out of stock cannot be added', async ({ page }) => {
+    > 81 |     await page.getByRole('button', { name: 'Add to cart' }).click();   // EXPERIMENT 1.4.1
+         |                                                             ^
+      82 |     const refactoring = page.getByRole('article').filter({ hasText: 'Refactoring' });
+      83 |     await expect(refactoring).toContainText('Out of stock');
+      84 |     await expect(refactoring.getByRole('button', { name: 'Add to cart' })).toBeDisabled();
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/products.spec.ts:81:61
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/products-with-the-list-loa-076d1-ut-of-stock-cannot-be-added-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/products-with-the-list-loa-076d1-ut-of-stock-cannot-be-added-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/products.spec.ts:80:3 › with the list loaded › a book that is out of stock cannot be added 

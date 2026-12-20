@@ -1,0 +1,28 @@
+### alone: npx playwright test tests/isolation.spec.ts --project=chromium
+  ✓  1 [setup] › tests/auth.setup.ts:6:1 › sign in once and save the state (688ms)
+  ✓  2 [chromium] › tests/isolation.spec.ts:6:1 › there are no orders yet (134ms)
+  2 passed (10.1s)
+### full suite, run 1: npx playwright test --project=chromium
+  ✘  33 [chromium] › tests/isolation.spec.ts:6:1 › there are no orders yet (68ms)
+  1) [chromium] › tests/isolation.spec.ts:6:1 › there are no orders yet ────────────────────────────
+    Expected length: 0
+    Received length: 6
+       6 | test('there are no orders yet', async ({ request }) => {
+  1 failed
+  62 passed (26.9s)
+### full suite, run 2: npx playwright test --project=chromium
+  ✘  33 [chromium] › tests/isolation.spec.ts:6:1 › there are no orders yet (48ms)
+  1) [chromium] › tests/isolation.spec.ts:6:1 › there are no orders yet ────────────────────────────
+    Expected length: 0
+    Received length: 7
+       6 | test('there are no orders yet', async ({ request }) => {
+  1 failed
+  62 passed (28.4s)
+### full suite, run 3: npx playwright test --project=chromium
+  ✘  33 [chromium] › tests/isolation.spec.ts:6:1 › there are no orders yet (67ms)
+  1) [chromium] › tests/isolation.spec.ts:6:1 › there are no orders yet ────────────────────────────
+    Expected length: 0
+    Received length: 7
+       6 | test('there are no orders yet', async ({ request }) => {
+  1 failed
+  62 passed (28.8s)

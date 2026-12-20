@@ -1,0 +1,26 @@
+
+Running 21 tests using 6 workers
+
+  ✓   3 [chromium] › tests/api.spec.ts:68:5 › order numbers are unique across parallel tests › parallel order 1 (211ms)
+  ✓   4 [chromium] › tests/api.spec.ts:22:1 › an order needs a session and valid data (234ms)
+  ✓   7 [chromium] › tests/api.spec.ts:68:5 › order numbers are unique across parallel tests › parallel order 2 (77ms)
+  ✓   8 [chromium] › tests/api.spec.ts:68:5 › order numbers are unique across parallel tests › parallel order 3 (93ms)
+  ✓   9 [chromium] › tests/api.spec.ts:68:5 › order numbers are unique across parallel tests › parallel order 4 (64ms)
+  ✓   5 [chromium] › tests/api.spec.ts:48:1 › GET /api/me returns null when signed out and the e-mail after login (293ms)
+  ✓   6 [chromium] › tests/api.spec.ts:16:1 › a wrong password is rejected with 401 (169ms)
+  ✓   1 [chromium] › tests/api.spec.ts:5:1 › the products API returns the catalogue (1.2s)
+  ✓   2 [chromium] › tests/api.spec.ts:39:1 › a session created through the API is accepted by the browser (912ms)
+  ✓  10 [chromium] › tests/network.spec.ts:5:1 › shows an empty state when the API returns no books (1.1s)
+  ✓  11 [chromium] › tests/network.spec.ts:13:1 › renders exactly the data the API returns (1.2s)
+  ✓  13 [chromium] › tests/network.spec.ts:38:1 › shows an error when the network fails (889ms)
+  ✓  12 [chromium] › tests/network.spec.ts:24:1 › shows an error, and recovers when "Retry" is pressed (2.1s)
+  ✓  15 [chromium] › tests/network.spec.ts:57:1 › sends the order with the options the user chose (2.4s)
+  ✓  16 [chromium] › tests/network.spec.ts:71:1 › shows an error and keeps the cart when the order cannot be placed (2.0s)
+  ✓  17 [chromium] › tests/network.spec.ts:83:1 › the order payload has no terms flag, and promo is false when no code was applied (2.0s)
+  ✓  14 [chromium] › tests/network.spec.ts:44:1 › keeps the loading message while the API is slow (3.7s)
+  ✓  21 [chromium] › tests/network.spec.ts:146:1 › browsing the shop causes no uncaught JavaScript errors (1.5s)
+  ✓  20 [chromium] › tests/network.spec.ts:133:1 › an expired session (401) sends the user to the sign-in page (2.1s)
+  ✓  18 [chromium] › tests/network.spec.ts:99:1 › the submit button is disabled and says "Placing order…" while the order is being sent (4.0s)
+  ✓  19 [chromium] › tests/network.spec.ts:119:1 › a slow but successful order ends on the done page (3.9s)
+
+  21 passed (13.3s)

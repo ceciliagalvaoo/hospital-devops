@@ -1,0 +1,94 @@
+
+Running 25 tests using 6 workers
+
+  ✓   1 [chromium] › tests/cart.spec.ts:84:1 › an empty cart shows a message and a link back to the books (2.0s)
+  ✓   4 [chromium] › tests/cart.spec.ts:9:1 › the cart total reflects the quantity (1.8s)
+  ✓   2 [chromium] › tests/cart.spec.ts:30:1 › removing a book asks for confirmation (1.9s)
+  ✓   3 [chromium] › tests/cart.spec.ts:51:1 › the "−" button is disabled at quantity 1 and enabled at quantity 2 (2.1s)
+  ✓   5 [chromium] › tests/cart.spec.ts:18:1 › the cart survives a page reload (it lives in localStorage) (1.8s)
+  ✓   6 [chromium] › tests/cart.spec.ts:69:1 › the "+" button of a book with stock 4 is disabled at quantity 4 (1.9s)
+  ✓   7 [chromium] › tests/cart.spec.ts:95:1 › the About dialog opens and closes with the keyboard (666ms)
+  ✓   8 [chromium] › tests/cart.spec.ts:104:1 › the About dialog closes with its Close button (724ms)
+  ✓  11 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects a malformed e-mail (2.1s)
+  ✓  10 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects a too short address (2.1s)
+  ✓   9 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects an empty name (2.2s)
+  ✓  13 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects the terms not accepted (1.8s)
+  ✘  12 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects no country (1.9s)
+  ✓  14 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects an address of exactly 4 characters (2.0s)
+  ✓  16 [chromium] › tests/checkout.spec.ts:30:1 › the first invalid field gets the focus, and Enter submits the form (1.8s)
+  ✓  15 [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects an e-mail without a dot in the domain (1.9s)
+  ✓  18 [chromium] › tests/checkout.spec.ts:61:1 › placing an order shows the order number and empties the cart (1.9s)
+  ✘  17 [chromium] › tests/checkout.spec.ts:38:1 › shipping and the promo code change the total (2.1s)
+  ✓  19 [chromium] › tests/checkout.spec.ts:88:1 › after a successful order the cart is empty (1.8s)
+  ✓  21 [chromium] › tests/login.spec.ts:15:1 › checkout is protected: a signed-out user is sent to the sign-in page (387ms)
+  ✓  20 [chromium] › tests/login.spec.ts:5:1 › a wrong password shows an error and does not sign in (534ms)
+  ✓  22 [chromium] › tests/login.spec.ts:22:1 › a correct login shows the e-mail in the header and a "Sign out" button (518ms)
+  ✓  23 [chromium] › tests/login.spec.ts:46:1 › the error alert is not shown before the form is submitted (418ms)
+  ✓  24 [chromium] › tests/checkout.spec.ts:73:1 › an order with express shipping and a valid promo code reaches the done page (2.3s)
+  ✓  25 [chromium] › tests/login.spec.ts:35:1 › after "Sign out" the header shows the "Sign in" link again (915ms)
+
+
+  1) [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects no country ───────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Select a country')
+    Expected: visible
+    Error: strict mode violation: getByText('Select a country') resolved to 2 elements:
+        1) <option value="">Select a country</option> aka getByLabel('Country')
+        2) <p class="error" id="err-country">Select a country</p> aka locator('#err-country')
+
+    Call log:
+      - Expect "toBeVisible" getByText('Select a country') with timeout 5000ms
+      - waiting for getByText('Select a country')
+
+
+      21 |       await page.getByRole('button', { name: 'Place order' }).click();
+      22 |
+    > 23 |       await expect(page.getByText(c.message)).toBeVisible();
+         |                                               ^
+      24 |       await expect(page.getByLabel(c.field)).toHaveAttribute('aria-invalid', 'true');
+      25 |       await expect(page).toHaveURL(/#\/checkout$/);               // we did not leave the page
+      26 |     });
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/checkout.spec.ts:23:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/checkout-checkout-validation-rejects-no-country-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/checkout-checkout-validation-rejects-no-country-chromium/error-context.md
+
+  2) [chromium] › tests/checkout.spec.ts:38:1 › shipping and the promo code change the total ───────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('toast')
+    Expected: "Promo applied: 10% off"
+    Error: strict mode violation: getByTestId('toast') resolved to 2 elements:
+        1) <div class="toast" data-testid="toast">Added "The Hobbit" to cart</div> aka getByText('Added "The Hobbit" to cart')
+        2) <div class="toast" data-testid="toast">Promo applied: 10% off</div> aka getByText('Promo applied: 10% off')
+
+    Call log:
+      - Expect "toHaveText" getByTestId('toast') with timeout 5000ms
+      - waiting for getByTestId('toast')
+
+
+      54 |   await page.getByLabel('Promo code').fill('books10');
+      55 |   await page.getByRole('button', { name: 'Apply' }).click();
+    > 56 |   await expect(page.getByTestId('toast')).toHaveText('Promo applied: 10% off');
+         |                                           ^
+      57 |   await expect(total).toHaveText('€13.55');
+      58 | });
+      59 |
+        at /mnt/c/Users/Inteli/Documents/GitHub/playwright-demo/tests/checkout.spec.ts:56:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/checkout-shipping-and-the-promo-code-change-the-total-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/checkout-shipping-and-the-promo-code-change-the-total-chromium/error-context.md
+
+  2 failed
+    [chromium] › tests/checkout.spec.ts:18:5 › checkout validation › rejects no country ────────────
+    [chromium] › tests/checkout.spec.ts:38:1 › shipping and the promo code change the total ────────
+  23 passed (20.0s)

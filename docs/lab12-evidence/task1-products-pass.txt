@@ -1,0 +1,14 @@
+
+Running 9 tests using 6 workers
+
+  ✓  4 [chromium] › tests/products.spec.ts:4:1 › shows a loading message, then the books (1.8s)
+  ✓  1 [chromium] › tests/products.spec.ts:61:3 › with the list loaded › "In stock only" hides the book that is out of stock (1.9s)
+  ✓  6 [chromium] › tests/products.spec.ts:54:3 › with the list loaded › sorts by title A–Z by default (1.6s)
+  ✓  3 [chromium] › tests/products.spec.ts:47:3 › with the list loaded › sorts by price from high to low (1.9s)
+  ✓  2 [chromium] › tests/products.spec.ts:40:3 › with the list loaded › sorts by price from low to high (1.9s)
+  ✓  5 [chromium] › tests/products.spec.ts:18:3 › with the list loaded › search finds books by title and by author (2.3s)
+  ✓  8 [chromium] › tests/products.spec.ts:80:3 › with the list loaded › a book that is out of stock cannot be added (1.6s)
+  ✓  9 [chromium] › tests/products.spec.ts:87:3 › with the list loaded › adding the same book twice shows two toasts and a count of 2 (1.7s)
+  ✓  7 [chromium] › tests/products.spec.ts:69:3 › with the list loaded › adding a book shows a toast that disappears, and updates the cart count (5.3s)
+
+  9 passed (12.8s)
