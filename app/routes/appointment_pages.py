@@ -1,5 +1,5 @@
-"""Appointment pages: the appointments area with the appointment list (US-04, US-05) and the
-booking form (US-04).
+"""Appointment pages: the appointments area with the appointment list (US-04, US-05), the
+booking form (US-04) and the appointment-edit form (US-11).
 
 Receptionists and administrators book appointments, like the API (docs/requirements.md §2.2).
 The form applies the rules of app/appointments.py, so the page and the API accept exactly the
@@ -9,7 +9,9 @@ doctors only their own, receptionists and administrators all of them, with a lin
 A doctor's scheduled appointments link to the consultation form from their date on, and the
 list confirms a recorded consultation (US-07). Receptionists and administrators cancel a
 scheduled appointment after a confirmation page (US-12); the list shows who cancelled each
-cancelled appointment and when, in hospital time, and confirms the cancellation.
+cancelled appointment and when, in hospital time, and confirms the cancellation. They also
+change the doctor, date, time and reason of a scheduled appointment (US-11) with the rules of
+the API; the list confirms the change.
 """
 
 from typing import Annotated
@@ -22,15 +24,18 @@ from starlette.responses import Response
 from app.access import DbSession, require_roles
 from app.appointments import (
     NOT_CANCELLABLE,
+    NOT_UPDATABLE,
     RELATING_STATUSES,
     InvalidBooking,
     NotCancellable,
+    NotUpdatable,
     appointments_for,
     cancel_appointment,
     create_appointment,
     doctor_profile_of,
     hospital_now,
     hospital_time,
+    update_appointment,
     validate_booking,
 )
 from app.models import (
@@ -62,6 +67,7 @@ def appointments_area(
     booked: int | None = None,
     completed: int | None = None,
     cancelled: int | None = None,
+    updated: int | None = None,
 ) -> Response:
     is_doctor = account.role is Role.DOCTOR
     appointment = db.get(Appointment, booked) if booked and not is_doctor else None
@@ -93,6 +99,7 @@ def appointments_area(
             a.id for a in appointments if not is_doctor and a.status is AppointmentStatus.SCHEDULED
         },
         "cancelled": next((a for a in appointments if not is_doctor and a.id == cancelled), None),
+        "updated": next((a for a in appointments if not is_doctor and a.id == updated), None),
         "weekday_label": lambda day: Weekday(day).label,
         "hospital_time": hospital_time,
     }
@@ -204,3 +211,77 @@ def cancellation_submit(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     # Post/Redirect/Get: reloading the confirmation never submits twice.
     return RedirectResponse(f"/appointments?cancelled={appointment.id}", status.HTTP_303_SEE_OTHER)
+
+
+EDIT_FIELDS = ("doctor_id", "appointment_date", "start_time", "reason")
+
+
+def _edit_form(
+    request, db, account, appointment, values, errors, refused=None, status_code=status.HTTP_200_OK
+) -> Response:
+    context = _choices(db) | {
+        "appointment": appointment,
+        "weekday_label": Weekday(appointment.appointment_date.weekday()).label,
+        "values": values,
+        "errors": errors,
+        "refused": refused,
+    }
+    return render(
+        request, "appointment_edit.html", context, account=account, status_code=status_code
+    )
+
+
+@router.get("/appointments/{appointment_id:int}/edit")
+def edit_form(request: Request, db: DbSession, account: Scheduler, appointment_id: int) -> Response:
+    """The appointment-edit form, filled with the appointment as it is; explain when it cannot
+    be changed."""
+    appointment = _appointment_or_404(db, appointment_id)
+    if appointment.status is not AppointmentStatus.SCHEDULED:
+        refused = NOT_UPDATABLE[appointment.status]
+        return _edit_form(
+            request, db, account, appointment, {}, {}, refused, status.HTTP_409_CONFLICT
+        )
+    values = {
+        "doctor_id": str(appointment.doctor_id),
+        "appointment_date": appointment.appointment_date.isoformat(),
+        "start_time": appointment.start_time.isoformat("minutes"),
+        "reason": appointment.reason,
+    }
+    return _edit_form(request, db, account, appointment, values, {})
+
+
+@router.post("/appointments/{appointment_id:int}/edit")
+def edit_submit(
+    request: Request,
+    db: DbSession,
+    account: Scheduler,
+    appointment_id: int,
+    doctor_id: Annotated[str, Form()] = "",
+    appointment_date: Annotated[str, Form()] = "",
+    start_time: Annotated[str, Form()] = "",
+    reason: Annotated[str, Form()] = "",
+) -> Response:
+    submitted = (doctor_id, appointment_date, start_time, reason)
+    try:
+        appointment = update_appointment(db, appointment_id, *submitted, hospital_now())
+    except NotUpdatable as refused:
+        appointment = _appointment_or_404(db, appointment_id)
+        return _edit_form(
+            request, db, account, appointment, {}, {}, refused.message, status.HTTP_409_CONFLICT
+        )
+    except InvalidBooking as invalid:
+        values = dict(zip(EDIT_FIELDS, submitted, strict=True))
+        appointment = _appointment_or_404(db, appointment_id)
+        return _edit_form(
+            request,
+            db,
+            account,
+            appointment,
+            values,
+            invalid.errors,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        )
+    if appointment is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    # Post/Redirect/Get: reloading the confirmation never submits twice.
+    return RedirectResponse(f"/appointments?updated={appointment.id}", status.HTTP_303_SEE_OTHER)

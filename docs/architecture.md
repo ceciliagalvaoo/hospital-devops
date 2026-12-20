@@ -51,7 +51,7 @@ The image is a multi-stage build (`Dockerfile`, `docs/docker-build.md`): a build
 | `app/routes/pages.py` | Pages: `/login`, `/logout`, `/` and the placeholder area pages generated from `app/navigation.py` |
 | `app/routes/patients.py`, `app/routes/patient_pages.py` | Patients (US-03, US-09, US-10, US-17): JSON API under `/api/patients` and the pages under `/patients` (registration, search, record, contact edit, deactivation confirmation) |
 | `app/routes/doctors.py`, `app/routes/doctor_pages.py` | Doctors (US-02, US-13, US-16): JSON API under `/api/doctors` and the pages under `/doctors` (list, registration, profile, edit, deactivation confirmation) |
-| `app/routes/appointments.py`, `app/routes/appointment_pages.py` | Appointments (US-04, US-05, US-11, US-12): JSON API under `/api/appointments` (booking, the appointments each account may see, updating, cancellation) and the pages under `/appointments` (area, booking form, cancellation confirmation) |
+| `app/routes/appointments.py`, `app/routes/appointment_pages.py` | Appointments (US-04, US-05, US-11, US-12): JSON API under `/api/appointments` (booking, the appointments each account may see, updating, cancellation) and the pages under `/appointments` (area, booking form, edit form, cancellation confirmation) |
 | `app/routes/record_pages.py` | Medical records pages for doctors: the patient's record under `/records/patients/<id>` (US-06) and the patient's medical history under `/records/patients/<id>/history` (US-08) |
 | `app/routes/consultation_pages.py` | Consultation pages for doctors (US-07): the consultation form under `/appointments/<id>/consultation` and the completion confirmation in the appointment list |
 | `app/routes/staff.py`, `app/routes/staff_pages.py` | Staff accounts (US-14, US-15): JSON API under `/api/staff` and the pages under `/staff` (list, creation, deactivation confirmation) |
@@ -299,6 +299,6 @@ No secret is stored in the repository or the image. Without `CSRF_SECRET` the CS
 
 These parts of the planned architecture belong to later sprints:
 
-- Rescheduling an appointment (US-11; today it is cancelled and booked again), the deactivation of doctors and patients (US-16, US-17) and the export of authorised clinical data to CSV (US-18), in Sprint 4. The area page `/records` is still a placeholder: doctors reach a patient's record and history from their appointment list.
+- The export of authorised clinical data to CSV (US-18), in Sprint 4. The area page `/records` is still a placeholder: doctors reach a patient's record and history from their appointment list.
 - Reactivation of a deactivated staff account: the optional story US-27 (#275), in the backlog, selected when capacity remains.
 - An automatic restart policy and the recovery check (NFR-02), performance tests (NFR-01) and monitoring with a metrics dashboard (NFR-07), in US-25 and US-26 (Sprint 4). The application records its request metrics (#157), Prometheus collects them with the container metrics of cAdvisor (#158), and Grafana shows them on a dashboard (#159); the checks against the running stack follow.
