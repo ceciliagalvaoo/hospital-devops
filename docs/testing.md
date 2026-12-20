@@ -51,7 +51,7 @@ Legend: test files of delivered stories are named; for the other stories the pla
 | **US-15** Deactivate a staff account | n/a (R) | `test_staff_account_deactivation.py`, `test_staff_pages.py`, `test_us15_account_deactivation.py` | n/a (J) | `test_deactivate_account_and_refuse_access.py` | n/a: a single action whose effect (refused login) is automated |
 | **US-16** Deactivate a doctor | n/a (R) | `test_doctor_deactivation.py`, `test_doctor_pages.py`, `test_us16_doctor_deactivation.py`, `test_us16_history_and_bookings.py` ([map](testing/us-16-automated-tests.md)) | n/a (J) | `test_deactivate_doctor.py` | n/a: a single action |
 | **US-17** Deactivate a patient | n/a (R) | `test_patient_deactivation.py`, `test_patient_pages.py`, `test_us17_patient_deactivation.py`, `test_us17_history_and_bookings.py` ([map](testing/us-17-automated-tests.md)) | n/a (J) | `test_deactivate_patient.py` | n/a: a single action |
-| **US-18** Export authorised data | n/a (R) | T-18.3 (A): headers, escaping, empty output | n/a (J) | T-18.4 (A): downloads and checks the CSV | n/a: the CSV content is fully automated |
+| **US-18** Export authorised data | n/a (R) | `test_export_rules.py`, `test_consultation_export.py`, `test_us18_export.py` ([map](testing/us-18-automated-tests.md)) | n/a (J) | T-18.4 (A): downloads and checks the CSV | n/a: the CSV content is fully automated |
 | **US-19** Filter the appointment calendar | n/a (R) | T-19.3 (A) | n/a (J) | T-19.4 (A) | n/a: filters reuse the calendar page |
 | **US-20** Filter my medical records | n/a (R) | T-20.3 (A) | n/a (J) | T-20.4 (A) | n/a: filters reuse the history page |
 | **US-21** Filter staff accounts | n/a (R) | T-21.3 (A) | n/a (J) | T-21.4 (A) | n/a: filters reuse the account list |
