@@ -8,6 +8,9 @@ records in the patients area instead (US-03), and never read medical histories (
 
 The history lists every medical record of the patient, also those written by other doctors, from
 the oldest visit to the most recent (decisions of the Product Owner, app/medical_history.py).
+
+A doctor exports the consultations they recorded as CSV at /records/export.csv (US-18,
+app/export.py); receptionists and administrators are refused with HTTP 403.
 """
 
 from typing import Annotated
@@ -18,6 +21,7 @@ from starlette.responses import Response
 
 from app.access import DbSession, require_roles
 from app.appointments import NotYourPatient, doctor_profile_of, hospital_time, patient_for
+from app.export import consultations_csv
 from app.medical_history import medical_history
 from app.models import Appointment, Role, StaffAccount, Weekday
 from app.routes.patients import NOT_YOUR_PATIENT
@@ -65,3 +69,8 @@ def patient_history(
         "hospital_time": hospital_time,
     }
     return render(request, "record_history.html", context, account=account)
+
+
+@router.get("/records/export.csv")
+def export_consultations(db: DbSession, account: DoctorAccount) -> Response:
+    return Response(consultations_csv(db, account), media_type="text/csv; charset=utf-8")
