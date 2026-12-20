@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-This page explains the pipeline of the Hospital Management System to a new team member (Lab 10, Task 7). It was built in steps: #309 (scripts and stages), #310 (end-to-end tests against the container), #311 (secrets and environments), #312 (the reusable deployment and the release bundle), #313 (drills and timing) and #314 (this documentation and the maintenance). The report of the lab, with the answers to its questions, is [cicd-lab.md](cicd-lab.md).
+This page explains the pipeline of the Hospital Management System to a new team member (Lab 10, Task 7). It was built in steps: #309 (scripts and stages), #310 (end-to-end tests against the container), #311 (secrets and environments), #312 (the reusable deployment and the release bundle), #313 (drills and timing) and #314 (this documentation and the maintenance). The report of the lab, with the answers to its questions, is [Lab 10 report](labs/lab10-cicd/report.md).
 
 Other pages hold the details, so this page links to them: [development/ci.md](development/ci.md) describes every job, [versioning.md](versioning.md) the versions and channels, [publishing.md](publishing.md) the registry, and [deployment.md](deployment.md) the deployment strategies and environments.
 
@@ -142,13 +142,13 @@ The ruleset of `main` requires `Lint`, `Version`, `Build`, `Unit tests`, `Integr
 - **Green run:** run [48431520194](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48431520194) of pull request #329, on 2026-12-10.
   - Every pull-request job passed. `Version` gave `version=0.4.0-ci.230`, `channel=ci` and no image names, and `Coverage` reported 100.0 % of 1610 statements and 280 branches.
   - `Publish`, `Verify image` and `Deploy (ephemeral)` were skipped, because they run only on `main`.
-  - Job graph: [task1-graph-green.png](lab10-evidence/task1-graph-green.png).
+  - Job graph: [task1-graph-green.png](labs/lab10-cicd/evidence/task1-graph-green.png).
 - **Red run:** run [48434143076](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48434143076) of the throw-away pull request #330, which changes the expected version of one unit test. It was closed without merging.
   - `Unit tests` failed. `Integration tests`, `E2E` and `Container` still ran and passed, because they do not need `Unit tests`.
   - `Coverage`, `Publish`, `Verify image` and `Deploy (ephemeral)` were skipped.
   - The pull request was `BLOCKED` by the failed required check.
-  - Job graph: [task1-graph-red.png](lab10-evidence/task1-graph-red.png); jobs of both attempts: [task1-red-run-jobs.txt](lab10-evidence/task1-red-run-jobs.txt).
-- **`gh run view --log-failed`** printed only the log of the failed job, from which the cause is read without opening the run: `AssertionError: assert '0.3.0-dev.57' == '0.3.0-dev.58'` in `tests/test_image_metadata.py:28` ([task1-log-failed.txt](lab10-evidence/task1-log-failed.txt)).
+  - Job graph: [task1-graph-red.png](labs/lab10-cicd/evidence/task1-graph-red.png); jobs of both attempts: [task1-red-run-jobs.txt](labs/lab10-cicd/evidence/task1-red-run-jobs.txt).
+- **`gh run view --log-failed`** printed only the log of the failed job, from which the cause is read without opening the run: `AssertionError: assert '0.3.0-dev.57' == '0.3.0-dev.58'` in `tests/test_image_metadata.py:28` ([task1-log-failed.txt](labs/lab10-cicd/evidence/task1-log-failed.txt)).
 - **`gh run rerun --failed`** started attempt 2 with only `Unit tests` running again; the other jobs kept the results of attempt 1. The test was still broken, so the run failed again: a rerun helps with a flaky failure, not with a real one.
 
 ## 6. Evidence (Lab 10, Task 2)
@@ -161,7 +161,7 @@ The ruleset of `main` requires `Lint`, `Version`, `Build`, `Unit tests`, `Integr
 - **The image is pushed only from `main`, after the tests.** Run [48507573095](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48507573095), the merge of #329:
   - `Publish` started at 08:55:32 UTC, after the last check (`Coverage`, 08:55:09–08:55:28);
   - it pushed `sha-107ce63`, `0.4.0-dev.233` and `dev`.
-- **The labels of the pushed image**, read back with `docker image inspect` after an anonymous pull: [task2-image-labels.txt](lab10-evidence/task2-image-labels.txt).
+- **The labels of the pushed image**, read back with `docker image inspect` after an anonymous pull: [task2-image-labels.txt](labs/lab10-cicd/evidence/task2-image-labels.txt).
 
 ## 7. Secrets, variables and environments
 
@@ -187,7 +187,7 @@ A job that declares `environment: production` pauses until the reviewer approves
 
 ### Demonstration
 
-A throw-away workflow on the branch `lab10-secrets-demo` printed the secret and the variable in each environment. It was never merged, and the branch and its tag were deleted afterwards. Full log: [task3-secrets-demo.txt](lab10-evidence/task3-secrets-demo.txt).
+A throw-away workflow on the branch `lab10-secrets-demo` printed the secret and the variable in each environment. It was never merged, and the branch and its tag were deleted afterwards. Full log: [task3-secrets-demo.txt](labs/lab10-cicd/evidence/task3-secrets-demo.txt).
 
 | | `test` (run [48516433411](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48516433411), push of the branch) | `production` (run [48516474072](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48516474072), push of the tag `v0.0.0-secrets-demo`) |
 | --- | --- | --- |
@@ -248,7 +248,7 @@ Option D needs no switch: every GitHub Release carries the bundle, whichever run
 - In the `unhealthy` drill, a copy of it built from `deploy/broken.Dockerfile` never became healthy. The script rolled back ("sha-c6836f9 is live again"), exited with 1, and `/health` answered `{"status":"ok","database":"ok"}`.
 - The bundle files, copied alone into another folder with their own `.env`, deployed it to `prod` on port 8100. `docker ps` showed the application and the database healthy, and `/health` answered 200.
 
-The runs of the workflow itself, once it was on `main` (logs: [task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt)):
+The runs of the workflow itself, once it was on `main` (logs: [task4-deploy-drills.txt](labs/lab10-cicd/evidence/task4-deploy-drills.txt)):
 
 | What | Run | Result |
 | --- | --- | --- |
@@ -266,7 +266,7 @@ The image keeps the label `org.opencontainers.image.version=0.4.0-dev.247`, the 
 
 ### Drills
 
-Each drill broke the pipeline in one way. The drills on pull requests used the throw-away pull requests #330 and #335, closed without merging, and the drill tags were deleted. Logs: [task6-drills.txt](lab10-evidence/task6-drills.txt), [task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt) and [task1-red-run-jobs.txt](lab10-evidence/task1-red-run-jobs.txt).
+Each drill broke the pipeline in one way. The drills on pull requests used the throw-away pull requests #330 and #335, closed without merging, and the drill tags were deleted. Logs: [task6-drills.txt](labs/lab10-cicd/evidence/task6-drills.txt), [task4-deploy-drills.txt](labs/lab10-cicd/evidence/task4-deploy-drills.txt) and [task1-red-run-jobs.txt](labs/lab10-cicd/evidence/task1-red-run-jobs.txt).
 
 | Drill | Run | Failed job | Skipped jobs | Final state |
 | --- | --- | --- | --- | --- |
@@ -279,7 +279,7 @@ Each drill broke the pipeline in one way. The drills on pull requests used the t
 | a tag that is not a version (`v0.0.0-secrets-demo`, #311) | [48516474206](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48516474206) | `Version`: "Images are published only from refs/heads/main or tags vMAJOR.MINOR.PATCH …" | `Promote`, `Deploy`, `GitHub Release` | nothing published |
 | a missing secret (`deploy.yml` in an environment without `CSRF_SECRET`) | [48527313466](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527313466) | `Deploy to drill-no-secret`, at its first check, with the command that sets the secret | every deployment step | nothing deployed; the environment created by the drill was deleted |
 
-The deployment drill of a version that never becomes healthy is in §8 and [task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt): run [48527331965](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527331965) deployed `sha-e3b4f57`, then a copy of it that never became healthy. That copy was rolled back, and `/health` answered 200 on `sha-e3b4f57`.
+The deployment drill of a version that never becomes healthy is in §8 and [task4-deploy-drills.txt](labs/lab10-cicd/evidence/task4-deploy-drills.txt): run [48527331965](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48527331965) deployed `sha-e3b4f57`, then a copy of it that never became healthy. That copy was rolled back, and `/health` answered 200 on `sha-e3b4f57`.
 
 The tools for a failed run were each used once:
 

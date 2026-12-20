@@ -1,11 +1,11 @@
 # Lab 7 – Automated testing and the CI/CD pipeline
 
-Report for Applied DevOps Lab 7, Tasks 0–5. Task 6 (tests and pipeline for this project) is carried out in Sprint 2 of `hospital-devops` (ceciliagalvaoo/hospital-devops#216, #217 and #219) and documented in [`docs/testing.md`](https://github.com/ceciliagalvaoo/hospital-devops/blob/main/docs/testing.md) once that work is merged.
+Report for Applied DevOps Lab 7, Tasks 0–5. Task 6 (tests and pipeline for this project) is carried out in Sprint 2 of `hospital-devops` (ceciliagalvaoo/hospital-devops#216, #217 and #219) and documented in [`docs/test-plan.md`](https://github.com/ceciliagalvaoo/hospital-devops/blob/main/docs/test-plan.md) once that work is merged.
 
 - Demo repository: <https://github.com/ceciliagalvaoo/testing-demo>
 - Author: Cecília Galvão (GitHub: `ceciliagalvaoo`)
 
-All links in this report are absolute so that they keep working when the file is copied to another repository. Every command output shown here was captured from a real run; anything that was skipped, changed or failed is stated explicitly. The GitHub evidence (runs, pull requests, images) was collected while the steps of Task 5.5 were carried out. Screenshots of GitHub pages are stored in [`docs/lab7-evidence/`](https://github.com/ceciliagalvaoo/hospital-devops/tree/main/docs/lab7-evidence) of this repository.
+All links in this report are absolute so that they keep working when the file is copied to another repository. Every command output shown here was captured from a real run; anything that was skipped, changed or failed is stated explicitly. The GitHub evidence (runs, pull requests, images) was collected while the steps of Task 5.5 were carried out. Screenshots of GitHub pages are stored in [`docs/labs/lab07-testing/evidence/`](https://github.com/ceciliagalvaoo/hospital-devops/tree/main/docs/labs/lab07-testing/evidence) of this repository.
 
 ---
 
@@ -245,7 +245,7 @@ The pipeline was pushed on the branch `task-5-pipeline` and opened as PR [#6](ht
 | [`integration tests`](https://github.com/ceciliagalvaoo/testing-demo/actions/runs/42981186429/job/130392032916) | success | 22 s |
 | [`image + E2E + UI tests`](https://github.com/ceciliagalvaoo/testing-demo/actions/runs/42981186429/job/130392197243) | success | 1 min 33 s |
 
-![PR #6 – the three jobs green](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/01-pr6-checks-green.png)
+![PR #6 – the three jobs green](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/01-pr6-checks-green.png)
 
 The order of the durations is the pyramid again: the cheapest job finishes first, and the slowest job (image build, container, browser) runs only after both cheaper ones passed. Push to the registry was correctly skipped, because the run was for a pull request.
 
@@ -278,7 +278,7 @@ The run shows warnings (annotations): `actions/cache@v4` and `actions/upload-art
 
 **Ruleset.** A new branch ruleset `main-protection` (Settings → Rules) targets the default branch with: *Require a pull request before merging* (0 approvals – I review my own work), *Require status checks to pass* with the three jobs (source: GitHub Actions; "up to date" not required), and *Block force pushes*. The bypass list is empty, so not even the repository owner can merge past a red check.
 
-![Ruleset with the three required status checks](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/02-ruleset-required-checks.png)
+![Ruleset with the three required status checks](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/02-ruleset-required-checks.png)
 
 ```text
 $ gh api repos/ceciliagalvaoo/testing-demo/rulesets/27014665
@@ -299,9 +299,9 @@ main: digest: sha256:80bcb1576e44755446d93f823fc20f7c3d95fdbf43c289cfac3338b3ffc
 
 Both tags have the **same digest**: `:main` is not a second build but the very image that the E2E and UI tests ran against (question 2, "build once"). The package is public: the registry lists its tags and serves the image without credentials.
 
-![The main run – three green jobs](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/03-main-run-green.png)
+![The main run – three green jobs](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/03-main-run-green.png)
 
-![ghcr.io/ceciliagalvaoo/testing-demo/lendit-dotnet:main](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/04-ghcr-image-main.png)
+![ghcr.io/ceciliagalvaoo/testing-demo/lendit-dotnet:main](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/04-ghcr-image-main.png)
 
 **Blocked pull request (unit test).** PR [#7](https://github.com/ceciliagalvaoo/testing-demo/pull/7) (branch `demo/broken-unit-test`) contains only the bug from Task 1.5 (`>=` → `>` in `LoanService.Lend`). In the [run](https://github.com/ceciliagalvaoo/testing-demo/actions/runs/43018780623) the job `build + unit tests` failed after 32 s with exactly the two boundary tests from Task 1.5, and `integration tests` and `image + E2E + UI tests` were **skipped** (`needs:`), so no image was built:
 
@@ -319,9 +319,9 @@ BLOCKED
 
 All three checks are marked **Required**, and the *Merge pull request* button is disabled. The PR was closed without merging.
 
-![PR #7 – unit job red, the later jobs skipped](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/05-pr7-unit-red-checks.png)
+![PR #7 – unit job red, the later jobs skipped](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/05-pr7-unit-red-checks.png)
 
-![PR #7 – merge blocked by the required checks](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/06-pr7-merge-blocked.png)
+![PR #7 – merge blocked by the required checks](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/06-pr7-merge-blocked.png)
 
 **Pull request that breaks only the UI.** PR [#8](https://github.com/ceciliagalvaoo/testing-demo/pull/8) (branch `demo/broken-ui-text`) changes the status text `Lent out` to `On loan` in `index.html`. [Run](https://github.com/ceciliagalvaoo/testing-demo/actions/runs/43019225781):
 
@@ -345,13 +345,13 @@ But was: 'On loan'
 Failed!  - Failed:     3, Passed:     3, Skipped:     0, Total:     6 - LendIt.UI.Tests.dll
 ```
 
-![PR #8 – unit and integration green, the last job red](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/07-pr8-ui-red-checks.png)
+![PR #8 – unit and integration green, the last job red](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/07-pr8-ui-red-checks.png)
 
-![PR #8 – the UI tests step](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/08-pr8-ui-tests-log.png)
+![PR #8 – the UI tests step](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/08-pr8-ui-tests-log.png)
 
 The `[TearDown]` of the UI fixture saved a screenshot of every failed test, and the artifact `dotnet-e2e-ui-results` of this run contains them. This one shows the page exactly as the browser rendered it in CI:
 
-![Failure screenshot taken in CI by the TearDown](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/09-pr8-failure-screenshot-from-ci.png)
+![Failure screenshot taken in CI by the TearDown](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/09-pr8-failure-screenshot-from-ci.png)
 
 **An unplanned second finding.** The text was replaced on Windows with `(Get-Content …) -replace … | Set-Content`. Windows PowerShell 5.1 read the UTF-8 file as ANSI and wrote it back with a BOM, so the diff of PR #8 has three changed lines instead of one: a BOM before `<!doctype html>`, `'On loan'`, and the en dash in `item.name + ' – '` turned into mojibake (`â€“`, visible in the screenshot above). **No automated test noticed the mojibake.** Every test asserts on the status text or on test ids, none on the separator between name and status. This is a real example of the "does it look right" check that the lab leaves to *manual* testing. PR #8 was closed without merging, so `main` is unaffected.
 
@@ -377,9 +377,9 @@ Passed!  - Failed:     0, Passed:     6, Skipped:     0, Total:     6 - LendIt.U
 
 The image was rebuilt for the tag run, but every layer came from the BuildKit cache (`cache-from: type=gha`), so the result is **bit-for-bit the same image**: the package shows **one** version carrying the three tags `0.2.0`, `main` and `2215872…` (question 5). The git tag `v0.2.0` and the image tag `0.2.0` point to the same commit and the same digest. (Strictly, "build once" holds *within* a run. Across runs the identical digest comes from the cache. Without the cache a rebuild of the same commit could give a different digest, for example because of a newer base image. A promotion step that re-tags the `:main` image would avoid that.)
 
-![The v0.2.0 tag run – three green jobs](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/10-tag-run-green.png)
+![The v0.2.0 tag run – three green jobs](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/10-tag-run-green.png)
 
-![One image version with the tags 0.2.0, main and the commit SHA](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/11-ghcr-image-0.2.0.png)
+![One image version with the tags 0.2.0, main and the commit SHA](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/11-ghcr-image-0.2.0.png)
 
 **Artifacts.** The artifact `dotnet-unit-results` of the [tag run](https://github.com/ceciliagalvaoo/testing-demo/actions/runs/43020635489) was downloaded from the run page and unzipped to `C:\Users\Inteli\Downloads\dotnet-unit-results`:
 
@@ -393,9 +393,9 @@ dotnet-unit-results/
 
 The HTML report built in CI shows the same numbers as the local run in Task 1: 93.5 % line coverage (29 of 31 lines), 100 % branch coverage (18 of 18). The only red lines are again the two `decimal const` declarations of `LateFeeCalculator`.
 
-![Coverage report from the CI artifact – summary](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/12-artifact-coverage-summary.png)
+![Coverage report from the CI artifact – summary](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/12-artifact-coverage-summary.png)
 
-![Coverage report from the CI artifact – per class, opened from Downloads](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/lab7-evidence/13-artifact-coverage-classes.png)
+![Coverage report from the CI artifact – per class, opened from Downloads](https://raw.githubusercontent.com/ceciliagalvaoo/hospital-devops/main/docs/labs/lab07-testing/evidence/13-artifact-coverage-classes.png)
 
 **Expected result of 5.5.3 – first verified locally** with the same commands the pipeline runs (`On loan` instead of `Lent out`, image rebuilt):
 

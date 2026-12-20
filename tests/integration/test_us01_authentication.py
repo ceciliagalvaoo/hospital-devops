@@ -1,6 +1,6 @@
 """US-01 authentication cases not covered by the per-feature test modules (T-01.6, #10).
 
-The full map of US-01 cases to tests is in docs/testing/us-01-automated-tests.md.
+The full map of US-01 cases to tests is in docs/test-records/us-01-automated-tests.md.
 """
 
 import re

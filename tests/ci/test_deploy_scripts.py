@@ -1,6 +1,7 @@
 """Contract tests of the deployment environment and scripts of Lab 9, Task 7 (#289).
 
-They do not deploy anything: the deployments themselves are recorded in docs/lab9-evidence/.
+They do not deploy anything: the deployments themselves are recorded in
+docs/labs/lab09-delivery/evidence/.
 """
 
 import os

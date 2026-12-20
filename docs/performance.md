@@ -79,9 +79,9 @@ python scripts/loadtest.py --base-url http://127.0.0.1:8000 --password "$SEED_PA
 
 | Run | Page requests | Failed | Within 2 s | p50 | p95 | Max | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CI, run 50057698763 (#362) | 1,126 | 0 | 100% | 34 ms | 445 ms | 1,253 ms | [load-ci-50057698763.json](performance-evidence/load-ci-50057698763.json) |
-| CI, run 50069099478 (#364) | 1,181 | 0 | 100% | 10 ms | 252 ms | 614 ms | [load-ci-50069099478.json](performance-evidence/load-ci-50069099478.json) |
-| Developer machine, 2026-12-17, `main` at 90cb31c | 1,080 | 0 | 100% | 53 ms | 588 ms | 1,850 ms | [load-local-2026-12-17.json](performance-evidence/load-local-2026-12-17.json) |
+| CI, run 50057698763 (#362) | 1,126 | 0 | 100% | 34 ms | 445 ms | 1,253 ms | [load-ci-50057698763.json](evidence/performance/load-ci-50057698763.json) |
+| CI, run 50069099478 (#364) | 1,181 | 0 | 100% | 10 ms | 252 ms | 614 ms | [load-ci-50069099478.json](evidence/performance/load-ci-50069099478.json) |
+| Developer machine, 2026-12-17, `main` at 90cb31c | 1,080 | 0 | 100% | 53 ms | 588 ms | 1,850 ms | [load-local-2026-12-17.json](evidence/performance/load-local-2026-12-17.json) |
 
 NFR-01 is met with a wide margin: every page request finished within two seconds in every run, against a requirement of 95%.
 
@@ -96,8 +96,8 @@ All other pages had a 95th percentile under 0.9 seconds. The appointment list sh
 
 | Run | Crash 1 | Crash 2 | Crash 3 | Exit with code 0 | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| CI, run 50069099478 (#364) | 5.5 s | 5.5 s | 5.8 s | 6.9 s | [recovery-ci-50069099478.json](performance-evidence/recovery-ci-50069099478.json) |
-| Developer machine, 2026-12-17, `main` at 90cb31c | 5.8 s | 5.7 s | 5.9 s | 7.3 s | [recovery-local-2026-12-17.json](performance-evidence/recovery-local-2026-12-17.json) |
+| CI, run 50069099478 (#364) | 5.5 s | 5.5 s | 5.8 s | 6.9 s | [recovery-ci-50069099478.json](evidence/performance/recovery-ci-50069099478.json) |
+| Developer machine, 2026-12-17, `main` at 90cb31c | 5.8 s | 5.7 s | 5.9 s | 7.3 s | [recovery-local-2026-12-17.json](evidence/performance/recovery-local-2026-12-17.json) |
 
 NFR-02 is met: the application was healthy again in under 8 seconds every time, against a limit of 30.
 

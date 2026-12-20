@@ -2,7 +2,7 @@
 
 Report of Lab 11, Tasks 0 to 5 (#349, Sprint 4). A self-hosted runner must not serve a public repository, because any pull request from a fork could run code on the machine; this repository is public, so the experiments were made in the separate private repository `ceciliagalvaoo/runner-demo`, at commit `3ad18e6d75565c036662b909047f4809d3d747d4`. Task 3.5 and Task 6, the deployment of this project on a self-hosted runner, are #350.
 
-Date of the work: 2026-12-16 (all times in UTC unless noted). Because `runner-demo` is private, its files and the output of every run used here are copied into [lab11-evidence/](lab11-evidence/): the text evidence, one screenshot, and the runner image, Compose file and workflows in [lab11-evidence/runner-demo/](lab11-evidence/runner-demo/). The run links point to `runner-demo` and need access to it; their logs are in the evidence files named next to them.
+Date of the work: 2026-12-16 (all times in UTC unless noted). Because `runner-demo` is private, its files and the output of every run used here are copied into [evidence/](evidence/): the text evidence, one screenshot, and the runner image, Compose file and workflows in [lab11-evidence/runner-demo/](evidence/runner-demo/). The run links point to `runner-demo` and need access to it; their logs are in the evidence files named next to them.
 
 Machine: Windows with **WSL2** (Ubuntu 24.04.3 LTS, kernel `6.6.87.2-microsoft-standard-WSL2`, x86_64, 12 CPUs,
 7 GiB RAM in the WSL VM), `systemd=true`, **Docker Desktop 28.5.1** with WSL integration, git 2.43.0, gh 2.102.0.
@@ -10,7 +10,7 @@ User `inteli`, uid 1000; the Docker socket belongs to gid 1001.
 Runner release: **v2.339.1** (published 2026-12-16 14:41:58Z, the latest at the time).
 
 All run links have the form `https://github.com/ceciliagalvaoo/runner-demo/actions/runs/<id>`. Every number, message
-and id below comes from the files in [`evidence/`](lab11-evidence/); [`evidence/runs-list.txt`](lab11-evidence/runs-list.txt) lists
+and id below comes from the files in [`evidence/`](evidence/); [`evidence/runs-list.txt`](evidence/runs-list.txt) lists
 all runs.
 
 **Things that turned out differently from the lab text** (details in the sections):
@@ -41,7 +41,7 @@ curl -sI https://github.com | head -1            # HTTP/2 200
 curl -sI https://api.github.com | head -1        # HTTP/2 200
 ```
 
-Evidence: [`task0-preparation.txt`](lab11-evidence/task0-preparation.txt).
+Evidence: [`task0-preparation.txt`](evidence/task0-preparation.txt).
 
 ---
 
@@ -78,7 +78,7 @@ A token requested at 19:19:03Z had `expires_at` = `2026-12-16T21:19:03+01:00`, s
 **A configuration I redid.** The first `config.sh` ran in my interactive WSL shell. Its `.path` had **62 entries, 39 of
 them Windows folders** (`/mnt/c/...`, through WSL interop). Among them were the Windows `dotnet`, `nodejs` (which
 contains a shell script called `npm`), `Python313` and a JDK. Every job would have seen those
-([`task1-first-path.txt`](lab11-evidence/task1-first-path.txt)). So I removed the runner
+([`task1-first-path.txt`](evidence/task1-first-path.txt)). So I removed the runner
 (`./config.sh remove --token <remove-token>`) and configured it again from a clean, service-like environment:
 
 ```bash
@@ -92,7 +92,7 @@ On the way I noticed that **`env.sh` overwrites `.path` but only appends to `.en
 `LD_LIBRARY_PATH` of the first configuration. Lines 19–23 and 37 of `env.sh` show it, and so does the file itself. I
 deleted `.env` and ran `env.sh` again. The final files were `.path` =
 `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin` and `.env` = `LANG=en_US.UTF-8`.
-The folder before and after `config.sh` is in [`task1-folder-before-after.txt`](lab11-evidence/task1-folder-before-after.txt).
+The folder before and after `config.sh` is in [`task1-folder-before-after.txt`](evidence/task1-folder-before-after.txt).
 The new files are `.runner`, `.credentials`, `.credentials_rsaparams` (mode `600`), `.path`, `.env`, `svc.sh` and `_diag/`.
 
 **Run and verify (1.6).** `./run.sh` (same clean environment) printed `√ Connected to GitHub`,
@@ -104,7 +104,7 @@ $ gh api repos/ceciliagalvaoo/runner-demo/actions/runners --jq '.runners[] | {na
 ```
 
 After `Ctrl+C` (SIGINT), the runner printed `Exiting...` and its status was `offline`, but it stayed registered (id 3).
-Evidence: [`task1-install.txt`](lab11-evidence/task1-install.txt), [`task1-runner-api.txt`](lab11-evidence/task1-runner-api.txt).
+Evidence: [`task1-install.txt`](evidence/task1-install.txt), [`task1-runner-api.txt`](evidence/task1-runner-api.txt).
 
 **As a service (1.7).** `sudo` needs a password on this machine, so the repository owner ran this in a WSL terminal:
 
@@ -118,7 +118,7 @@ cd ~/actions-runner && sudo ./svc.sh install && sudo ./svc.sh start && sudo ./sv
 `RunnerService.js` → `Runner.Listener run --startuptype service`. The API showed `native-runner` `online`. The journal
 showed `runsvc.sh[...]: .path=/home/inteli/tools:...` and that a job ran
 (`Running job: missing-path` → `Succeeded`, run [49901773875](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49901773875)).
-`stop` and `uninstall` removed the unit again. Evidence: [`task1-service.txt`](lab11-evidence/task1-service.txt).
+`stop` and `uninstall` removed the unit again. Evidence: [`task1-service.txt`](evidence/task1-service.txt).
 
 **Remove (1.8).** I did it once in 1.5 (`√ Runner removed successfully`, `√ Removed .credentials`, `√ Removed .runner`),
 and again at the end (Task 5.5).
@@ -152,8 +152,8 @@ and again at the end (Task 5.5).
 
 ### What was done
 
-Files: [`runner-docker/Dockerfile`](lab11-evidence/runner-demo/runner-docker/Dockerfile), [`entrypoint.sh`](lab11-evidence/runner-demo/runner-docker/entrypoint.sh),
-[`docker-compose.yml`](lab11-evidence/runner-demo/runner-docker/docker-compose.yml), [`.env.example`](lab11-evidence/runner-demo/runner-docker/.env.example). They start
+Files: [`runner-docker/Dockerfile`](evidence/runner-demo/runner-docker/Dockerfile), [`entrypoint.sh`](evidence/runner-demo/runner-docker/entrypoint.sh),
+[`docker-compose.yml`](evidence/runner-demo/runner-docker/docker-compose.yml), [`.env.example`](evidence/runner-demo/runner-docker/.env.example). They start
 from the lab's files. The changes, each explained below, are a build argument `RUNNER_VERSION` in Compose, `tree` in
 the image (Task 4), a per-replica work folder (2.6), deregistration of stopped ephemeral runners (Task 5) and resource
 limits (5.4).
@@ -167,19 +167,19 @@ Administration: Read and write>`, `WORK_DIR=/home/inteli/runner-work`, `RUNNER_U
 `./bin/installdependencies.sh`:
 `Failed to fetch .../noble-updates/main/binary-amd64/Packages.gz  File has unexpected size (1915025 != 1915045). Mirror sync in progress?`
 → `Can't install dotnet core dependencies.` That was a transient Ubuntu mirror problem. The second build passed
-(`runner version: 2.339.1`, image 836 MB). Evidence: [`task2-build.txt`](lab11-evidence/task2-build.txt).
+(`runner version: 2.339.1`, image 836 MB). Evidence: [`task2-build.txt`](evidence/task2-build.txt).
 
 **Quick test without Compose and without the socket** (one-time `RUNNER_TOKEN`, `EPHEMERAL=1`): the runner
 `docker-f06fe983c784` came online with labels `self-hosted, Linux, X64, local, docker`. Run
 [49886729546](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49886729546) failed in "Can the job use Docker?"
 with `failed to connect to the docker API at unix:///var/run/docker.sock; ... no such file or directory`. Afterwards
 the ephemeral runner had deregistered itself and the `--rm` container was gone.
-Evidence: [`task2-quicktest.txt`](lab11-evidence/task2-quicktest.txt).
+Evidence: [`task2-quicktest.txt`](evidence/task2-quicktest.txt).
 
 **Compose (2.4).** `docker compose build && docker compose up -d`. The log showed `Connected to GitHub`,
 `Current runner version: '2.339.1'`, `Listening for Jobs`. The API showed `docker-85593fa718d3` `online`, labels
 `self-hosted, Linux, X64, local, docker`, next to `native-runner`. `docker compose ps` showed `runner-docker-runner-1 ...
-Up 25 seconds`. Evidence: [`task2-compose.txt`](lab11-evidence/task2-compose.txt).
+Up 25 seconds`. Evidence: [`task2-compose.txt`](evidence/task2-compose.txt).
 
 **Scale (2.6).** `docker compose up -d --scale runner=3` gave three runners online: `docker-1b54ead040b3`,
 `docker-f207eecc75c4` and `docker-f30e4e8ec20b`. I started three jobs at once. They ran in parallel, one per runner,
@@ -206,7 +206,7 @@ After rebuilding, three parallel jobs all succeeded, with workspaces `/home/inte
 ([49888930504](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888930504),
 [49888942037](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888942037),
 [49888951350](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49888951350)).
-Evidence: [`task2-scale.txt`](lab11-evidence/task2-scale.txt).
+Evidence: [`task2-scale.txt`](evidence/task2-scale.txt).
 
 ### Questions
 
@@ -253,7 +253,7 @@ Evidence: [`task2-scale.txt`](lab11-evidence/task2-scale.txt).
 
 ## Task 3: Run a workflow on the runner
 
-The workflow is [`.github/workflows/runner-demo.yml`](lab11-evidence/runner-demo/workflows/runner-demo.yml), as in the lab. Later I added
+The workflow is [`.github/workflows/runner-demo.yml`](evidence/runner-demo/workflows/runner-demo.yml), as in the lab. Later I added
 the choice `local` to the `target` input for 3.4.4 (commit `4fba3cc`).
 
 ### 3.2 Native runner
@@ -267,7 +267,7 @@ the choice `local` to the `target` input for 3.4.4 (commit `4fba3cc`).
 ```
 
 **Set up job:** `Current runner version: '2.339.1'`, `Runner name: 'native-runner'`, `Runner group name: 'Default'`,
-`Machine name: 'Notebook-0398'`. The step output is in [`task3-native-run.txt`](lab11-evidence/task3-native-run.txt).
+`Machine name: 'Notebook-0398'`. The step output is in [`task3-native-run.txt`](evidence/task3-native-run.txt).
 
 ### 3.3 Docker runner
 
@@ -277,7 +277,7 @@ the choice `local` to the `target` input for 3.4.4 (commit `4fba3cc`).
 `docker compose logs` shows the job, `Removed .credentials`, `Removed .runner`, and then a new registration with
 `Listening for Jobs`. But `docker ps` showed the **same container id** `85593fa718d3` with "Up 22 seconds": the container
 was **restarted, not re-created**, so the runner name did not change either. The `alpine` container of the Docker step
-does not appear in `docker ps -a` because the step uses `--rm`. Evidence: [`task3-docker-run.txt`](lab11-evidence/task3-docker-run.txt).
+does not appear in `docker ps -a` because the step uses `--rm`. Evidence: [`task3-docker-run.txt`](evidence/task3-docker-run.txt).
 
 | | Native runner | Docker runner |
 |---|---|---|
@@ -305,8 +305,8 @@ does not appear in `docker ps -a` because the step uses `--rm`. Evidence: [`task
    `$HOME`, survives. After `docker compose up -d --force-recreate` (new id `1b54ead040b3`, `restarts=0`), the counter was
    **1** again ([49887731477](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49887731477)). A really clean
    container per job needs re-creation, not a restart: an outer loop of `docker run --rm`, or a controller such as
-   Actions Runner Controller. Evidence: [`task3-docker-counter.txt`](lab11-evidence/task3-docker-counter.txt),
-   [`task3-native-counter.txt`](lab11-evidence/task3-native-counter.txt).
+   Actions Runner Controller. Evidence: [`task3-docker-counter.txt`](evidence/task3-docker-counter.txt),
+   [`task3-native-counter.txt`](evidence/task3-native-counter.txt).
 2. **Workspaces.** `ls ~/actions-runner/_work` → `_actions _PipelineMapping runner-demo _temp _tool`.
    `ls -A ~/actions-runner/_work/runner-demo/runner-demo` → `.git .gitattributes .github .gitignore hello.sh runner-docker`.
    On the host, `$WORK_DIR` (`~/runner-work`) had the same layout plus one folder per replica, all owned by uid 1000
@@ -323,7 +323,7 @@ does not appear in `docker ps -a` because the step uses `--rm`. Evidence: [`task
    **in the queue** until native was free and started at 20:55:55Z. GitHub gives a job to any idle runner whose labels
    contain all the requested labels. When all such runners are busy, the job waits. Two of the native runs failed in
    the Docker step because of the credential-helper problem of Task 4; the image had been removed by the maintenance
-   job of Task 5.3. Evidence: [`task3-label-routing.txt`](lab11-evidence/task3-label-routing.txt).
+   job of Task 5.3. Evidence: [`task3-label-routing.txt`](evidence/task3-label-routing.txt).
 
 ### Questions
 
@@ -358,7 +358,7 @@ does not appear in `docker ps -a` because the step uses `--rm`. Evidence: [`task
 ### 4.1 Missing dependency (ICU)
 
 In a throw-away `ubuntu:24.04` container, as root with `RUNNER_ALLOW_RUNASROOT=1`, with nothing registered
-([`task4-icu.txt`](lab11-evidence/task4-icu.txt)):
+([`task4-icu.txt`](evidence/task4-icu.txt)):
 
 ```text
 ldconfig -p | grep -c libicu   → 0
@@ -379,9 +379,9 @@ The ICU error is gone and the token is rejected instead, which is expected for `
 
 ### 4.2 The scenarios
 
-Workflow: [`.github/workflows/runner-problems.yml`](lab11-evidence/runner-demo/workflows/runner-problems.yml). I extended it with
+Workflow: [`.github/workflows/runner-problems.yml`](evidence/runner-demo/workflows/runner-problems.yml). I extended it with
 `needs-root-fixed`, `container-job` and the `DOTNET_INSTALL_DIR` fix. All logs are in
-[`task4-scenarios.txt`](lab11-evidence/task4-scenarios.txt).
+[`task4-scenarios.txt`](evidence/task4-scenarios.txt).
 
 | # | Scenario / runner | Symptom (log line) | Cause | Fix and successful run |
 |---|---|---|---|---|
@@ -393,7 +393,7 @@ Workflow: [`.github/workflows/runner-problems.yml`](lab11-evidence/runner-demo/w
 | 6 | `no-matching-runner` ([49895716716](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49895716716)) | after 60 s the job is `"status":"queued"`, `"labels":["self-hosted","gpu"]`, `"runner_name":""` (the UI shows *Waiting for a runner to pick up this job...*) | no online runner has **all** labels (`native-runner` and `docker-432f4564f656` were online) | `gh run cancel` → `cancelled`; fix the label or register a runner with `gpu` |
 
 **What else happened in scenario 5** (evidence in the same file and in
-[`task4-docker-credentials.txt`](lab11-evidence/task4-docker-credentials.txt)):
+[`task4-docker-credentials.txt`](evidence/task4-docker-credentials.txt)):
 
 - The first two native runs ([49892539208](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49892539208),
   [49892641847](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49892641847)) failed **before** any conflict:
@@ -414,7 +414,7 @@ Workflow: [`.github/workflows/runner-problems.yml`](lab11-evidence/runner-demo/w
 
 ### 4.3 The `PATH` problem in detail
 
-Evidence: [`task4-path.txt`](lab11-evidence/task4-path.txt), [`task1-service.txt`](lab11-evidence/task1-service.txt).
+Evidence: [`task4-path.txt`](evidence/task4-path.txt), [`task1-service.txt`](evidence/task1-service.txt).
 
 ```bash
 mkdir -p ~/tools && printf '#!/bin/sh\necho "mytool works"\n' > ~/tools/mytool && chmod +x ~/tools/mytool
@@ -438,7 +438,7 @@ fix (`./env.sh` + restart) is right for the service. For `./run.sh` the restart 
 
 ### 4.4 The path trap in detail
 
-Evidence: [`task4-volume-trap.txt`](lab11-evidence/task4-volume-trap.txt). Before the experiment, `/home/runner` did not exist
+Evidence: [`task4-volume-trap.txt`](evidence/task4-volume-trap.txt). Before the experiment, `/home/runner` did not exist
 on the WSL host.
 
 1. Changed `RUNNER_WORKDIR: /home/runner/work` and the volume to `- ${WORK_DIR}:/home/runner/work`.
@@ -454,7 +454,7 @@ on the WSL host.
 The same trap also hit a part that the same-path mapping does not cover. In the container job on the Docker runner,
 the runner mounts its `externals` folder with `-v "/home/runner/actions-runner/externals":"/__e":ro`, a path that exists
 only inside the runner container. The daemon created `/home/runner/actions-runner/externals` empty on the host
-([`task4-container-job.txt`](lab11-evidence/task4-container-job.txt)). The `run:` step did not need it. A JavaScript action
+([`task4-container-job.txt`](evidence/task4-container-job.txt)). The `run:` step did not need it. A JavaScript action
 inside a container job on this runner would not find its Node.js there; I did not test this.
 
 ### 4.6 A container job
@@ -518,7 +518,7 @@ on a Linux runner, and on the Docker runner it works only thanks to the same-pat
 `gh api .../actions/runners --jq '.runners[] | "\(.name)\t\(.status)\tbusy=\(.busy)"'` listed the online runners and
 also **five offline `docker-*` registrations**. The last `Runner_*.log` and `docker compose logs --tail 30 runner` show
 the sessions and jobs. `journalctl -u "actions.runner.*"` was used while the service was installed (Task 1.7).
-Evidence: [`task5-observe.txt`](lab11-evidence/task5-observe.txt).
+Evidence: [`task5-observe.txt`](evidence/task5-observe.txt).
 
 **Stale registrations and a change to the entry point.** The offline registrations came from ephemeral containers
 that were stopped by `--force-recreate` or `--scale runner=1` before they ran a job. The lab's entry point deregisters
@@ -533,7 +533,7 @@ previous registration.
 
 ### 5.2 Update
 
-Evidence: [`task5-update.txt`](lab11-evidence/task5-update.txt). The latest release was already 2.339.1, so I first built an
+Evidence: [`task5-update.txt`](evidence/task5-update.txt). The latest release was already 2.339.1, so I first built an
 image with the previous release to see an update:
 
 | Step | `Current runner version` |
@@ -546,12 +546,12 @@ An auto-update inside an ephemeral container would be lost on the next re-creati
 
 ### 5.3 Keep the disk clean
 
-[`runner-maintenance.yml`](lab11-evidence/runner-demo/workflows/runner-maintenance.yml) as in the lab, run with
+[`runner-maintenance.yml`](evidence/runner-demo/workflows/runner-maintenance.yml) as in the lab, run with
 `gh workflow run runner-maintenance.yml` on the native runner
 ([49899724432](https://github.com/ceciliagalvaoo/runner-demo/actions/runs/49899724432)). The Docker host is shared with
 other projects. Before running it, I listed what it would remove (stopped containers of other projects and many unused
 images), and the repository owner decided to run it as written. Evidence:
-[`task5-maintenance.txt`](lab11-evidence/task5-maintenance.txt).
+[`task5-maintenance.txt`](evidence/task5-maintenance.txt).
 
 | | Disk before | Disk after |
 |---|---|---|
@@ -572,13 +572,13 @@ images; they are meant for a dedicated runner host.
 `cpus: 2` and `mem_limit: 4g` in `docker-compose.yml`. `docker inspect` → `NanoCpus=2000000000 Memory=4294967296`.
 Under load from three `yes` processes in the container, `docker stats` showed
 `runner-docker-runner-1  197.56%  40.07MiB / 4GiB`: capped at two CPUs of the machine's 12, with a 4 GiB memory limit
-(the WSL VM has 7 GiB). Evidence: [`task5-limits.txt`](lab11-evidence/task5-limits.txt).
+(the WSL VM has 7 GiB). Evidence: [`task5-limits.txt`](evidence/task5-limits.txt).
 
 ### 5.5 Remove everything cleanly
 
-Evidence: [`task5-remove.txt`](lab11-evidence/task5-remove.txt). Before the removal, both runners were online on the
+Evidence: [`task5-remove.txt`](evidence/task5-remove.txt). Before the removal, both runners were online on the
 **Settings → Actions → Runners** page, next to the stale registrations explained in 5.1
-([`task1-2-runners-online.png`](lab11-evidence/task1-2-runners-online.png)).
+([`task1-2-runners-online.png`](evidence/task1-2-runners-online.png)).
 
 ```bash
 cd runner-docker && docker compose down          # the entry point deregistered docker-10523ff689b1 itself
@@ -621,12 +621,12 @@ Task 4.4, was removed. The lab's own files outside the repository (`~/actions-ru
 
 ## Task 3.5 and Task 6: The project's deployments on a self-hosted runner
 
-Done in this repository (#350) with the runner `hospital-deploy`, installed as a service on the same machine; the guide is [self-hosted-runner.md](self-hosted-runner.md) and the evidence [task6-runner.txt](lab11-evidence/task6-runner.txt) and [task6-deployments.txt](lab11-evidence/task6-deployments.txt).
+Done in this repository (#350) with the runner `hospital-deploy`, installed as a service on the same machine; the guide is [self-hosted-runner.md](../../self-hosted-runner.md) and the evidence [task6-runner.txt](evidence/task6-runner.txt) and [task6-deployments.txt](evidence/task6-deployments.txt).
 
-- **Which jobs run where.** Every build, test and image job stays on GitHub-hosted runners: they run on pull requests, also from forks, and need a clean, reproducible machine. Only `deploy.yml` follows `DEPLOY_RUNNER`, and a weekly `runner-maintenance.yml` cleans the runner ([self-hosted-runner.md](self-hosted-runner.md) §1 and §5).
+- **Which jobs run where.** Every build, test and image job stays on GitHub-hosted runners: they run on pull requests, also from forks, and need a clean, reproducible machine. Only `deploy.yml` follows `DEPLOY_RUNNER`, and a weekly `runner-maintenance.yml` cleans the runner ([self-hosted-runner.md](../../self-hosted-runner.md) §1 and §5).
 - **Security.** The repository is public, so the runner has only the label `hospital-deploy` (`--no-default-labels`), and the workflows of every external fork pull request need approval.
 - **The lifecycle on the runner.** Deployments to `test` ran on `hospital-deploy` (`Machine name: 'Notebook-0398'`), and `0.4.0` was deployed to `production` from the tag `v0.4.0` after the required reviewer approved it (run [50041760683](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50041760683)).
-- **What the runner revealed.** `deploy.yml` had been written for runners that are thrown away: the second deployment to `test` failed with `password authentication failed`, and no rollback was possible, because the checkout had removed the deployment record (run [50040296682](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50040296682)). After the fix, two deployments in a row passed and the unhealthy drill rolled back. These and three other problems are in [self-hosted-runner.md](self-hosted-runner.md) §6.
+- **What the runner revealed.** `deploy.yml` had been written for runners that are thrown away: the second deployment to `test` failed with `password authentication failed`, and no rollback was possible, because the checkout had removed the deployment record (run [50040296682](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50040296682)). After the fix, two deployments in a row passed and the unhealthy drill rolled back. These and three other problems are in [self-hosted-runner.md](../../self-hosted-runner.md) §6.
 - **The rest of the lifecycle.** The merge of #359 deployed `main` to `test` on the runner, with 0 of 140 requests lost in the blue-green switch (run [50048368547](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50048368547)), and the maintenance workflow removed only the three unused images of this project (run [50049897089](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50049897089)).
-- **`DEPLOY_RUNNER` after the lab** is `ubuntu-latest` again, and the runner, its service and the environments on the machine were removed, because a laptop is not always online and the repository is public ([self-hosted-runner.md](self-hosted-runner.md) §7, [task6-after-the-lab.txt](lab11-evidence/task6-after-the-lab.txt)).
+- **`DEPLOY_RUNNER` after the lab** is `ubuntu-latest` again, and the runner, its service and the environments on the machine were removed, because a laptop is not always online and the repository is public ([self-hosted-runner.md](../../self-hosted-runner.md) §7, [task6-after-the-lab.txt](evidence/task6-after-the-lab.txt)).
 

@@ -238,7 +238,7 @@ flowchart LR
 | Container smoke | `tests/smoke/` | `ci/test.sh smoke`, `Container` job | the Compose stack built from the Dockerfile, black-box journeys over HTTP against the image that is published (#217), the monitoring stack: requests counted by Prometheus, the container metrics and the Grafana dashboard (#160),, the load test of NFR-01 with 20 users on the demo dataset (#152) and the crash and recovery test of NFR-02 (#154) |
 | Published image | `tests/published/` | `ci/test.sh published`, `Verify image` job | the image pulled from GHCR |
 
-The `Coverage` job fails below 100 % line and branch coverage of `app/`, combined over the unit and integration tests (`.coveragerc`, #216, #309). The tests hash passwords with bcrypt cost 4 instead of the application's 12, except the tests that check the cost and the end-to-end tests (`tests/conftest.py`, #313). The test plan is [testing.md](testing.md); manual checks and the map of tests per story are in `docs/testing/`.
+The `Coverage` job fails below 100 % line and branch coverage of `app/`, combined over the unit and integration tests (`.coveragerc`, #216, #309). The tests hash passwords with bcrypt cost 4 instead of the application's 12, except the tests that check the cost and the end-to-end tests (`tests/conftest.py`, #313). The test plan is [test-plan.md](test-plan.md); manual checks and the map of tests per story are in `docs/test-records/`.
 
 ## 7. Configuration
 
@@ -298,7 +298,7 @@ No secret is stored in the repository or the image. Without `CSRF_SECRET` the CS
 
 ## 9. Not yet implemented
 
-These parts of the planned architecture belong to later sprints:
+Every required user story is implemented. These optional stories of the backlog were not selected in the four sprints:
 
-- Reactivation of a deactivated staff account: the optional story US-27 (#275), in the backlog, selected when capacity remains.
-- An automatic restart policy and the recovery check (NFR-02), performance tests (NFR-01) and monitoring with a metrics dashboard (NFR-07), in US-25 and US-26 (Sprint 4). The application records its request metrics (#157), Prometheus collects them with the container metrics of cAdvisor (#158), and Grafana shows them on a dashboard (#159); the checks against the running stack follow.
+- Reactivation of a deactivated staff account: US-27 (#275).
+- Filters of the appointment calendar, the medical records and the staff accounts (US-19 #97, US-20 #125, US-21 #24), the calendar of a doctor (US-28, #338) and an addendum to a medical record (US-29, #343).

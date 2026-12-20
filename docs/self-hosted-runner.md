@@ -1,6 +1,6 @@
 # Self-hosted deployment runner
 
-How the deployments of this project run on a self-hosted runner (Lab 11, Task 6, #350): which jobs run where, how the runner is installed, operated and removed, and the problems met. The experiments behind it are in [runner-lab.md](runner-lab.md); the pipeline itself is in [pipeline.md](pipeline.md). Evidence: [task6-runner.txt](lab11-evidence/task6-runner.txt), [task6-deployments.txt](lab11-evidence/task6-deployments.txt) and [task6-after-the-lab.txt](lab11-evidence/task6-after-the-lab.txt).
+How the deployments of this project run on a self-hosted runner (Lab 11, Task 6, #350): which jobs run where, how the runner is installed, operated and removed, and the problems met. The experiments behind it are in [Lab 11 report](labs/lab11-runners/report.md); the pipeline itself is in [pipeline.md](pipeline.md). Evidence: [task6-runner.txt](labs/lab11-runners/evidence/task6-runner.txt), [task6-deployments.txt](labs/lab11-runners/evidence/task6-deployments.txt) and [task6-after-the-lab.txt](labs/lab11-runners/evidence/task6-after-the-lab.txt).
 
 **Current state (2026-12-17):** the lab is over, `DEPLOY_RUNNER` is `ubuntu-latest` and no self-hosted runner is registered (§7). The sections below describe how the runner was set up and operated, to repeat it on another machine.
 
@@ -58,7 +58,7 @@ gh variable set DEPLOY_RUNNER --body hospital-deploy
 | logs | `journalctl -u actions.runner.ceciliagalvaoo-hospital-devops.hospital-deploy.service -f`; `~/hospital-runner/_diag/` |
 | restart | `sudo ./svc.sh stop && sudo ./svc.sh start` |
 | what is deployed | `docker ps --filter name=hospital-`; `cat _work/hospital-devops/hospital-devops/deploy/.deployed-{test,prod}` |
-| change the tools' `PATH` | change it in a clean shell, run `./env.sh`, restart the service (only the service reads `.path`: [runner-lab.md](runner-lab.md) §4.3) |
+| change the tools' `PATH` | change it in a clean shell, run `./env.sh`, restart the service (only the service reads `.path`: [Lab 11 report](labs/lab11-runners/report.md) §4.3) |
 | update | `sudo ./svc.sh stop`, download and verify the new release into the same folder over the old one (the registration in `.runner` and `.credentials` stays), `sudo ./svc.sh start`; the runner also updates itself when GitHub requires a newer version |
 
 **When the runner is offline**, a deployment waits in the queue ("Waiting for a runner to pick up this job") and `main` is not deployed. Either start the machine, or move the deployments back with `gh variable set DEPLOY_RUNNER --body ubuntu-latest` and run the waiting run again.
@@ -71,7 +71,7 @@ gh variable set DEPLOY_RUNNER --body hospital-deploy
 - dangling layers (`docker image prune`);
 - runner logs in `_diag` older than 14 days.
 
-It removes nothing else, because the machine is shared: in Lab 11, `docker system prune --all` with a filter on age also deleted the images and stopped containers of other projects ([runner-lab.md](runner-lab.md) §5.3).
+It removes nothing else, because the machine is shared: in Lab 11, `docker system prune --all` with a filter on age also deleted the images and stopped containers of other projects ([Lab 11 report](labs/lab11-runners/report.md) §5.3).
 
 ## 6. Problems met in this project, and their fixes
 
@@ -90,7 +90,7 @@ It removes nothing else, because the machine is shared: in Lab 11, `docker syste
 | the unhealthy drill | [50041139567](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50041139567) | rolled back to `sha-fe7d067` |
 | the maintenance | [50049897089](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50049897089) | removed `sha-68ec30c`, `sha-fe7d067` and the drill's image; kept the images in use; images 25 → 21 (4.04 GB → 3.90 GB), containers and volumes unchanged |
 
-The runner is a personal laptop: it is not always on, and the repository is public. So after the lab, on 2026-12-17 ([task6-after-the-lab.txt](lab11-evidence/task6-after-the-lab.txt)):
+The runner is a personal laptop: it is not always on, and the repository is public. So after the lab, on 2026-12-17 ([task6-after-the-lab.txt](labs/lab11-runners/evidence/task6-after-the-lab.txt)):
 
 - `DEPLOY_RUNNER` was set back to `ubuntu-latest`, so `main` is deployed again to an ephemeral environment on a GitHub-hosted runner (Option A in [pipeline.md](pipeline.md) §8) and is never stuck waiting for an offline machine. The maintenance workflow is then skipped.
 - The runner was removed (the API lists 0 runners), with its folder and its Docker configuration: `sudo ./svc.sh stop && sudo ./svc.sh uninstall`, then `./config.sh remove --token "$(gh api -X POST repos/ceciliagalvaoo/hospital-devops/actions/runners/remove-token --jq .token)"`, and the environments on the machine, first, with `docker compose --project-name hospital-<test|prod> --env-file .env --file deploy/compose.yml down --volumes` in the runner's workspace.

@@ -1,6 +1,6 @@
 # Deployment
 
-How the application is deployed, which strategies it uses and why, and how to go back to a previous version. It is the result of Lab 9, Task 7 (#289–#292); the scripts are in [`deploy/`](../deploy/README.md) and the measurements in [`docs/lab9-evidence/`](lab9-evidence/).
+How the application is deployed, which strategies it uses and why, and how to go back to a previous version. It is the result of Lab 9, Task 7 (#289–#292); the scripts are in [`deploy/`](../deploy/README.md) and the measurements in [`docs/labs/lab09-delivery/evidence/`](labs/lab09-delivery/evidence/).
 
 ## 1. What is deployed
 
@@ -54,22 +54,22 @@ Blue and green share one database, and the regular deployment rolls back to the 
 
 A rename, for example, is an expand (add the new column and copy the data), a deployment that writes both, and a contract (drop the old column) in a later release.
 
-**What a rollback can and cannot do.** The migrations run forward only; a rollback deploys the previous image but does not undo a migration. A version **older than the schema** cannot be deployed with the regular script: its migration step does not know the newer revision (`Can't locate revision identified by '0006'`), and the script rolls back to the version it replaced ([evidence](lab9-evidence/task7-regular-older-than-schema.txt)). With blue-green this does not affect the rollback, because the previous environment is still running and the switch does not run migrations. Going further back than the previous environment is a **forward fix**: release a new version instead.
+**What a rollback can and cannot do.** The migrations run forward only; a rollback deploys the previous image but does not undo a migration. A version **older than the schema** cannot be deployed with the regular script: its migration step does not know the newer revision (`Can't locate revision identified by '0006'`), and the script rolls back to the version it replaced ([evidence](labs/lab09-delivery/evidence/task7-regular-older-than-schema.txt)). With blue-green this does not affect the rollback, because the previous environment is still running and the switch does not run migrations. Going further back than the previous environment is a **forward fix**: release a new version instead.
 
 ## 5. Evidence
 
 | Measurement | Result | Evidence |
 | --- | --- | --- |
-| Promotion from `test` to `prod` | `0.4.0-dev.174` deployed and verified in `test` while `prod` stayed on `0.3.0`, then promoted | [task7-regular-promotion.txt](lab9-evidence/task7-regular-promotion.txt) |
-| Downtime of a regular deployment | 32 and 36 requests without an answer at one request per 0.1 s: about 3.2 s and 3.6 s | [task7-regular-downtime.txt](lab9-evidence/task7-regular-downtime.txt) |
-| A failed regular deployment | rolled back automatically, after about 58 s without service | [task7-regular-rollback.txt](lab9-evidence/task7-regular-rollback.txt) |
-| A version older than the schema | refused by its migration step and rolled back | [task7-regular-older-than-schema.txt](lab9-evidence/task7-regular-older-than-schema.txt) |
-| Blue-green deployment under traffic | 400 requests, none failed: 240 answered by blue, then 160 by green | [task7-bluegreen-switch.txt](lab9-evidence/task7-bluegreen-switch.txt) |
-| Blue-green rollback | one switch in 2.8 s, no failed request | [task7-bluegreen-rollback.txt](lab9-evidence/task7-bluegreen-rollback.txt) |
-| A failed blue-green deployment | the switch refused; users received 536 answers, all HTTP 200 | [task7-bluegreen-rollback.txt](lab9-evidence/task7-bluegreen-rollback.txt) |
-| Sessions and open forms across a switch | sessions kept; open forms accepted with the shared `CSRF_SECRET`, refused without it | [task7-bluegreen-sessions.txt](lab9-evidence/task7-bluegreen-sessions.txt) |
+| Promotion from `test` to `prod` | `0.4.0-dev.174` deployed and verified in `test` while `prod` stayed on `0.3.0`, then promoted | [task7-regular-promotion.txt](labs/lab09-delivery/evidence/task7-regular-promotion.txt) |
+| Downtime of a regular deployment | 32 and 36 requests without an answer at one request per 0.1 s: about 3.2 s and 3.6 s | [task7-regular-downtime.txt](labs/lab09-delivery/evidence/task7-regular-downtime.txt) |
+| A failed regular deployment | rolled back automatically, after about 58 s without service | [task7-regular-rollback.txt](labs/lab09-delivery/evidence/task7-regular-rollback.txt) |
+| A version older than the schema | refused by its migration step and rolled back | [task7-regular-older-than-schema.txt](labs/lab09-delivery/evidence/task7-regular-older-than-schema.txt) |
+| Blue-green deployment under traffic | 400 requests, none failed: 240 answered by blue, then 160 by green | [task7-bluegreen-switch.txt](labs/lab09-delivery/evidence/task7-bluegreen-switch.txt) |
+| Blue-green rollback | one switch in 2.8 s, no failed request | [task7-bluegreen-rollback.txt](labs/lab09-delivery/evidence/task7-bluegreen-rollback.txt) |
+| A failed blue-green deployment | the switch refused; users received 536 answers, all HTTP 200 | [task7-bluegreen-rollback.txt](labs/lab09-delivery/evidence/task7-bluegreen-rollback.txt) |
+| Sessions and open forms across a switch | sessions kept; open forms accepted with the shared `CSRF_SECRET`, refused without it | [task7-bluegreen-sessions.txt](labs/lab09-delivery/evidence/task7-bluegreen-sessions.txt) |
 | Deployment in the pipeline | run 46754282271 on `main`: `sha-934466f` deployed regularly and with blue-green, 131 requests, none failed; run 46752554095: a missing version fails the job | [ci.md](development/ci.md) |
-| The rollback procedure of §6, followed as written | the previous version live again, every check HTTP 200; step 6.1 revised after the first run (§6.4) | [task7-rollback-procedure.txt](lab9-evidence/task7-rollback-procedure.txt), [first run](lab9-evidence/task7-rollback-procedure-first.txt) |
+| The rollback procedure of §6, followed as written | the previous version live again, every check HTTP 200; step 6.1 revised after the first run (§6.4) | [task7-rollback-procedure.txt](labs/lab09-delivery/evidence/task7-rollback-procedure.txt), [first run](labs/lab09-delivery/evidence/task7-rollback-procedure-first.txt) |
 
 ## 6. Rollback procedure
 
@@ -117,4 +117,4 @@ Write in the work log what was deployed, what failed, which version runs now and
 
 ### 6.4 The procedure, followed once
 
-The procedure was followed on 2026-12-01 in the blue-green environment, after a deployment of `sha-934466f` over `0.4.0-dev.176`. The first time ([task7-rollback-procedure-first.txt](lab9-evidence/task7-rollback-procedure-first.txt)), the rollback worked in 1.8 s, but step 6.1 showed `live: green` while a single request was still answered by blue: it was sent right after the deployment's switch, before nginx's old workers had finished (measured: 0.16 s to 0.21 s). Step 6.1 now sends several requests and explains the difference. The revised procedure was then followed from the start as written ([task7-rollback-procedure.txt](lab9-evidence/task7-rollback-procedure.txt)): the status and the requests agreed on green, the switch to blue took effect, and every request of 6.3 answered HTTP 200 from blue. The browser login of 6.3 was not done in that run: the environment had just been created and production images do not seed accounts, so there was no staff account; the requests and the log of the live environment were the checks.
+The procedure was followed on 2026-12-01 in the blue-green environment, after a deployment of `sha-934466f` over `0.4.0-dev.176`. The first time ([task7-rollback-procedure-first.txt](labs/lab09-delivery/evidence/task7-rollback-procedure-first.txt)), the rollback worked in 1.8 s, but step 6.1 showed `live: green` while a single request was still answered by blue: it was sent right after the deployment's switch, before nginx's old workers had finished (measured: 0.16 s to 0.21 s). Step 6.1 now sends several requests and explains the difference. The revised procedure was then followed from the start as written ([task7-rollback-procedure.txt](labs/lab09-delivery/evidence/task7-rollback-procedure.txt)): the status and the requests agreed on green, the switch to blue took effect, and every request of 6.3 answered HTTP 200 from blue. The browser login of 6.3 was not done in that run: the environment had just been created and production images do not seed accounts, so there was no staff account; the requests and the log of the live environment were the checks.

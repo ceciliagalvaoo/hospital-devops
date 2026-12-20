@@ -10,7 +10,7 @@ Browsers: Chromium, Firefox and WebKit of Playwright 1.66.1. WebKit needs system
 in WSL, so the WebKit runs (and every visual test) were done in the official image
 `mcr.microsoft.com/playwright:v1.66.1-noble`, the same image the CI job runs in.
 
-All terminal outputs and screenshots referred to below are copied into [`lab12-evidence/`](lab12-evidence/); the HTML reports and screenshots of this project's runs (Task 5) are in [`lab12-evidence/project/`](lab12-evidence/project/).
+All terminal outputs and screenshots referred to below are copied into [`evidence/`](evidence/); the HTML reports and screenshots of this project's runs (Task 5) are in [`lab12-evidence/project/`](evidence/project/).
 
 ---
 
@@ -39,13 +39,13 @@ npx playwright test                                # → 1 passed
 - I added TypeScript (`npm run typecheck` → `tsc --noEmit`, strict mode) because the Playwright runner strips
   types without checking them. CI runs it too.
 
-Smoke test: [`task0-smoke.txt`](lab12-evidence/task0-smoke.txt) — `1 passed`.
+Smoke test: [`task0-smoke.txt`](evidence/task0-smoke.txt) — `1 passed`.
 
 ### Exploring the site by hand
 
 I walked through the whole "Try / Observe" table with a small script (`scripts/explore.mjs`, which drives a
 browser the same way I did by hand and prints what it sees), and checked the API with `curl`.
-Outputs: [`task0-exploration.txt`](lab12-evidence/task0-exploration.txt), [`task0-api-curl.txt`](lab12-evidence/task0-api-curl.txt);
+Outputs: [`task0-exploration.txt`](evidence/task0-exploration.txt), [`task0-api-curl.txt`](evidence/task0-api-curl.txt);
 screenshots `task0-home.png`, `task0-toast.png`, `task0-cart.png`, `task0-checkout-errors.png`,
 `task0-about.png`, `task0-bug-total.png`.
 
@@ -71,7 +71,7 @@ screenshots `task0-home.png`, `task0-toast.png`, `task0-cart.png`, `task0-checko
 Codegen needs a display and somebody clicking. To get its answer from this WSL session I used the generator that
 codegen and the inspector's *Pick locator* use (exposed as `window.playwright.generateLocator()` when a page runs
 with `PWDEBUG=console`), on the elements of the exercise: search "dune", add it to the cart, open the cart
-(`scripts/codegen-locators.mjs`, output [`task0-codegen-locators.txt`](lab12-evidence/task0-codegen-locators.txt)):
+(`scripts/codegen-locators.mjs`, output [`task0-codegen-locators.txt`](evidence/task0-codegen-locators.txt)):
 
 | Element | Locator chosen by the generator | Would I keep it? |
 |---------|---------------------------------|------------------|
@@ -126,7 +126,7 @@ npx playwright test tests/products.spec.ts     # → 9 passed (evidence/task1-pr
 
 ### 1.4 Break it on purpose
 
-**1. Strict mode violation** ([`task1-break1-strict-mode.txt`](lab12-evidence/task1-break1-strict-mode.txt)):
+**1. Strict mode violation** ([`task1-break1-strict-mode.txt`](evidence/task1-break1-strict-mode.txt)):
 
 ```
 Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Add to cart' }) resolved to 6 elements:
@@ -144,9 +144,9 @@ The locator resolved to **6** elements. The message lists each one and **suggest
 
 | `beforeEach` | Result | Time | Evidence |
 |---|---|---|---|
-| `waitForTimeout(300)` | **80 passed** | 1.3 min | [`task1-break2-sleep-300.txt`](lab12-evidence/task1-break2-sleep-300.txt) |
-| `waitForTimeout(700)` | 80 passed | 1.1 min | [`task1-break2-sleep-700.txt`](lab12-evidence/task1-break2-sleep-700.txt) |
-| original web-first wait | 80 passed | 1.3 min | [`task1-break2-webfirst-baseline.txt`](lab12-evidence/task1-break2-webfirst-baseline.txt) |
+| `waitForTimeout(300)` | **80 passed** | 1.3 min | [`task1-break2-sleep-300.txt`](evidence/task1-break2-sleep-300.txt) |
+| `waitForTimeout(700)` | 80 passed | 1.1 min | [`task1-break2-sleep-700.txt`](evidence/task1-break2-sleep-700.txt) |
+| original web-first wait | 80 passed | 1.3 min | [`task1-break2-webfirst-baseline.txt`](evidence/task1-break2-webfirst-baseline.txt) |
 
 Even 300 ms did not fail. The reason is that **every test of the group continues with an auto-waiting action
 or a web-first assertion** (`fill` waits for the search box, `toHaveText` retries), so the sleep protects
@@ -158,8 +158,8 @@ machine noise (the three runs are within ±0.2 min), which is itself an argument
 web-first wait was put back.
 
 **3. A non-retrying assertion** — `expect(await page.getByRole('article').count()).toBe(6)` right after `goto`,
-`--repeat-each=5` ([`task1-break3-non-retrying.txt`](lab12-evidence/task1-break3-non-retrying.txt),
-screenshot [`task1-break3-non-retrying-failure.png`](lab12-evidence/task1-break3-non-retrying-failure.png)):
+`--repeat-each=5` ([`task1-break3-non-retrying.txt`](evidence/task1-break3-non-retrying.txt),
+screenshot [`task1-break3-non-retrying-failure.png`](evidence/task1-break3-non-retrying-failure.png)):
 
 ```
 ✘ … (5 of 5)
@@ -178,7 +178,7 @@ later, so it reads 0 every time and `expect(0).toBe(6)` has nothing to retry. Th
 BUG=sort npx playwright test tests/products.spec.ts --trace on
 ```
 
-→ 8 passed, **1 failed**: "sorts by price from high to low" ([`task1-bug-sort-run.txt`](lab12-evidence/task1-bug-sort-run.txt)).
+→ 8 passed, **1 failed**: "sorts by price from high to low" ([`task1-bug-sort-run.txt`](evidence/task1-bug-sort-run.txt)).
 
 ```
 Error: expect(locator).toHaveText(expected) failed
@@ -192,10 +192,10 @@ Locator: getByRole('article').locator('.price')
   ]
 ```
 
-Screenshots: report list [`task1-bug-sort-report-list.png`](lab12-evidence/task1-bug-sort-report-list.png), the
-failed test [`task1-bug-sort-report-test.png`](lab12-evidence/task1-bug-sort-report-test.png), trace at the failing
-assertion [`task1-bug-sort-trace-initial.png`](lab12-evidence/task1-bug-sort-trace-initial.png) and the DOM after
-"Select option" [`task1-bug-sort-trace-select-after.png`](lab12-evidence/task1-bug-sort-trace-select-after.png).
+Screenshots: report list [`task1-bug-sort-report-list.png`](evidence/task1-bug-sort-report-list.png), the
+failed test [`task1-bug-sort-report-test.png`](evidence/task1-bug-sort-report-test.png), trace at the failing
+assertion [`task1-bug-sort-trace-initial.png`](evidence/task1-bug-sort-trace-initial.png) and the DOM after
+"Select option" [`task1-bug-sort-trace-select-after.png`](evidence/task1-bug-sort-trace-select-after.png).
 Without `BUG` the same file passes (9 passed).
 
 **Bug report — "Price (high to low)" sorts from low to high**
@@ -216,11 +216,11 @@ npx playwright test --project=chromium --ui-host=127.0.0.1 --ui-port=9324     # 
 node scripts/ui-mode-shots.mjs
 ```
 
-- [`task0-ui-mode.png`](lab12-evidence/task0-ui-mode.png): the test tree of UI mode.
-- [`task1-ui-mode-timeline.png`](lab12-evidence/task1-ui-mode-timeline.png): "search finds books by title and by
+- [`task0-ui-mode.png`](evidence/task0-ui-mode.png): the test tree of UI mode.
+- [`task1-ui-mode-timeline.png`](evidence/task1-ui-mode-timeline.png): "search finds books by title and by
   author" run in UI mode (passed). The `test.step`s "by title", "by author" and "no results" appear as groups. The
   action `Fill "martin"` is selected, with the DOM snapshot (search box highlighted) and its source line.
-- [`task1-ui-mode-pick-locator.png`](lab12-evidence/task1-ui-mode-pick-locator.png): **Pick locator** on the search box
+- [`task1-ui-mode-pick-locator.png`](evidence/task1-ui-mode-pick-locator.png): **Pick locator** on the search box
   proposes `getByRole('searchbox', { name: 'Search books' })`, with its ARIA snapshot `- searchbox "Search books"`.
 
 That locator is better than the given `getByLabel('Search books')`: role + name is priority 1 and also checks that
@@ -266,7 +266,7 @@ npx playwright test tests/login.spec.ts tests/cart.spec.ts tests/checkout.spec.t
 
 ### Two given tests were fragile — found on the first run
 
-First run: **2 failed, 23 passed** ([`task2-first-run-two-given-tests-fail.txt`](lab12-evidence/task2-first-run-two-given-tests-fail.txt)):
+First run: **2 failed, 23 passed** ([`task2-first-run-two-given-tests-fail.txt`](evidence/task2-first-run-two-given-tests-fail.txt)):
 
 1. **"rejects no country"** (data-driven) — a **fragile test**, deterministic:
    ```
@@ -283,7 +283,7 @@ First run: **2 failed, 23 passed** ([`task2-first-run-two-given-tests-fail.txt`]
    appeared). It passes whenever the steps take more than 3 s. Fix: pick the toast by its text,
    `getByTestId('toast').filter({ hasText: 'Promo applied' })`.
 
-After the fixes: **25 passed** ([`task2-pass.txt`](lab12-evidence/task2-pass.txt)).
+After the fixes: **25 passed** ([`task2-pass.txt`](evidence/task2-pass.txt)).
 
 ### The planted total bug
 
@@ -291,8 +291,8 @@ After the fixes: **25 passed** ([`task2-pass.txt`](lab12-evidence/task2-pass.txt
 BUG=total npx playwright test tests/cart.spec.ts
 ```
 
-→ 6 passed, **2 failed** ([`task2-bug-total-run.txt`](lab12-evidence/task2-bug-total-run.txt), screenshot
-[`task2-bug-total-failure.png`](lab12-evidence/task2-bug-total-failure.png)):
+→ 6 passed, **2 failed** ([`task2-bug-total-run.txt`](evidence/task2-bug-total-run.txt), screenshot
+[`task2-bug-total-failure.png`](evidence/task2-bug-total-failure.png)):
 
 ```
 ✘ the cart total reflects the quantity
@@ -422,7 +422,7 @@ projects depend on it; if a test is run without its dependency (`--no-deps`), de
 Rewritten tests: `products.pom.spec.ts` (sort low→high, in stock only, add to cart, and search by author with the
 locator from Pick locator) and
 `checkout.pom.spec.ts` (the happy path, and express + promo total) — 6 passed
-([`task4-2-page-objects.txt`](lab12-evidence/task4-2-page-objects.txt)). The original versions stay in Task 1/2 files
+([`task4-2-page-objects.txt`](evidence/task4-2-page-objects.txt)). The original versions stay in Task 1/2 files
 for comparison.
 
 ### 4.3 Browsers, devices and tags
@@ -430,7 +430,7 @@ for comparison.
 Four projects (`chromium`, `firefox`, `webkit`, `mobile` = Pixel 7), each depending on `setup`.
 `@smoke` on 7 tests: home page lists books, loading → books, add to cart, cart total, correct login, place an
 order, API order flow (`npx playwright test --grep @smoke --project=chromium` → 8 passed incl. setup,
-[`task4-3-smoke.txt`](lab12-evidence/task4-3-smoke.txt)).
+[`task4-3-smoke.txt`](evidence/task4-3-smoke.txt)).
 
 **Results per project** (66 tests per project + setup at the time of the CI runs; the Pick-locator test added afterwards makes 67):
 
@@ -442,9 +442,9 @@ order, API order flow (`npx playwright test --grep @smoke --project=chromium` �
 | webkit | not runnable (missing system libraries, needs `sudo`) | 66 / 66 passed | 66 / 66 passed |
 | mobile (Pixel 7) | 61 / 61 passed¹ | 66 / 66 passed | 66 / 66 passed |
 
-¹ run before the visual, isolation and flaky files existed ([`task4-3-local-chromium-firefox-mobile.txt`](lab12-evidence/task4-3-local-chromium-firefox-mobile.txt));
-Docker: [`task4-6-ci-like-docker-run.txt`](lab12-evidence/task4-6-ci-like-docker-run.txt) (265 passed) and
-[`task4-3-docker-all-projects.txt`](lab12-evidence/task4-3-docker-all-projects.txt) (245 passed, before the visual files).
+¹ run before the visual, isolation and flaky files existed ([`task4-3-local-chromium-firefox-mobile.txt`](evidence/task4-3-local-chromium-firefox-mobile.txt));
+Docker: [`task4-6-ci-like-docker-run.txt`](evidence/task4-6-ci-like-docker-run.txt) (265 passed) and
+[`task4-3-docker-all-projects.txt`](evidence/task4-3-docker-all-projects.txt) (245 passed, before the visual files).
 
 **Explaining the differences:**
 
@@ -466,7 +466,7 @@ Docker: [`task4-6-ci-like-docker-run.txt`](lab12-evidence/task4-6-ci-like-docker
 ### 4.4 Parallelism, isolation, retries and flaky tests
 
 **1. Shared state.** `there are no orders yet` passed **alone** and failed in the **full suite** three times
-out of three, with a *different* number each time ([`task4-4-1-shared-state-bad.txt`](lab12-evidence/task4-4-1-shared-state-bad.txt)):
+out of three, with a *different* number each time ([`task4-4-1-shared-state-bad.txt`](evidence/task4-4-1-shared-state-bad.txt)):
 
 ```
 alone:        ✓ there are no orders yet                   (2 passed)
@@ -477,10 +477,10 @@ full, run 3:  ✘ Expected length: 0   Received length: 7
 
 Fixed in `tests/isolation.spec.ts`: the test creates its own order with a unique name (project, worker, repeat,
 retry, timestamp) and asserts `toContainEqual(objectContaining({ orderNumber, name }))` — 3/3 full runs green
-([`task4-4-1-shared-state-fixed.txt`](lab12-evidence/task4-4-1-shared-state-fixed.txt)).
+([`task4-4-1-shared-state-fixed.txt`](evidence/task4-4-1-shared-state-fixed.txt)).
 
 **2. Flaky tests.** The whole suite with `--repeat-each=10 --project=chromium`: **621 passed, 0 failed, 0 flaky**
-in 3.6 min ([`task4-4-2-repeat-each-10-suite.txt`](lab12-evidence/task4-4-2-repeat-each-10-suite.txt)).
+in 3.6 min ([`task4-4-2-repeat-each-10-suite.txt`](evidence/task4-4-2-repeat-each-10-suite.txt)).
 
 The flaky test on purpose (`goto` → `waitForTimeout(700)` → `expect(await …count()).toBe(6)`):
 
@@ -491,8 +491,8 @@ The flaky test on purpose (`goto` → `waitForTimeout(700)` → `expect(await �
 | 650 ms | 3 / 20 failed | 3 / 20 failed |
 | 600 ms | 15 / 20 failed | 16 / 20 failed |
 
-([`task4-4-2-flaky-repeat-each-20.txt`](lab12-evidence/task4-4-2-flaky-repeat-each-20.txt),
-[`task4-4-2-flaky-margin.txt`](lab12-evidence/task4-4-2-flaky-margin.txt); every failure is `Received: 0`.)
+([`task4-4-2-flaky-repeat-each-20.txt`](evidence/task4-4-2-flaky-repeat-each-20.txt),
+[`task4-4-2-flaky-margin.txt`](evidence/task4-4-2-flaky-margin.txt); every failure is `Received: 0`.)
 
 Explanation: after `goto` returns, the page asks `/api/me`, then `/api/products`, which answers **700 ms**
 later, and then renders. The sleep of 700 ms starts *at about the same moment* as that 700 ms delay, so the
@@ -500,29 +500,29 @@ later, and then renders. The sleep of 700 ms starts *at about the same moment* a
 result. Anything that delays the page a bit — more workers sharing the CPU (12 workers → 1 failure at 700 ms),
 a slower CI machine — tips it over. The margin measurement shows the edge is between 650 and 700 ms on this
 computer. Fix: `await expect(page.getByRole('article')).toHaveCount(6)` → **20/20 with 6 and with 12 workers**
-([`task4-4-2-flaky-fixed.txt`](lab12-evidence/task4-4-2-flaky-fixed.txt)); it stays in `tests/flaky.spec.ts` with
+([`task4-4-2-flaky-fixed.txt`](evidence/task4-4-2-flaky-fixed.txt)); it stays in `tests/flaky.spec.ts` with
 the history in a comment.
 
 **3. Retries and traces.** I changed one expected text on purpose (`'Could not load the books!'` in "shows an
 error when the network fails") and added a temporary test that fails only on its first attempt, then ran
-`npx playwright test --project=chromium --retries=1` ([`task4-4-3-retries-run.txt`](lab12-evidence/task4-4-3-retries-run.txt)):
+`npx playwright test --project=chromium --retries=1` ([`task4-4-3-retries-run.txt`](evidence/task4-4-3-retries-run.txt)):
 **1 failed, 1 flaky, 63 passed**. Both changes were reverted.
 
-Report: [`task4-4-3-report-failed-flaky.png`](lab12-evidence/task4-4-3-report-failed-flaky.png),
-the flaky test with "Run ✘ / Retry #1 ✓" [`task4-4-3-report-flaky-test.png`](lab12-evidence/task4-4-3-report-flaky-test.png).
+Report: [`task4-4-3-report-failed-flaky.png`](evidence/task4-4-3-report-failed-flaky.png),
+the flaky test with "Run ✘ / Retry #1 ✓" [`task4-4-3-report-flaky-test.png`](evidence/task4-4-3-report-flaky-test.png).
 Trace of the retry (recorded because of `trace: 'on-first-retry'`):
 
-- the failing action: `Expect "toHaveText" getByRole('alert')`, 5.0 s, error badge — [`task4-4-3-trace-failing-action.png`](lab12-evidence/task4-4-3-trace-failing-action.png)
-- DOM before/after `Navigate`: [`task4-4-3-trace-dom-before-navigate.png`](lab12-evidence/task4-4-3-trace-dom-before-navigate.png),
-  [`task4-4-3-trace-dom-after.png`](lab12-evidence/task4-4-3-trace-dom-after.png), [`task4-4-3-trace-dom-before.png`](lab12-evidence/task4-4-3-trace-dom-before.png)
+- the failing action: `Expect "toHaveText" getByRole('alert')`, 5.0 s, error badge — [`task4-4-3-trace-failing-action.png`](evidence/task4-4-3-trace-failing-action.png)
+- DOM before/after `Navigate`: [`task4-4-3-trace-dom-before-navigate.png`](evidence/task4-4-3-trace-dom-before-navigate.png),
+  [`task4-4-3-trace-dom-after.png`](evidence/task4-4-3-trace-dom-after.png), [`task4-4-3-trace-dom-before.png`](evidence/task4-4-3-trace-dom-before.png)
   — the banner reads "Could not load the books." (with a period), which is the actual cause
-- network tab: `products GET canceled … aborted` (the route), `me 200`, `app.js 200` — [`task4-4-3-trace-network.png`](lab12-evidence/task4-4-3-trace-network.png)
-- console tab: `Failed to load resource: net::ERR_CONNECTION_FAILED` — [`task4-4-3-trace-console.png`](lab12-evidence/task4-4-3-trace-console.png)
+- network tab: `products GET canceled … aborted` (the route), `me 200`, `app.js 200` — [`task4-4-3-trace-network.png`](evidence/task4-4-3-trace-network.png)
+- console tab: `Failed to load resource: net::ERR_CONNECTION_FAILED` — [`task4-4-3-trace-console.png`](evidence/task4-4-3-trace-console.png)
 
 A test that passes on the retry is **not** a good test: it failed once for no change in the code. The retry
 keeps the pipeline moving, but the report labels it *flaky* precisely so that it is fixed.
 
-**4. Workers** ([`task4-4-4-workers.txt`](lab12-evidence/task4-4-4-workers.txt)):
+**4. Workers** ([`task4-4-4-workers.txt`](evidence/task4-4-4-workers.txt)):
 
 | `--project=chromium` | run 1 | run 2 |
 |---|---|---|
@@ -531,7 +531,7 @@ keeps the pipeline moving, but the report labels it *flaky* precisely so that it
 
 ≈ 2.8× faster with 4 workers. To show the danger, I added a temporary test that assumes "the next order number
 is `ORD-(1001 + number of orders)`" (count, do something else for 700 ms, create)
-([`task4-4-4-shared-state-workers.txt`](lab12-evidence/task4-4-4-shared-state-workers.txt)):
+([`task4-4-4-shared-state-workers.txt`](evidence/task4-4-4-shared-state-workers.txt)):
 
 ```
 --workers=1 : 3/3 passed   (twice)
@@ -560,7 +560,7 @@ I looked at the eight baselines before committing them (`tests/visual.spec.ts-sn
 how the unreadable header buttons were noticed. Only Linux baselines exist: they are what CI checks, and CI runs
 in the same image.
 
-Changing `.card { border: 1px solid #ccc }` to `#c33` ([`task4-5-css-change-fails.txt`](lab12-evidence/task4-5-css-change-fails.txt)):
+Changing `.card { border: 1px solid #ccc }` to `#c33` ([`task4-5-css-change-fails.txt`](evidence/task4-5-css-change-fails.txt)):
 
 ```
 ✘ the book card looks as expected          812 pixels (ratio 0.02 of all image pixels) are different.
@@ -568,8 +568,8 @@ Changing `.card { border: 1px solid #ccc }` to `#c33` ([`task4-5-css-change-fail
 ✓ the main navigation has the expected structure       ← the ARIA snapshot does not care about colours
 ```
 
-Report with expected / actual / diff: [`task4-5-report-visual-diff.png`](lab12-evidence/task4-5-report-visual-diff.png),
-side by side: [`task4-5-report-visual-side-by-side.png`](lab12-evidence/task4-5-report-visual-side-by-side.png); the raw
+Report with expected / actual / diff: [`task4-5-report-visual-diff.png`](evidence/task4-5-report-visual-diff.png),
+side by side: [`task4-5-report-visual-side-by-side.png`](evidence/task4-5-report-visual-side-by-side.png); the raw
 images `task4-5-dune-card-expected.png`, `-actual.png`, `-diff.png`. The CSS was restored.
 
 ### 4.6 CI
@@ -590,8 +590,8 @@ Runs:
 
 - **Green run (main, push of `912bd83`):** <https://github.com/ceciliagalvaoo/playwright-demo/actions/runs/50659851257>
   — **265 passed** in 2.9 min: setup 1, chromium 66, firefox 66, webkit 66, mobile 66; the visual baselines
-  created in Docker matched on the first CI run. Log: [`task4-6-ci-green-run-log.txt`](lab12-evidence/task4-6-ci-green-run-log.txt),
-  page: [`task4-6-ci-green-run.png`](lab12-evidence/task4-6-ci-green-run.png).
+  created in Docker matched on the first CI run. Log: [`task4-6-ci-green-run-log.txt`](evidence/task4-6-ci-green-run-log.txt),
+  page: [`task4-6-ci-green-run.png`](evidence/task4-6-ci-green-run.png).
 - **Red run (failing pull request):** PR <https://github.com/ceciliagalvaoo/playwright-demo/pull/1>
   (branch `demo/failing-test`, one commit changing the smoke test to expect "Dune Messiah"), run
   <https://github.com/ceciliagalvaoo/playwright-demo/actions/runs/50660591279> — **4 failed, 261 passed**: the
@@ -602,14 +602,14 @@ Runs:
   Expected substring: "Dune Messiah"
   Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
   ```
-  Log: [`task4-6-ci-red-run-log.txt`](lab12-evidence/task4-6-ci-red-run-log.txt); pages:
-  [`task4-6-ci-red-run.png`](lab12-evidence/task4-6-ci-red-run.png), [`task4-6-ci-red-pr-checks.png`](lab12-evidence/task4-6-ci-red-pr-checks.png).
+  Log: [`task4-6-ci-red-run-log.txt`](evidence/task4-6-ci-red-run-log.txt); pages:
+  [`task4-6-ci-red-run.png`](evidence/task4-6-ci-red-run.png), [`task4-6-ci-red-pr-checks.png`](evidence/task4-6-ci-red-pr-checks.png).
 - **Downloaded reports** (`gh run download <run id> -n playwright-report -D <folder>`, then
-  `npx playwright show-report <folder>/playwright-report`): green [`task4-6-ci-green-report.png`](lab12-evidence/task4-6-ci-green-report.png)
-  (265 passed, 0 failed, 0 flaky); red [`task4-6-ci-red-report.png`](lab12-evidence/task4-6-ci-red-report.png) and the
-  failed test [`task4-6-ci-red-report-test.png`](lab12-evidence/task4-6-ci-red-report-test.png). Trace of the retry, opened from
+  `npx playwright show-report <folder>/playwright-report`): green [`task4-6-ci-green-report.png`](evidence/task4-6-ci-green-report.png)
+  (265 passed, 0 failed, 0 flaky); red [`task4-6-ci-red-report.png`](evidence/task4-6-ci-red-report.png) and the
+  failed test [`task4-6-ci-red-report-test.png`](evidence/task4-6-ci-red-report-test.png). Trace of the retry, opened from
   the artifact with `npx playwright show-trace test-results/smoke-the-home-page-lists-the-books-chromium-retry1/trace.zip`:
-  [`task4-6-ci-red-trace.png`](lab12-evidence/task4-6-ci-red-trace.png) — the failing `toContainText` on `getByTestId('book-4')`
+  [`task4-6-ci-red-trace.png`](evidence/task4-6-ci-red-trace.png) — the failing `toContainText` on `getByTestId('book-4')`
   with the Dune card highlighted, showing the actual title "Dune".
 
 **Required check:** branch protection on `main` requires the status check **`ui-tests`** (the job name), with
@@ -664,26 +664,26 @@ Task 5 was done in this repository, in #378, #379 and the browser test of US-18 
 
 | Step of Task 5 | Where |
 |---|---|
-| 1. Plan of three stories (US-04 booking, US-11 rescheduling, US-17 patient deactivation): scenario, preconditions, locators, what makes the test pass | [ui-tests.md](ui-tests.md) §2–§4 |
-| 2. Structure: a login once per role saved with `storage_state` (the role of the setup project), page objects (`LoginPage`, `AppointmentsPage`, `AppointmentForm`), fixtures for accounts, doctors, patients and clean-up, `data-testid` only where role, label and text are not enough | [ui-tests.md](ui-tests.md) §1, [`tests/e2e/conftest.py`](../tests/e2e/conftest.py), [`tests/e2e/pages.py`](../tests/e2e/pages.py) |
-| 3. Network control and data through the API | [`tests/e2e/test_network_and_api.py`](../tests/e2e/test_network_and_api.py): what the edit form sends (`page.expect_request`), a save answered two seconds late (`page.route`), the stylesheet failing to load (`route.abort`); a patient and an appointment created through the JSON API with `page.request` |
+| 1. Plan of three stories (US-04 booking, US-11 rescheduling, US-17 patient deactivation): scenario, preconditions, locators, what makes the test pass | [ui-tests.md](../../ui-tests.md) §2–§4 |
+| 2. Structure: a login once per role saved with `storage_state` (the role of the setup project), page objects (`LoginPage`, `AppointmentsPage`, `AppointmentForm`), fixtures for accounts, doctors, patients and clean-up, `data-testid` only where role, label and text are not enough | [ui-tests.md](../../ui-tests.md) §1, [`tests/e2e/conftest.py`](../../../tests/e2e/conftest.py), [`tests/e2e/pages.py`](../../../tests/e2e/pages.py) |
+| 3. Network control and data through the API | [`tests/e2e/test_network_and_api.py`](../../../tests/e2e/test_network_and_api.py): what the edit form sends (`page.expect_request`), a save answered two seconds late (`page.route`), the stylesheet failing to load (`route.abort`); a patient and an appointment created through the JSON API with `page.request` |
 | 4. Two browsers and a smoke subset | every test in Chromium, the `ui_smoke` subset (11 cases) also in Firefox |
-| 5. In the CI pipeline with the report as an artifact | the `E2E` job of [ci.yml](../.github/workflows/ci.yml), against the container of the image built for the commit, before the image is published; an HTML report per browser in the artifact `test-results-e2e` on every run, screenshots, videos and traces of failed tests in `playwright-results` ([pipeline.md](pipeline.md)) |
-| 6. A bug found by the tests, in the format of Task 2 | [ui-tests.md](ui-tests.md) §5, and below |
+| 5. In the CI pipeline with the report as an artifact | the `E2E` job of [ci.yml](../../../.github/workflows/ci.yml), against the container of the image built for the commit, before the image is published; an HTML report per browser in the artifact `test-results-e2e` on every run, screenshots, videos and traces of failed tests in `playwright-results` ([pipeline.md](../../pipeline.md)) |
+| 6. A bug found by the tests, in the format of Task 2 | [ui-tests.md](../../ui-tests.md) §5, and below |
 
 The pages send no requests from JavaScript, so there is no loading or empty state of a client to mock, as the lab suggests for a single-page site. Network control is used instead for what a server-rendered page can get wrong: the data a form sends, a slow answer, and a resource that fails.
 
-**Green pipeline with the Playwright report:** the `main` run [50676277848](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50676277848) (commit `7bbde66`, the merge of #124), every job successful, including Publish, Verify image and Deploy to test. Its HTML reports are kept in [lab12-evidence/project/](lab12-evidence/project/):
+**Green pipeline with the Playwright report:** the `main` run [50676277848](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50676277848) (commit `7bbde66`, the merge of #124), every job successful, including Publish, Verify image and Deploy to test. Its HTML reports are kept in [lab12-evidence/project/](evidence/project/):
 
 | Browser | Tests | Result | Report |
 |---|---|---|---|
-| Chromium | every `e2e` test | 58 passed, 1 skipped (the deliberate failure, which runs only on request), in 55 s | [`e2e-chromium.html`](lab12-evidence/project/e2e-chromium.html), [screenshot](lab12-evidence/project/e2e-chromium-report.png) |
-| Firefox | `e2e and ui_smoke` | 11 passed, in 23 s | [`e2e-firefox.html`](lab12-evidence/project/e2e-firefox.html), [screenshot](lab12-evidence/project/e2e-firefox-report.png) |
+| Chromium | every `e2e` test | 58 passed, 1 skipped (the deliberate failure, which runs only on request), in 55 s | [`e2e-chromium.html`](evidence/project/e2e-chromium.html), [screenshot](evidence/project/e2e-chromium-report.png) |
+| Firefox | `e2e and ui_smoke` | 11 passed, in 23 s | [`e2e-firefox.html`](evidence/project/e2e-firefox.html), [screenshot](evidence/project/e2e-firefox-report.png) |
 | WebKit | not run | needs system libraries installed with administrator rights, as in Task 0 | |
 
 On the developer's computer the whole suite also passed in Firefox (50 tests, 2026-12-20, before the tests of #379 and #124 were added).
 
-**What changed with the structure of Task 4** ([ui-tests.md](ui-tests.md) §1):
+**What changed with the structure of Task 4** ([ui-tests.md](../../ui-tests.md) §1):
 
 - Logging in once per role: the 50 tests took 115 s before and 84 s after on the developer's computer; in CI, where a login is fast, the tests went from 50.7 s (PR #382) to 47.1 s (PR #383). The same answer as Task 4.1: the saved state saves little when logging in is cheap.
 - As in Task 4 (question 1), a test that logs out must not use the saved state: logging out ends the session on the server. The first run with saved logins showed it, when the account test logged out the saved administrator and every later administrator test failed; the tests that log out log in through the form.
@@ -697,4 +697,4 @@ On the developer's computer the whole suite also passed in Firefox (50 tests, 20
 - **Evidence:** the small-screen test visited every page with empty lists only. `test_small_screen.py::test_lists_with_rows_and_actions_fit_a_320_px_screen` fails without the fix ("the appointment list with rows for the receptionist scrolls horizontally") and passes with it.
 - **Fix:** `.results { position: relative; }` in `app/static/styles.css`.
 
-A second finding, not a bug: the browser test of the CSV export (#124) showed that browsers submit the line breaks of a text area as CRLF, so consultation notes are saved and exported with CRLF line breaks ([us-18-automated-tests.md](testing/us-18-automated-tests.md)).
+A second finding, not a bug: the browser test of the CSV export (#124) showed that browsers submit the line breaks of a text area as CRLF, so consultation notes are saved and exported with CRLF line breaks ([us-18-automated-tests.md](../../test-records/us-18-automated-tests.md)).

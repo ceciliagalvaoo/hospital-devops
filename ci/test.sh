@@ -5,7 +5,7 @@
 #   unit          tests that need no database (pure rules, pages with a fake session, the
 #                 workflow contract); coverage data in test-reports/unit.coverage
 #   integration   tests that use the PostgreSQL test database (TEST_DATABASE_URL, or the
-#                 test-db service of compose.yaml); coverage data in test-reports/integration.coverage
+#                 test-db service of docker-compose.yml); coverage data in test-reports/integration.coverage
 #   e2e           Playwright browser tests, against BASE_URL when it is set (the running
 #                 container, see ci/container.sh), otherwise against a server started in the test
 #                 process. E2E_BROWSER chooses the browser (chromium by default; it must be
