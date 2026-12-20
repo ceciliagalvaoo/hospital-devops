@@ -3,10 +3,15 @@
 Reproduces #202: a long login in the home page heading made the page wider than the screen.
 """
 
+from datetime import date, timedelta
+from datetime import time as clock
+
 import pytest
 from playwright.sync_api import Page
+from sqlalchemy.orm import Session
 
-from app.models import Role
+from app.models import Appointment, Patient, Role
+from tests.e2e.browser import log_in
 
 pytestmark = pytest.mark.e2e
 
@@ -58,3 +63,35 @@ def test_long_login_fits_a_320_px_screen(page: Page, e2e_long_login_account):
     page.wait_for_url("**/")
 
     assert_fits(page, "the home page with a 64-character login")
+
+
+def test_lists_with_rows_and_actions_fit_a_320_px_screen(
+    signed_in, page: Page, unlinked_doctor_account, booked_appointments, patient_name, db_engine
+):
+    """Reproduces the defect found in #379: with appointments in the list, the hidden texts of
+    the "Change", "Cancel" and "Record consultation" links widened the page to 657 px, although
+    the table itself scrolls inside its region. The empty lists of the test above fit."""
+    with Session(db_engine) as session:
+        patient = Patient(full_name=f"{patient_name} Ana", date_of_birth=date(1990, 5, 17))
+        session.add_all(
+            [
+                Appointment(
+                    patient=patient,
+                    doctor_id=booked_appointments,
+                    appointment_date=day,
+                    start_time=clock(9),
+                    reason="Synthetic follow-up visit",
+                )
+                for day in (date.today(), date.today() + timedelta(days=7))
+            ]
+        )
+        session.commit()
+    reception = signed_in(Role.RECEPTIONIST)
+    log_in(page, unlinked_doctor_account)  # the doctor of the appointments
+    for browser_page, who in ((reception, "receptionist"), (page, "doctor")):
+        browser_page.set_viewport_size(SMALL_SCREEN)
+        browser_page.goto("/appointments")
+        assert browser_page.get_by_role("row").count() == 3, "the header and two appointments"
+        assert_fits(browser_page, f"the appointment list with rows for the {who}")
+    reception.goto(f"/patients?q={patient_name}")
+    assert_fits(reception, "the patient search with a result")

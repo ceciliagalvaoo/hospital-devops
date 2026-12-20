@@ -286,6 +286,9 @@ input[type="search"] {
 
 .results {
   overflow-x: auto;
+  /* The containing block of the hidden link texts of the table (.visually-hidden, absolutely
+     positioned), so that they scroll with it instead of widening the page (#379). */
+  position: relative;
 }
 
 table {
