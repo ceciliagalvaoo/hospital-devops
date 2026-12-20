@@ -1,0 +1,16 @@
+### run 1: npx playwright test --workers=4 (UI login in every checkout test)
+  56 passed (29.5s)
+real	0m40.741s
+### run 2: npx playwright test --workers=4 (UI login in every checkout test)
+  56 passed (26.7s)
+real	0m37.805s
+### run 3: npx playwright test --workers=4 (UI login in every checkout test)
+  56 passed (35.6s)
+real	0m42.464s
+### checkout + network files only, run 3 times
+  24 passed (22.3s)
+real	0m31.560s
+  24 passed (18.4s)
+real	0m24.620s
+  24 passed (16.1s)
+real	0m22.956s

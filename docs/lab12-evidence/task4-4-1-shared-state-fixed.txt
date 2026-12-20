@@ -1,0 +1,12 @@
+### full suite, run 1: npx playwright test --project=chromium
+  ✓  33 [chromium] › tests/isolation.spec.ts:10:1 › my new order is in the list of orders (82ms)
+  63 passed (27.7s)
+### full suite, run 2: npx playwright test --project=chromium
+  ✓  33 [chromium] › tests/isolation.spec.ts:10:1 › my new order is in the list of orders (70ms)
+  63 passed (27.1s)
+### full suite, run 3: npx playwright test --project=chromium
+  ✓  33 [chromium] › tests/isolation.spec.ts:10:1 › my new order is in the list of orders (86ms)
+  63 passed (28.3s)
+### alone
+  ✓  2 [chromium] › tests/isolation.spec.ts:10:1 › my new order is in the list of orders (279ms)
+  2 passed (9.6s)

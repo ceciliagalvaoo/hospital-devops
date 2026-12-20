@@ -1,0 +1,4 @@
+### npx playwright test tests/flaky.spec.ts --project=chromium --repeat-each=20 --workers=6
+  21 passed (22.1s)
+### npx playwright test tests/flaky.spec.ts --project=chromium --repeat-each=20 --workers=12
+  21 passed (16.7s)

@@ -1,0 +1,27 @@
+### npx playwright test tests/flaky.spec.ts --project=chromium --repeat-each=20
+
+Running 21 tests using 6 workers
+
+  ✓   1 [setup] › tests/auth.setup.ts:6:1 › sign in once and save the state (517ms)
+  ✓   3 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (2.0s)
+  ✓   5 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.9s)
+  ✓   4 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (2.0s)
+  ✓   6 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (2.0s)
+  ✓   2 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (2.1s)
+  ✓   7 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.7s)
+  ✓   9 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.7s)
+  ✓  10 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.8s)
+  ✓   8 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (2.1s)
+  ✓  12 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.8s)
+  ✓  11 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.9s)
+  ✓  13 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.6s)
+  ✓  14 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.8s)
+  ✓  16 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.8s)
+  ✓  15 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.8s)
+  ✓  17 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.6s)
+  ✓  18 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.4s)
+  ✓  19 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.3s)
+  ✓  20 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.4s)
+  ✓  21 [chromium] › tests/flaky.spec.ts:4:1 › the list has six books (flaky on purpose) (1.3s)
+
+  21 passed (27.6s)

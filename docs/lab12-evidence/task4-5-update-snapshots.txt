@@ -1,0 +1,32 @@
+### docker run ... mcr.microsoft.com/playwright:v1.66.1-noble npx playwright test tests/visual.spec.ts --update-snapshots
+
+Running 13 tests using 6 workers
+
+  ✓   1 [setup] › tests/auth.setup.ts:6:1 › sign in once and save the state (462ms)
+  ✓   5 [chromium] › tests/visual.spec.ts:22:1 › the main navigation has the expected structure (516ms)
+A snapshot doesn't exist at /work/tests/visual.spec.ts-snapshots/dune-card-chromium-linux.png, writing actual.
+  ✓   6 [chromium] › tests/visual.spec.ts:8:1 › the book card looks as expected (1.7s)
+A snapshot doesn't exist at /work/tests/visual.spec.ts-snapshots/book-list-chromium-linux.png, writing actual.
+  ✓   2 [chromium] › tests/visual.spec.ts:13:1 › the book list looks as expected, with the toast masked (2.0s)
+  ✓   3 [firefox] › tests/visual.spec.ts:22:1 › the main navigation has the expected structure (6.2s)
+A snapshot doesn't exist at /work/tests/visual.spec.ts-snapshots/dune-card-firefox-linux.png, writing actual.
+  ✓   4 [firefox] › tests/visual.spec.ts:8:1 › the book card looks as expected (7.1s)
+A snapshot doesn't exist at /work/tests/visual.spec.ts-snapshots/book-list-firefox-linux.png, writing actual.
+  ✓  10 [webkit] › tests/visual.spec.ts:22:1 › the main navigation has the expected structure (3.5s)
+  ✓   7 [firefox] › tests/visual.spec.ts:13:1 › the book list looks as expected, with the toast masked (8.5s)
+A snapshot doesn't exist at /work/tests/visual.spec.ts-snapshots/dune-card-webkit-linux.png, writing actual.
+A snapshot doesn't exist at /work/tests/visual.spec.ts-snapshots/book-list-webkit-linux.png, writing actual.
+  ✓   8 [webkit] › tests/visual.spec.ts:8:1 › the book card looks as expected (6.0s)
+  ✓   9 [webkit] › tests/visual.spec.ts:13:1 › the book list looks as expected, with the toast masked (6.2s)
+  ✓  13 [mobile] › tests/visual.spec.ts:22:1 › the main navigation has the expected structure (506ms)
+A snapshot doesn't exist at /work/tests/visual.spec.ts-snapshots/dune-card-mobile-linux.png, writing actual.
+  ✓  11 [mobile] › tests/visual.spec.ts:8:1 › the book card looks as expected (1.6s)
+A snapshot doesn't exist at /work/tests/visual.spec.ts-snapshots/book-list-mobile-linux.png, writing actual.
+  ✓  12 [mobile] › tests/visual.spec.ts:13:1 › the book list looks as expected, with the toast masked (1.9s)
+
+  13 passed (21.5s)
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

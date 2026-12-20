@@ -1,0 +1,59 @@
+Running 265 tests using 2 workers
+  ✓   33 [chromium] › tests/flaky.spec.ts:10:1 › the list has six books (was flaky, fixed with a web-first assertion) (975ms)
+  ✘   64 [chromium] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (5.2s)
+  ✘   69 [chromium] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (retry #1) (5.4s)
+  ✓  100 [firefox] › tests/flaky.spec.ts:10:1 › the list has six books (was flaky, fixed with a web-first assertion) (1.5s)
+  ✘  131 [firefox] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (6.3s)
+  ✘  144 [firefox] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (retry #1) (6.8s)
+  ✓  167 [webkit] › tests/flaky.spec.ts:10:1 › the list has six books (was flaky, fixed with a web-first assertion) (1.7s)
+  ✘  198 [webkit] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (5.6s)
+  ✘  206 [webkit] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (retry #1) (5.9s)
+  ✓  234 [mobile] › tests/flaky.spec.ts:10:1 › the list has six books (was flaky, fixed with a web-first assertion) (1.0s)
+  ✘  265 [mobile] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (5.3s)
+  ✘  269 [mobile] › tests/smoke.spec.ts:4:1 › the home page lists the books @smoke (retry #1) (5.4s)
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "Dune Messiah"
+    Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
+    test-results/smoke-the-home-page-lists-the-books-chromium/test-failed-1.png
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "Dune Messiah"
+    Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
+    test-results/smoke-the-home-page-lists-the-books-chromium-retry1/test-failed-1.png
+    Error Context: test-results/smoke-the-home-page-lists-the-books-chromium-retry1/error-context.md
+    test-results/smoke-the-home-page-lists-the-books-chromium-retry1/trace.zip
+        npx playwright show-trace test-results/smoke-the-home-page-lists-the-books-chromium-retry1/trace.zip
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "Dune Messiah"
+    Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
+    test-results/smoke-the-home-page-lists-the-books-firefox/test-failed-1.png
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "Dune Messiah"
+    Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
+    test-results/smoke-the-home-page-lists-the-books-firefox-retry1/test-failed-1.png
+    Error Context: test-results/smoke-the-home-page-lists-the-books-firefox-retry1/error-context.md
+    test-results/smoke-the-home-page-lists-the-books-firefox-retry1/trace.zip
+        npx playwright show-trace test-results/smoke-the-home-page-lists-the-books-firefox-retry1/trace.zip
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "Dune Messiah"
+    Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
+    test-results/smoke-the-home-page-lists-the-books-webkit/test-failed-1.png
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "Dune Messiah"
+    Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
+    test-results/smoke-the-home-page-lists-the-books-webkit-retry1/test-failed-1.png
+    Error Context: test-results/smoke-the-home-page-lists-the-books-webkit-retry1/error-context.md
+    test-results/smoke-the-home-page-lists-the-books-webkit-retry1/trace.zip
+        npx playwright show-trace test-results/smoke-the-home-page-lists-the-books-webkit-retry1/trace.zip
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "Dune Messiah"
+    Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
+    test-results/smoke-the-home-page-lists-the-books-mobile/test-failed-1.png
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "Dune Messiah"
+    Received string:    "DuneFrank Herbert€12.9925 in stockAdd to cart"
+    test-results/smoke-the-home-page-lists-the-books-mobile-retry1/test-failed-1.png
+    Error Context: test-results/smoke-the-home-page-lists-the-books-mobile-retry1/error-context.md
+    test-results/smoke-the-home-page-lists-the-books-mobile-retry1/trace.zip
+        npx playwright show-trace test-results/smoke-the-home-page-lists-the-books-mobile-retry1/trace.zip
+  4 failed
+  261 passed (3.3m)

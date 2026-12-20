@@ -1,0 +1,3 @@
+median of 10, ms: UI login until the e-mail shows = 183
+median of 10, ms: UI login until the book list shows (old goToCheckout) = 981
+median of 10, ms: goto('/') until the book list shows (new goToCheckout) = 883

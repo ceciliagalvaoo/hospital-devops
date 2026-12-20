@@ -1,0 +1,8 @@
+waitForTimeout(600), --repeat-each=20 --workers=6: 15 failed / 20  |     15     Received: 0 
+waitForTimeout(600), --repeat-each=20 --workers=12: 16 failed / 20  |     16     Received: 0 
+waitForTimeout(650), --repeat-each=20 --workers=6: 3 failed / 20  |      3     Received: 0 
+waitForTimeout(650), --repeat-each=20 --workers=12: 3 failed / 20  |      3     Received: 0 
+waitForTimeout(680), --repeat-each=20 --workers=6: 0 failed / 20  |
+waitForTimeout(680), --repeat-each=20 --workers=12: 0 failed / 20  |
+waitForTimeout(700), --repeat-each=20 --workers=6: 0 failed / 20  |
+waitForTimeout(700), --repeat-each=20 --workers=12: 1 failed / 20  |      1     Received: 0 

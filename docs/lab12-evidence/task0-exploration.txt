@@ -1,0 +1,32 @@
+- loading message: Loading books…
+- time until the list appeared (ms): 990
+- result count: 6 books
+- search "dune": 1 book → ["Dune"] 
+- search "martin": 2 books → ["Clean Code","Refactoring"] 
+- search "zzz": 0 books → [] (message: No books found.)
+- sort price-asc: ["€9.50","€12.99","€18.75","€34.90","€39.50","€44.00"]
+- sort price-desc: ["€44.00","€39.50","€34.90","€18.75","€12.99","€9.50"]
+- sort name: ["€34.90","€12.99","€44.00","€18.75","€9.50","€39.50"]
+- in stock only: 5 books; Refactoring listed: 0
+- Refactoring card: Out of stock, button disabled=true
+- toast: Added "Dune" to cart
+- cart count: 1
+- toast disappeared after (ms): 3004
+- cart after "+" on Dune: qty=2 total=€60.88
+- dialogs so far: confirm("Remove "Clean Code" from the cart?")
+- localStorage before reload: [{"id":4,"qty":2}]
+- after reload: cart count=2 total=€25.98
+- checkout while signed out → URL: http://localhost:3000/#/login
+- message: Please sign in to continue.
+- wrong password: Invalid email or password
+- after sign-in → URL: http://localhost:3000/#/checkout header=student@example.com
+- invalid checkout messages: ["Full name is required","Address is too short","Select a country","You must accept the terms"]
+- focused field: name
+- total before promo: €25.98
+- dialogs: confirm("Remove "Clean Code" from the cart?"), alert("Invalid promo code")
+- total after BOOKS10: €23.38
+- order placed: ORD-1001 URL=http://localhost:3000/#/done/ORD-1001 cart count=0
+- About dialog visible: true
+- after Escape, dialog visible: false
+- ?bug=sort, "Price (high to low)": ["€9.50","€12.99","€18.75","€34.90","€39.50","€44.00"]
+- ?bug=total, 2 × Clean Code (€34.90): subtotal=€69.80 total=€34.90

@@ -1,0 +1,9 @@
+### run 1: npx playwright test --workers=4 (storageState)
+  57 passed (32.2s)
+real	0m41.207s
+### run 2: npx playwright test --workers=4 (storageState)
+  57 passed (33.2s)
+real	0m40.436s
+### run 3: npx playwright test --workers=4 (storageState)
+  57 passed (29.4s)
+real	0m36.507s

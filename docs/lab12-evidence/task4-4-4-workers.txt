@@ -1,0 +1,16 @@
+### npx playwright test --project=chromium --workers=1
+Running 64 tests using 1 worker
+  64 passed (1.4m)
+real	1m32.056s
+### npx playwright test --project=chromium --workers=4
+Running 64 tests using 4 workers
+  64 passed (31.2s)
+real	0m38.346s
+### npx playwright test --project=chromium --workers=1
+Running 64 tests using 1 worker
+  64 passed (1.5m)
+real	1m37.784s
+### npx playwright test --project=chromium --workers=4
+Running 64 tests using 4 workers
+  64 passed (32.8s)
+real	0m41.243s

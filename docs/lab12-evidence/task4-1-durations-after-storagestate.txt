@@ -1,0 +1,30 @@
+### run 1 (sum of test durations per file)
+api.spec.ts               3.4 s
+auth.setup.ts             0.8 s
+cart.spec.ts             18.8 s
+checkout.spec.ts         30.8 s
+login.spec.ts             4.2 s
+network.spec.ts          26.1 s
+products.spec.ts         16.9 s
+smoke.spec.ts             1.2 s
+TOTAL                   102.2 s  (57 results, wall clock 40.0 s)
+### run 2 (sum of test durations per file)
+api.spec.ts               3.3 s
+auth.setup.ts             0.6 s
+cart.spec.ts             15.7 s
+checkout.spec.ts         21.5 s
+login.spec.ts             1.9 s
+network.spec.ts          22.6 s
+products.spec.ts         17.4 s
+smoke.spec.ts             1.3 s
+TOTAL                    84.3 s  (57 results, wall clock 33.9 s)
+### run 3 (sum of test durations per file)
+api.spec.ts               2.0 s
+auth.setup.ts             0.7 s
+cart.spec.ts             12.3 s
+checkout.spec.ts         22.3 s
+login.spec.ts             2.4 s
+network.spec.ts          24.7 s
+products.spec.ts         16.2 s
+smoke.spec.ts             1.2 s
+TOTAL                    81.7 s  (57 results, wall clock 34.0 s)

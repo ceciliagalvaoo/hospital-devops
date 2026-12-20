@@ -1,0 +1,24 @@
+### second run, comparing (Docker)
+
+Running 13 tests using 6 workers
+
+  ✓   1 [setup] › tests/auth.setup.ts:6:1 › sign in once and save the state (487ms)
+  ✓   6 [chromium] › tests/visual.spec.ts:22:1 › the main navigation has the expected structure (453ms)
+  ✓   3 [chromium] › tests/visual.spec.ts:8:1 › the book card looks as expected (1.5s)
+  ✓   4 [chromium] › tests/visual.spec.ts:13:1 › the book list looks as expected, with the toast masked (1.7s)
+  ✓   2 [firefox] › tests/visual.spec.ts:8:1 › the book card looks as expected (7.4s)
+  ✓   5 [firefox] › tests/visual.spec.ts:22:1 › the main navigation has the expected structure (6.9s)
+  ✓   7 [firefox] › tests/visual.spec.ts:13:1 › the book list looks as expected, with the toast masked (7.4s)
+  ✓   9 [webkit] › tests/visual.spec.ts:22:1 › the main navigation has the expected structure (2.0s)
+  ✓   8 [webkit] › tests/visual.spec.ts:8:1 › the book card looks as expected (3.7s)
+  ✓  10 [webkit] › tests/visual.spec.ts:13:1 › the book list looks as expected, with the toast masked (3.0s)
+  ✓  11 [mobile] › tests/visual.spec.ts:8:1 › the book card looks as expected (1.5s)
+  ✓  12 [mobile] › tests/visual.spec.ts:13:1 › the book list looks as expected, with the toast masked (1.6s)
+  ✓  13 [mobile] › tests/visual.spec.ts:22:1 › the main navigation has the expected structure (623ms)
+
+  13 passed (21.7s)
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

@@ -1,0 +1,38 @@
+### npx playwright test --project=chromium --workers=1   (with the temporary tests/a-race.spec.ts)
+  ✓   2 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 1 (shared-state assumption) (839ms)
+  ✓   3 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 2 (shared-state assumption) (756ms)
+  ✓   4 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 3 (shared-state assumption) (747ms)
+  67 passed (1.4m)
+### npx playwright test --project=chromium --workers=4   (with the temporary tests/a-race.spec.ts)
+  ✓   3 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 1 (shared-state assumption) (812ms)
+  ✘   2 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 2 (shared-state assumption) (805ms)
+  ✘   5 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 3 (shared-state assumption) (793ms)
+  1) [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 2 (shared-state assumption) 
+    Expected: "ORD-1001"
+    Received: "ORD-1002"
+    Error Context: test-results/a-race-the-next-order-numb-ffa89--2-shared-state-assumption--chromium/error-context.md
+  2) [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 3 (shared-state assumption) 
+    Expected: "ORD-1001"
+    Received: "ORD-1003"
+    Error Context: test-results/a-race-the-next-order-numb-6df79--3-shared-state-assumption--chromium/error-context.md
+  2 failed
+  65 passed (31.6s)
+### npx playwright test --project=chromium --workers=1   (with the temporary tests/a-race.spec.ts)
+  ✓   2 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 1 (shared-state assumption) (807ms)
+  ✓   3 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 2 (shared-state assumption) (760ms)
+  ✓   4 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 3 (shared-state assumption) (756ms)
+  67 passed (1.5m)
+### npx playwright test --project=chromium --workers=4   (with the temporary tests/a-race.spec.ts)
+  ✓   2 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 2 (shared-state assumption) (854ms)
+  ✘   3 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 1 (shared-state assumption) (845ms)
+  ✘   5 [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 3 (shared-state assumption) (840ms)
+  1) [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 1 (shared-state assumption) 
+    Expected: "ORD-1001"
+    Received: "ORD-1002"
+    Error Context: test-results/a-race-the-next-order-numb-539a5--1-shared-state-assumption--chromium/error-context.md
+  2) [chromium] › tests/a-race.spec.ts:8:3 › the next order number follows the number of orders, 3 (shared-state assumption) 
+    Expected: "ORD-1001"
+    Received: "ORD-1004"
+    Error Context: test-results/a-race-the-next-order-numb-6df79--3-shared-state-assumption--chromium/error-context.md
+  2 failed
+  65 passed (33.1s)
