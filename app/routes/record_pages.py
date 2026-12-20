@@ -9,8 +9,9 @@ records in the patients area instead (US-03), and never read medical histories (
 The history lists every medical record of the patient, also those written by other doctors, from
 the oldest visit to the most recent (decisions of the Product Owner, app/medical_history.py).
 
-A doctor exports the consultations they recorded as CSV at /records/export.csv (US-18,
-app/export.py); receptionists and administrators are refused with HTTP 403.
+The area page /records explains where the records are and offers the export: a doctor downloads
+the consultations they recorded as a CSV file from /records/export.csv (US-18, app/export.py).
+Receptionists and administrators are refused both with HTTP 403.
 """
 
 from typing import Annotated
@@ -20,8 +21,14 @@ from sqlalchemy import select
 from starlette.responses import Response
 
 from app.access import DbSession, require_roles
-from app.appointments import NotYourPatient, doctor_profile_of, hospital_time, patient_for
-from app.export import consultations_csv
+from app.appointments import (
+    NotYourPatient,
+    doctor_profile_of,
+    hospital_now,
+    hospital_time,
+    patient_for,
+)
+from app.export import consultation_count, consultations_csv, export_filename
 from app.medical_history import medical_history
 from app.models import Appointment, Role, StaffAccount, Weekday
 from app.routes.patients import NOT_YOUR_PATIENT
@@ -71,6 +78,17 @@ def patient_history(
     return render(request, "record_history.html", context, account=account)
 
 
+@router.get("/records")
+def records_area(request: Request, db: DbSession, account: DoctorAccount) -> Response:
+    context = {"count": consultation_count(db, account)}
+    return render(request, "records.html", context, account=account)
+
+
 @router.get("/records/export.csv")
 def export_consultations(db: DbSession, account: DoctorAccount) -> Response:
-    return Response(consultations_csv(db, account), media_type="text/csv; charset=utf-8")
+    filename = export_filename(hospital_now().date())
+    return Response(
+        consultations_csv(db, account).encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
