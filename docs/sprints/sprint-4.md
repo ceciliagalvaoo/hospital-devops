@@ -44,7 +44,7 @@ The decision is a known risk, not a forecast that the velocity has grown. It is 
 2. **Midpoint check** on 2026-12-20 (§1.4), against a target written in advance.
 3. **Fallback:** if the midpoint check shows the plan cannot be finished, the deferral order of [planning.md](../planning.md) §2.1 applies, US-18 and then US-11, decided with the Product Owner on that day and recorded in the work log. A deferred story returns to the backlog with its estimate, and the reduction of the required scope is discussed with the instructor and recorded in the review.
 
-The other half of the retrospective action is kept: the review demonstration script is prepared by the midpoint check (§1.5).
+The other half of the retrospective action is kept: the review demonstration script is prepared by the midpoint check (§1.6).
 
 ### 1.3 Work without story points
 
@@ -86,9 +86,25 @@ Other decisions:
 
 - **Optional stories:** none is selected; with 29 required points they are not expected to fit. If all six stories are done before the review, they are taken in this order: US-19 and US-28, asked for in the Sprint 3 review, then US-29, US-27, US-20 and US-21.
 - **Review evidence** ([planning.md](../planning.md) §2.6): demonstrate rescheduling, deactivation with retained history, the scoped CSV export, the performance results, the automatic recovery and a refreshing metrics dashboard. The final review also checks the documentation, the activity diagram and the traceability between requirements, issues, branches, pull requests, tests and published images.
-- **Demonstration script:** prepared by the midpoint check on 2026-12-20 and recorded in the work log that day, as the Sprint 3 retrospective asked. It is completed during the last week with the stories done after that date.
+- **Demonstration script:** prepared by the midpoint check on 2026-12-20 (§1.6) and recorded in the work log that day, as the Sprint 3 retrospective asked. It is completed during the last week with the stories done after that date.
 - **Release:** `v1.0.0` on the merge commit of the review (#192) if the review considers the application stable for its intended use; otherwise `v0.5.0`, with the reason recorded ([development/branching-strategy.md](../development/branching-strategy.md) §4).
 - **Lab 10:** the lifecycle table of the Lab 10 report ([cicd-lab.md](../cicd-lab.md), Task 6.1) now records step 4, the release `v0.4.0` of 2026-12-12.
+
+### 1.6 Demonstration script
+
+Prepared for the midpoint check of 2026-12-20 (§1.4), from the review evidence of [planning.md](../planning.md) §2.6, and completed in the last week with the stories done after that date. About 30 minutes, on the developer's computer, with the Docker Compose stack at the merge commit of the review, and a classmate who has seen the previous sprints.
+
+**Before the review:** start the stack with the monitoring profile (`docker compose --profile monitoring up -d --build`), seed the development accounts (`python -m app.seed`) and the demo dataset (`python -m app.demo_data`) as in [running-locally.md](../development/running-locally.md), and open Grafana at <http://127.0.0.1:3000> in a second window. Keep [performance.md](../performance.md) open for the recorded results.
+
+1. **Rescheduling (US-11).** As a receptionist, open *Appointments* and choose *Change* on a scheduled appointment: move it to a free slot of another doctor and show "Appointment changed" with the row highlighted. Then try a slot held by another appointment, a time outside the doctor's availability and a past date: each is refused with its reason and nothing changes. Save the appointment with only a new reason: it does not conflict with itself. Log in as a doctor and show that the list has no *Change* and that `/appointments/<id>/edit` gives "Access denied".
+2. **Deactivating a doctor (US-16).** As an administrator, deactivate a doctor who has appointments ahead: the confirmation counts them. Show the "Inactive" marks in the doctors list, the profile and the appointment list, the appointments still scheduled, the booking form without the doctor, and the doctor still logging in to complete a booked consultation.
+3. **Deactivating a patient (US-17).** As a receptionist, find a patient with a history and deactivate the record: the search still finds it marked "Inactive", the appointments stay, the treating doctor still opens the record and the whole medical history, and the booking form no longer offers the patient.
+4. **Exporting authorised data to CSV (US-18).** To be completed when US-18 is done: a doctor downloads only their own patients' data, and other roles are refused.
+5. **Performance (US-25).** Show the load test results of [performance.md](../performance.md) (20 users for 60 seconds in CI, no failed requests, the 95th percentile against the target) and, if time allows, run `python scripts/loadtest.py` against the stack for 60 seconds while the dashboard is open.
+6. **Automatic recovery (US-25).** Stop the application process with a crash, as in [performance.md](../performance.md), and show the container restarting on its own within seconds, the restart count increasing, and the session and data still there.
+7. **Monitoring (US-26).** On the Grafana dashboard *Hospital — application and containers*, show the requests, error rate and latency of the load from step 5 and the container restart of step 6, refreshing every 30 seconds.
+8. **Traceability and documentation.** Follow one story from the backlog to its issue, task issues, branches, pull requests with their checks, the tests that map its criteria (for example [us-11-automated-tests.md](../testing/us-11-automated-tests.md)), and the image published to GHCR and deployed to `test`. Show the activity diagram of an appointment ([diagrams](../diagrams/activity-appointment.png)) and the documentation index.
+9. **Interview.** Ask for feedback on each story, problems noticed and missing features, and record it in §4.
 
 ## 2. Work log
 
@@ -154,6 +170,15 @@ Each entry records the completed work, the next action and any blockers.
   - #88 T-11.1, updating an appointment (US-11): `POST /api/appointments/<id>` for receptionists and administrators changes the doctor, date, start time and reason of a scheduled appointment, with the rules of a booking and its own patient. A slot left unchanged is not checked again, so the appointment never conflicts with itself and its reason can be corrected after the doctor's availability changed (the US-13 rule: availability changes apply to new and moved slots). The row is locked like a consultation does, and the partial unique index refuses a slot taken at the same moment; completed and cancelled appointments get HTTP 409. `tests/integration/test_appointment_update.py`, 27 tests. A first version also set the appointment apart in the conflict query; two mutations of it survived, because its own row can match the new slot only when the slot is unchanged, which is not checked, so the code was dead and I removed it. A rollback after an invalid change, releasing the lock, was not observable either: a test now checks that the transaction ends.
   - #89 T-11.2, the appointment-edit form: `/appointments/<id>/edit`, linked as "Change" from each scheduled appointment of the list, for receptionists and administrators. It shows the patient, who cannot be changed, and the slot as booked, and offers the doctor, date, start time and reason filled in as they are, with the doctors' availability; saving returns to the list with "Appointment changed: …" and the row highlighted. An invalid change shows the form again with each message and what was typed; an inactive patient or doctor is explained, completed and cancelled appointments explain why they cannot be changed (HTTP 409), doctors get "Access denied". `tests/integration/test_appointment_edit_pages.py`, 16 tests; ten mutations each made a test fail. §9 of architecture.md no longer lists rescheduling and the deactivations as not implemented.
 - **Next:** #90 T-11.3, the update rules and access tests.
+- **Blockers:** none.
+
+### 2026-12-20
+
+- **Done:**
+  - Midpoint check (§1.4, the improvement action of the Sprint 2 and Sprint 3 retrospectives): US-26 (8), US-25 (5), US-16 (3) and US-17 (5) are done, 21 of the 29 forecast points, above the target of 16 points, so the fallback of §1.2 is not needed. Remaining: US-11 (5), with #88 and #89 merged, and US-18 (3), 6 tasks and the review. The demonstration script is ready (§1.6), with the export step to be completed when US-18 is done.
+  - Lab 12 (automated UI tests with Playwright) added three tasks without story points (§1.3), like the labs of earlier sprints: #378 (the plan and structure of the browser tests), #379 (network control, API data and a second browser) and #380 (the report). Tasks 0 to 4 of the lab are made in a separate repository, `playwright-demo`.
+  - #90 T-11.3, the acceptance and access tests of US-11 (`tests/integration/test_us11_appointment_update.py`, 55 cases, each change through the API and the edit form, by a receptionist and an administrator), mapped in [us-11-automated-tests.md](../testing/us-11-automated-tests.md). Mutations of the unchanged-slot rule, the inactive checks, the status check and the doctors' access each made tests fail. Removing only the conflict check of the rules left every test passing: the partial unique index then refuses the slot and the update reports it with the same message, so the final guard works on its own; removing it together with the translation of the index error made six tests fail. [testing.md](../testing.md) §2 now names the tests of US-11, US-16 and US-17 instead of their planned tasks.
+- **Next:** #91 T-11.4, the E2E test of rescheduling and a refused conflicting change.
 - **Blockers:** none.
 
 ## 3. Increment
