@@ -257,8 +257,8 @@ jobs:
       - name: Build
         run: ci/build.sh
 
-      - name: Install Chromium for Playwright
-        run: python -m playwright install --with-deps chromium
+      - name: Install Chromium and Firefox for Playwright
+        run: python -m playwright install --with-deps chromium firefox
 
       - name: Download the tested image
         uses: actions/download-artifact@v8.0.2
@@ -276,6 +276,13 @@ jobs:
 
       - name: Run end-to-end tests against the container
         run: ci/test.sh e2e
+
+      # The second browser of Lab 12: the main journeys (marker ui_smoke) in Firefox.
+      - name: Run the UI smoke tests in Firefox against the container
+        run: ci/test.sh e2e
+        env:
+          E2E_BROWSER: firefox
+          E2E_MARKER: e2e and ui_smoke
 
       - name: Print the container log
         if: failure()

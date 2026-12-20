@@ -122,7 +122,7 @@ The table is the specification of the pipeline (Lab 10, Task 0.3). "PR" is a pul
 | `Integration tests` | PR, main | `Build` | `test-results-integration`: JUnit report and coverage data | the routes, pages, models and the database do not work together |
 | `Coverage` | PR, main | `Unit tests`, `Integration tests` | `coverage-report` and the coverage table in the run summary | a line or a branch of `app/` is not run by any test |
 | `Container` | PR, main | `Version` | the image `hospital-devops:ci`, built once and labelled with the version and the commit, as the `tested-image` artifact (1 day) | the image does not build, or the running container fails its smoke tests or journeys |
-| `E2E` | PR, main | `Container` | `test-results-e2e`; on failure `playwright-results` (14 days) and the container log in the job log | a user journey fails in a browser against the container of the image |
+| `E2E` | PR, main | `Container` | `test-results-e2e`, with the HTML and JUnit reports per browser; on failure `playwright-results` (14 days) and the container log in the job log | a user journey fails in a browser against the container of the image: every test in Chromium, and the `ui_smoke` subset in Firefox (#379) |
 | `Publish` | main | every job above | `sha-<commit>`, `X.Y.Z-dev.N` and `dev` in GHCR, one digest | the registry refused the push, or the names do not share the tested digest |
 | `Verify image` | main | `Publish` | — | the published image cannot be pulled without credentials or does not work |
 | `Deploy to test` (calls `deploy.yml`) | main | `Version`, `Verify image` | `deployment-logs-test`; the `test` deployment in the environment's history | the published version does not deploy or start, or the blue-green switch lost requests |

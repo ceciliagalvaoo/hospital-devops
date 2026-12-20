@@ -210,12 +210,36 @@ def test_e2e_job_runs_browser_tests_and_keeps_artifacts_of_failures(workflow):
 
     assert e2e_job["env"]["CI"] == "true"
     assert "TEST_DATABASE_URL" in e2e_job["env"]
-    assert "playwright install" in commands and "chromium" in commands
+    assert "playwright install" in commands and "chromium firefox" in commands
     assert "ci/test.sh e2e" in commands
-    assert "python -m pytest -v -m e2e" in script
+    assert 'python -m pytest -v -m "${E2E_MARKER:-e2e}" --browser "$browser"' in script
+    assert 'browser="${E2E_BROWSER:-chromium}"' in script
+    # An HTML report of every run, per browser, kept with the JUnit reports (Lab 12).
+    assert '--html="test-reports/e2e-$browser.html" --self-contained-html' in script
     assert "--tracing retain-on-failure" in script
     assert upload["if"] == "failure()"
     assert upload["with"]["name"] == "playwright-results"
+
+
+def test_e2e_job_runs_the_ui_smoke_tests_in_firefox_and_keeps_the_reports(workflow):
+    e2e = workflow["jobs"]["e2e"]
+    steps = e2e["steps"]
+    firefox = next(step for step in steps if step.get("env", {}).get("E2E_BROWSER") == "firefox")
+    chromium = next(
+        step for step in steps if step.get("run") == "ci/test.sh e2e" and not step.get("env")
+    )
+    stop = _step(e2e, "ci/container.sh stop")
+    reports = next(
+        step
+        for step in steps
+        if "upload-artifact" in step.get("uses", "") and step["with"]["name"] == "test-results-e2e"
+    )
+
+    assert firefox["run"] == "ci/test.sh e2e"
+    assert firefox["env"]["E2E_MARKER"] == "e2e and ui_smoke"
+    assert steps.index(chromium) < steps.index(firefox) < steps.index(stop)
+    assert reports["if"] == "always()"
+    assert reports["with"]["path"] == "test-reports/"
 
 
 def test_e2e_job_tests_the_container_of_the_image_that_container_built(workflow):
