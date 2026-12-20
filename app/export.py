@@ -13,6 +13,9 @@ belongs to a completed appointment of the same patient and doctor (a composite f
 app/models/medical_record.py), and a completed appointment relates them (app/appointments.py).
 A deactivated patient's rows are still exported, since the records are kept (US-17).
 
+The file is UTF-8 with a byte order mark, so that spreadsheets on Windows read accented names
+correctly, and is downloaded as consultations-<date>.csv, the hospital's date of the export.
+
 A text value that a spreadsheet could read as a formula is neutralised (OWASP, CSV injection):
 when it begins, after any spaces, with =, +, -, @, a tab or a carriage return, a single quote is
 put in front of it, so that the spreadsheet shows it as text.
@@ -20,8 +23,9 @@ put in front of it, so that the spreadsheet shows it as text.
 
 import csv
 import io
+from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.appointments import doctor_profile_of
@@ -48,6 +52,20 @@ def neutralise(value: str) -> str:
     if value.lstrip(" ").startswith(FORMULA_PREFIXES):
         return "'" + value
     return value
+
+
+def consultation_count(db: Session, account: StaffAccount) -> int:
+    """How many medical records the doctor wrote; 0 for an account without a doctor profile."""
+    profile = doctor_profile_of(db, account)
+    if profile is None:
+        return 0
+    return db.scalar(
+        select(func.count()).select_from(MedicalRecord).where(MedicalRecord.doctor_id == profile.id)
+    )
+
+
+def export_filename(day: date) -> str:
+    return f"consultations-{day.isoformat()}.csv"
 
 
 def own_consultations(db: Session, account: StaffAccount) -> list[MedicalRecord]:

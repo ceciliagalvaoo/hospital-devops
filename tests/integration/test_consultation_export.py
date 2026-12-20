@@ -1,12 +1,13 @@
 """Integration tests for the doctor's CSV export of their consultations (T-18.1): the rows, the
-scope and the role check. Synthetic data only. The acceptance and access tests of US-18 are
+scope and the role check; and for the records area page with the export action and the download
+response (T-18.2). Synthetic data only. The acceptance and access tests of US-18 are
 T-18.3.
 """
 
 import csv
 import io
 import re
-from datetime import date, time
+from datetime import date, datetime, time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,6 +25,7 @@ from app.models import (
     Specialisation,
     StaffAccount,
 )
+from app.routes import record_pages
 
 pytestmark = pytest.mark.integration
 
@@ -95,8 +97,13 @@ def consultation(db_session, doctor, patient, day, start, diagnosis="Hypertensio
     db_session.commit()
 
 
+def text(response) -> str:
+    """The file as text, without the byte order mark."""
+    return response.content.decode("utf-8-sig")
+
+
 def rows(response) -> list[dict[str, str]]:
-    return list(csv.DictReader(io.StringIO(response.text)))
+    return list(csv.DictReader(io.StringIO(text(response))))
 
 
 @pytest.fixture
@@ -124,7 +131,7 @@ def test_the_export_lists_the_doctors_consultations_in_the_documented_columns(
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/csv; charset=utf-8"
-    assert response.text.splitlines()[0] == ",".join(COLUMNS)
+    assert text(response).splitlines()[0] == ",".join(COLUMNS)
     assert rows(response) == [
         {
             "record_number": ana.record_number,
@@ -149,7 +156,7 @@ def test_the_export_lists_the_doctors_consultations_in_the_documented_columns(
             "notes": "Synthetic notes.",
         },
     ]
-    assert "912 345 678" not in response.text and "a@b.example" not in response.text
+    assert "912 345 678" not in text(response) and "a@b.example" not in text(response)
 
 
 def test_the_records_of_other_doctors_are_left_out_also_for_a_shared_patient(
@@ -165,7 +172,7 @@ def test_the_records_of_other_doctors_are_left_out_also_for_a_shared_patient(
     exported = rows(client.get(EXPORT))
 
     assert [row["diagnosis"] for row in exported] == ["Mine"]
-    assert "Synthetic Theirs" not in client.get(EXPORT).text
+    assert "Synthetic Theirs" not in text(client.get(EXPORT))
 
 
 def test_appointments_without_a_record_are_not_exported(client, db_session, doctor):
@@ -184,7 +191,7 @@ def test_appointments_without_a_record_are_not_exported(client, db_session, doct
 
     response = client.get(EXPORT)
 
-    assert response.text == ",".join(COLUMNS) + "\r\n"
+    assert text(response) == ",".join(COLUMNS) + "\r\n"
 
 
 def test_a_deactivated_patients_consultations_are_still_exported(client, db_session, doctor):
@@ -224,7 +231,7 @@ def test_a_doctor_account_without_a_profile_exports_only_the_header(client, db_s
     response = client.get(EXPORT)
 
     assert response.status_code == 200
-    assert response.text == ",".join(COLUMNS) + "\r\n"
+    assert text(response) == ",".join(COLUMNS) + "\r\n"
 
 
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.ADMINISTRATOR], ids=str)
@@ -248,3 +255,86 @@ def test_an_unauthenticated_request_is_refused(client, db_session, doctor):
 
     assert response.status_code == 401
     assert "Synthetic Hidden" not in response.text
+
+
+# ---------------------------------------------------------------- T-18.2: action and download
+
+
+@pytest.fixture
+def export_day(monkeypatch):
+    monkeypatch.setattr(record_pages, "hospital_now", lambda: datetime(2026, 12, 21, 23, 30))
+    return date(2026, 12, 21)
+
+
+def test_the_file_is_downloaded_as_an_attachment_named_with_the_hospitals_date(
+    client, db_session, doctor, export_day
+):
+    patient = make_patient(db_session, "Synthetic Conceição")
+    consultation(db_session, doctor, patient, date(2026, 12, 1), time(9))
+    log_in(client, "synthetic.doctor")
+
+    response = client.get(EXPORT)
+
+    assert response.headers["content-disposition"] == (
+        'attachment; filename="consultations-2026-12-21.csv"'
+    )
+    assert response.headers["cache-control"] == "no-store"
+    # A byte order mark, so that spreadsheets on Windows read the accented name as UTF-8.
+    assert response.content.startswith(b"\xef\xbb\xbfrecord_number,")
+    assert "Synthetic Conceição".encode() in response.content
+
+
+def test_the_records_page_offers_the_export_with_the_number_of_consultations(
+    client, db_session, doctor, other_doctor
+):
+    patient = make_patient(db_session, "Synthetic Ana")
+    consultation(db_session, doctor, patient, date(2026, 12, 1), time(9))
+    consultation(db_session, doctor, patient, date(2026, 12, 8), time(9))
+    consultation(db_session, other_doctor, patient, date(2026, 12, 9), time(9))
+    log_in(client, "synthetic.doctor")
+
+    page = client.get("/records", headers={"Accept": "text/html"})
+
+    assert page.status_code == 200
+    assert "under construction" not in page.text
+    assert '<a href="/records/export.csv" download>Download my consultations (CSV)</a>' in page.text
+    assert "You have recorded 2 consultations." in page.text
+    assert "Synthetic Ana" not in page.text  # the page shows no patient data itself
+
+
+@pytest.mark.parametrize(
+    ("recorded", "message"),
+    [
+        (0, "You have not recorded any consultation yet: the file holds only the column names."),
+        (1, "You have recorded 1 consultation."),
+    ],
+)
+def test_the_records_page_states_the_count_in_words(client, db_session, doctor, recorded, message):
+    patient = make_patient(db_session, "Synthetic Ana")
+    for day in range(recorded):
+        consultation(db_session, doctor, patient, date(2026, 12, 1 + day), time(9))
+    log_in(client, "synthetic.doctor")
+
+    assert message in client.get("/records", headers={"Accept": "text/html"}).text
+
+
+def test_the_records_page_of_a_doctor_account_without_a_profile_offers_an_empty_file(
+    client, db_session
+):
+    account(db_session, "synthetic.unlinked", Role.DOCTOR)
+    log_in(client, "synthetic.unlinked")
+
+    page = client.get("/records", headers={"Accept": "text/html"})
+
+    assert "You have not recorded any consultation yet" in page.text
+
+
+@pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.ADMINISTRATOR], ids=str)
+def test_the_records_page_and_its_action_are_refused_to_other_roles(client, db_session, role):
+    account(db_session, f"synthetic.{role.value}", role)
+    log_in(client, f"synthetic.{role.value}")
+
+    page = client.get("/records", headers={"Accept": "text/html"})
+
+    assert page.status_code == 403
+    assert "/records/export.csv" not in page.text

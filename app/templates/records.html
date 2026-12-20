@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Medical records{% endblock %}
+{% block content %}
+<h1>Medical records</h1>
+<p>Open a patient's record and medical history from the patient's name in <a href="/appointments">your appointments</a>, and record a consultation from a scheduled appointment.</p>
+<section class="card" aria-labelledby="export-heading">
+  <h2 id="export-heading">Export my consultations</h2>
+  <p data-testid="consultation-count">{% if count %}You have recorded {{ count }} {{ "consultation" if count == 1 else "consultations" }}.{% else %}You have not recorded any consultation yet: the file holds only the column names.{% endif %}</p>
+  <p>The CSV file has one row per consultation you recorded, from the oldest visit to the most recent, with the patient's record number, name and date of birth, the visit date, the appointment's date, time and reason, the diagnosis and the notes. It leaves out the patient's contact details and the consultations of other doctors. Values that a spreadsheet could read as a formula start with a quote.</p>
+  <p class="actions"><a href="/records/export.csv" download>Download my consultations (CSV)</a></p>
+</section>
+{% endblock %}

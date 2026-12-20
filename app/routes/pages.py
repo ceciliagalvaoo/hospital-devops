@@ -1,13 +1,12 @@
-"""Server-rendered pages: login, logout, home and the role-restricted areas."""
+"""Server-rendered pages: login, logout and home. Each area has its own page module."""
 
-from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request, status
+from fastapi import APIRouter, Form, Request, status
 from fastapi.responses import RedirectResponse
 from starlette.responses import Response
 
-from app.access import CurrentAccount, DbSession, SessionToken, require_roles
+from app.access import CurrentAccount, DbSession, SessionToken
 from app.auth import (
     authenticate,
     clear_session_cookie,
@@ -16,8 +15,6 @@ from app.auth import (
     set_session_cookie,
     start_session,
 )
-from app.models import StaffAccount
-from app.navigation import AREAS, Area
 from app.routes.auth import INVALID_CREDENTIALS
 from app.templating import render
 
@@ -65,16 +62,3 @@ def logout_submit(db: DbSession, session_token: SessionToken = None) -> Response
 @router.get("/")
 def home(request: Request, account: CurrentAccount) -> Response:
     return render(request, "home.html", account=account)
-
-
-def _area_page(area: Area) -> Callable[..., Response]:
-    AreaAccount = Annotated[StaffAccount, Depends(require_roles(*sorted(area.roles)))]
-
-    def area_page(request: Request, account: AreaAccount) -> Response:
-        return render(request, "area.html", {"area": area}, account=account)
-
-    return area_page
-
-
-for _area in (area for area in AREAS if area.placeholder):
-    router.add_api_route(_area.path, _area_page(_area), methods=["GET"], name=_area.title)

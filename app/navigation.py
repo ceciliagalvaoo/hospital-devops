@@ -1,7 +1,8 @@
 """Application areas and the roles that may open them (docs/requirements.md §2.2 RBAC matrix).
 
-The navigation and the access checks of the area pages both read this table, so a role
-never sees a link to an area that would refuse it.
+The navigation reads this table. Each area has its own page module with its own role check
+(app/routes/*_pages.py); tests/integration/test_pages.py checks that every role opens exactly the
+areas this table links, so a role never sees a link to an area that would refuse it.
 """
 
 from dataclasses import dataclass
@@ -15,8 +16,6 @@ class Area:
     title: str
     roles: frozenset[Role]
     description: str
-    stories: str
-    placeholder: bool = True  # False once a story delivers the area's own page
 
 
 AREAS = (
@@ -25,39 +24,30 @@ AREAS = (
         "Patients",
         frozenset({Role.RECEPTIONIST, Role.ADMINISTRATOR}),
         "Register, search, edit and deactivate patients.",
-        "US-03, US-09, US-10, US-17",
-        placeholder=False,  # app/routes/patient_pages.py (US-03, US-09)
     ),
     Area(
         "/doctors",
         "Doctors",
         frozenset({Role.ADMINISTRATOR}),
         "Register, update and deactivate doctors.",
-        "US-02, US-13, US-16",
-        placeholder=False,  # app/routes/doctor_pages.py (US-02)
     ),
     Area(
         "/appointments",
         "Appointments",
         frozenset({Role.RECEPTIONIST, Role.DOCTOR, Role.ADMINISTRATOR}),
         "Schedule, view, update and cancel appointments.",
-        "US-04, US-05, US-11, US-12",
-        placeholder=False,  # app/routes/appointment_pages.py (US-04, US-05)
     ),
     Area(
         "/records",
         "Medical records",
         frozenset({Role.DOCTOR}),
         "Record consultations, read medical histories and export authorised data.",
-        "US-06, US-07, US-08, US-18",
     ),
     Area(
         "/staff",
         "Staff accounts",
         frozenset({Role.ADMINISTRATOR}),
         "Create and deactivate staff accounts.",
-        "US-14, US-15",
-        placeholder=False,  # app/routes/staff_pages.py (US-14)
     ),
 )
 
