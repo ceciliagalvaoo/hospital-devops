@@ -2,6 +2,15 @@
 
 Index of the project documentation. The [README](../README.md) has the project overview and a quickstart.
 
+The root of this folder holds the project's documentation; its topic folders are:
+
+- `development/`: guides for developers (running locally, tests, CI, migrations, authentication, Git).
+- `sprints/`: the record of each sprint.
+- `test-records/`: the test map and manual checks of each user story.
+- `evidence/`: the evidence of the project's own checks (monitoring, performance).
+- `diagrams/`: draw.io sources and their PNG exports.
+- `labs/`: one folder per lab of the course, `labNN-topic/`, with its report (`report.md`) and its evidence (`evidence/`).
+
 ## Product
 
 - [Requirements](requirements.md): functional and non-functional requirements, user roles, the RBAC matrix and how access is enforced.
@@ -14,8 +23,8 @@ Index of the project documentation. The [README](../README.md) has the project o
 - [Sprint planning](planning.md): sprint duration, ceremonies, backlog refinement and the projected sprint backlogs.
 - [Project management on GitHub](github-project.md): the GitHub Project, labels, fields, status workflow and WIP limits, views, automation, branch names and dependencies.
 - Sprint records: [Sprint 1](sprints/sprint-1.md), [Sprint 2](sprints/sprint-2.md), [Sprint 3](sprints/sprint-3.md), [Sprint 4](sprints/sprint-4.md).
-- [Test plan](testing.md): the tests of every user story, the test types, the pipeline, the thresholds and a failed and fixed run.
-- Test records: [US-01 automated tests](testing/us-01-automated-tests.md), [US-01 manual checks](testing/us-01-manual-checks.md), [US-02 automated tests](testing/us-02-automated-tests.md), [US-02 manual checks](testing/us-02-manual-checks.md), [US-03 automated tests](testing/us-03-automated-tests.md), [US-03 manual checks](testing/us-03-manual-checks.md), [US-04 automated tests](testing/us-04-automated-tests.md), [US-04 manual checks](testing/us-04-manual-checks.md), [US-05 automated tests](testing/us-05-automated-tests.md), [US-06 automated tests](testing/us-06-automated-tests.md), [US-07 automated tests](testing/us-07-automated-tests.md), [US-07 manual checks](testing/us-07-manual-checks.md), [US-08 automated tests](testing/us-08-automated-tests.md), [US-12 automated tests](testing/us-12-automated-tests.md), [US-09 automated tests](testing/us-09-automated-tests.md), [US-10 automated tests](testing/us-10-automated-tests.md), [US-13 automated tests](testing/us-13-automated-tests.md), [US-14 automated tests](testing/us-14-automated-tests.md), [US-15 automated tests](testing/us-15-automated-tests.md), [US-11 automated tests](testing/us-11-automated-tests.md), [US-16 automated tests](testing/us-16-automated-tests.md), [US-17 automated tests](testing/us-17-automated-tests.md), [US-18 automated tests](testing/us-18-automated-tests.md), [US-23 manual checks](testing/us-23-manual-checks.md), [US-24 manual checks](testing/us-24-manual-checks.md), [US-26 manual checks](testing/us-26-manual-checks.md).
+- [Test plan](test-plan.md): the tests of every user story, the test types, the pipeline, the thresholds and a failed and fixed run.
+- [Test records](test-records/README.md): for each story, the map of its acceptance criteria to the automated tests, and the dated manual checks.
 
 ## Architecture
 
@@ -46,11 +55,13 @@ Index of the project documentation. The [README](../README.md) has the project o
 
 ## Labs
 
-- Lab 4 and Lab 5 Git practice: [Git tips](labs/git-tips.md), [merge practice](labs/merge-practice.md), [remote practice](labs/remote-practice.md), [stash notes](labs/stash-notes.md), [history](labs/git-history.txt).
-- Lab 6: [Docker build report](docker-build-lab.md).
-- Lab 7: [testing report](testing-lab.md) ([evidence](lab7-evidence/)).
-- Lab 8: [publishing report](publishing-lab.md) ([evidence](lab8-evidence/)).
-- Lab 9: [delivery report](delivery-lab.md) (Tasks 0–6, evidence in `deploy-demo`); Task 7 in [deployment.md](deployment.md) ([evidence](lab9-evidence/)).
-- Lab 10: [CI/CD report](cicd-lab.md) ([evidence](lab10-evidence/)); the pipeline itself in [pipeline.md](pipeline.md).
-- Lab 11: [self-hosted runner report](runner-lab.md), Tasks 0–5 in the private repository `runner-demo` ([evidence](lab11-evidence/)); Task 6 in [self-hosted-runner.md](self-hosted-runner.md).
-- Lab 12: [Playwright report](playwright-lab.md), Tasks 0–4 in the public repository `playwright-demo` ([evidence](lab12-evidence/)); Task 5 in [ui-tests.md](ui-tests.md) and the browser tests of `tests/e2e/`.
+The course labs, one folder each under `labs/`. Where a lab was applied to this project, the result is part of the project's documentation and linked here.
+
+- Lab 4 and Lab 5 Git practice: [Git tips](labs/lab04-05-git/git-tips.md), [merge practice](labs/lab04-05-git/merge-practice.md), [remote practice](labs/lab04-05-git/remote-practice.md), [stash notes](labs/lab04-05-git/stash-notes.md), [history](labs/lab04-05-git/git-history.txt).
+- Lab 6: [Docker build report](labs/lab06-docker-build/report.md).
+- Lab 7: [testing report](labs/lab07-testing/report.md) ([evidence](labs/lab07-testing/evidence/)).
+- Lab 8: [publishing report](labs/lab08-publishing/report.md) ([evidence](labs/lab08-publishing/evidence/)).
+- Lab 9: [delivery report](labs/lab09-delivery/report.md) (Tasks 0–6, evidence in `deploy-demo`); Task 7 in [deployment.md](deployment.md) ([evidence](labs/lab09-delivery/evidence/)).
+- Lab 10: [CI/CD report](labs/lab10-cicd/report.md) ([evidence](labs/lab10-cicd/evidence/)); the pipeline itself in [pipeline.md](pipeline.md).
+- Lab 11: [self-hosted runner report](labs/lab11-runners/report.md), Tasks 0–5 in the private repository `runner-demo` ([evidence](labs/lab11-runners/evidence/)); Task 6 in [self-hosted-runner.md](self-hosted-runner.md).
+- Lab 12: [Playwright report](labs/lab12-playwright/report.md), Tasks 0–4 in the public repository `playwright-demo` ([evidence](labs/lab12-playwright/evidence/)); Task 5 in [ui-tests.md](ui-tests.md) and the browser tests of `tests/e2e/`.

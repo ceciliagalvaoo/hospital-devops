@@ -1,6 +1,6 @@
 # UI test plan
 
-This document plans the browser tests of three user stories that go through the user interface, as Lab 12, Task 5 asks, and describes how the browser tests are structured. The tests themselves are in `tests/e2e/`. They use Playwright for Python with pytest-playwright; in CI they run in the `E2E` job against the container of the image built for the commit ([pipeline.md](pipeline.md)). Every test uses synthetic accounts, patients and doctors, created by fixtures and deleted afterwards. The mapping of every story to its tests is in [testing.md](testing.md) §2 and the `docs/testing/us-XX-automated-tests.md` records.
+This document plans the browser tests of three user stories that go through the user interface, as Lab 12, Task 5 asks, and describes how the browser tests are structured. The tests themselves are in `tests/e2e/`. They use Playwright for Python with pytest-playwright; in CI they run in the `E2E` job against the container of the image built for the commit ([pipeline.md](pipeline.md)). Every test uses synthetic accounts, patients and doctors, created by fixtures and deleted afterwards. The mapping of every story to its tests is in [test-plan.md](test-plan.md) §2 and the `docs/test-records/us-XX-automated-tests.md` records.
 
 ## 1. Structure of the browser tests
 

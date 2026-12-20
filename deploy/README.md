@@ -26,7 +26,7 @@ times each, every answer HTTP 200) and records the version. When the verificatio
 deploys the previous version again and exits with an error.
 
 A version older than the database schema cannot be deployed: its migration step does not know
-the newer revision and fails, and the script rolls back (`docs/lab9-evidence/`).
+the newer revision and fails, and the script rolls back (`docs/labs/lab09-delivery/evidence/`).
 
 ## Blue-green
 

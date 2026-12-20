@@ -146,7 +146,7 @@ git push origin v0.2.0
 
 ## 6. Diagram
 
-The commit graph below is **illustrative**: it shows the shape of the strategy, not the real history (see [git-history.txt](../labs/git-history.txt) for that). The editable draw.io source is [branching-strategy.drawio](../diagrams/branching-strategy.drawio), and [branching-strategy.png](../diagrams/branching-strategy.png) is its exported image.
+The commit graph below is **illustrative**: it shows the shape of the strategy, not the real history (see [git-history.txt](../labs/lab04-05-git/git-history.txt) for that). The editable draw.io source is [branching-strategy.drawio](../diagrams/branching-strategy.drawio), and [branching-strategy.png](../diagrams/branching-strategy.png) is its exported image.
 
 ![Illustrative commit graph: a task branch leaves main, is updated with origin/main, returns through a pull-request merge commit, and the merge commit receives an annotated release tag](../diagrams/branching-strategy.png)
 

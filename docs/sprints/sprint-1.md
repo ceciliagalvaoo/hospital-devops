@@ -96,7 +96,7 @@ Each entry records the completed work, the next action and any blockers. Entries
   - This planning record (#185).
   - US-01: #13, CSRF protection for every state-changing request.
   - US-01: #9, login pages and role-based navigation, with placeholder area pages for the Sprint 1 review.
-  - US-01: #10, the remaining authentication test cases and the US-01 test map (`docs/testing/us-01-automated-tests.md`).
+  - US-01: #10, the remaining authentication test cases and the US-01 test map (`docs/test-records/us-01-automated-tests.md`).
   - US-01: #11, Playwright end-to-end tests for login, navigation and logout per role (`pytest -m e2e`).
   - Preparing #12, a browser pre-check found defect #202: the administrator's home page scrolled horizontally on a 320 px screen. Fixed with wrapping of long words and covered by end-to-end tests at 320 px.
   - US-01: #12, manual checks of login messages, keyboard navigation and small screens in Chrome 156 on Windows 11: 19 of 20 pass. The expired-form page is titled "Access denied" (A8), recorded as defect #204.
@@ -121,7 +121,7 @@ Each entry records the completed work, the next action and any blockers. Entries
 
 - **Done:**
   - Lab 7 planned: Tasks 0–5 in the separate repository `testing-demo`, report as LAB7-REPORT (#218); Task 6 in this project as #216, #217 and #219, moved to Sprint 2 on 2026-11-11.
-  - #218, the Lab 7 report (`docs/testing-lab.md`) with its evidence in `docs/lab7-evidence/`.
+  - #218, the Lab 7 report (`docs/labs/lab07-testing/report.md`) with its evidence in `docs/labs/lab07-testing/evidence/`.
 - **Next:** #186, Sprint Review, Retrospective and release `v0.2.0` on 2026-11-14.
 - **Blockers:** none. A network error while creating the Lab 7 issues produced a duplicate, #220, closed as not planned.
 
@@ -148,9 +148,9 @@ The increment of Sprint 1 is the application foundation: a containerised FastAPI
 | Story | What it added | Pull requests | Documentation |
 | --- | --- | --- | --- |
 | US-22 (#131), 5 points | FastAPI application with `/health`, non-root multi-stage image, Docker Compose with PostgreSQL and persistence, migrations as a gating one-off service, container smoke tests | #165 (before the sprint), #170, #171, #172, #173, #182 (Lab 6) | [running-locally.md](../development/running-locally.md), [docker-build.md](../docker-build.md) |
-| US-01 (#3), 8 points | Staff accounts with bcrypt, development seed, server-side sessions, reusable 401/403 checks, CSRF protection, login pages and role-based navigation, automated and end-to-end tests, manual checks; defects #202 and #204 found by the tests and fixed | #178, #179, #180, #194, #198, #199, #200, #201, #203, #205, #206 | [authentication.md](../development/authentication.md), [testing/us-01-automated-tests.md](../testing/us-01-automated-tests.md), [testing/us-01-manual-checks.md](../testing/us-01-manual-checks.md) |
-| US-23 (#137), 8 points | Pytest fixtures with an isolated test database, CI jobs `Lint`, `Tests`, `E2E` (Playwright, with failure artifacts) and `Container`, a deliberate-failure check, the four jobs as required checks of `main` with merge commits only, and the manual proof that failed checks block merging | #174, #175, #176, #177, #207, #208, #210 | [ci.md](../development/ci.md), [branching-strategy.md](../development/branching-strategy.md) §3 and §7, [git-workflow.md](../development/git-workflow.md) §5, [testing/us-23-manual-checks.md](../testing/us-23-manual-checks.md) |
-| US-24 (#145), 5 points | `Publish` job from `main` and release tags with `sha-<commit>` and version tags and labels, `Verify image` job that pulls the published image anonymously and checks it, and the manual proof that pull requests do not publish | #211, #212, #213, #214 | [ci.md](../development/ci.md), [docker-build.md](../docker-build.md) "Versioning and image tags", [testing/us-24-manual-checks.md](../testing/us-24-manual-checks.md) |
+| US-01 (#3), 8 points | Staff accounts with bcrypt, development seed, server-side sessions, reusable 401/403 checks, CSRF protection, login pages and role-based navigation, automated and end-to-end tests, manual checks; defects #202 and #204 found by the tests and fixed | #178, #179, #180, #194, #198, #199, #200, #201, #203, #205, #206 | [authentication.md](../development/authentication.md), [testing/us-01-automated-tests.md](../test-records/us-01-automated-tests.md), [testing/us-01-manual-checks.md](../test-records/us-01-manual-checks.md) |
+| US-23 (#137), 8 points | Pytest fixtures with an isolated test database, CI jobs `Lint`, `Tests`, `E2E` (Playwright, with failure artifacts) and `Container`, a deliberate-failure check, the four jobs as required checks of `main` with merge commits only, and the manual proof that failed checks block merging | #174, #175, #176, #177, #207, #208, #210 | [ci.md](../development/ci.md), [branching-strategy.md](../development/branching-strategy.md) §3 and §7, [git-workflow.md](../development/git-workflow.md) §5, [testing/us-23-manual-checks.md](../test-records/us-23-manual-checks.md) |
+| US-24 (#145), 5 points | `Publish` job from `main` and release tags with `sha-<commit>` and version tags and labels, `Verify image` job that pulls the published image anonymously and checks it, and the manual proof that pull requests do not publish | #211, #212, #213, #214 | [ci.md](../development/ci.md), [docker-build.md](../docker-build.md) "Versioning and image tags", [testing/us-24-manual-checks.md](../test-records/us-24-manual-checks.md) |
 
 Coursework and process work done during the sprint, outside the increment and the velocity: Lab 6 (#181, #183), Lab 5 correction (#195), Lab 7 report (#218), sprint planning record (#185), architecture document (#193) and this review (#186).
 
@@ -161,7 +161,7 @@ Coursework and process work done during the sprint, outside the increment and th
 | Container startup | `docker compose ps` (db healthy, migrate exited 0, app running) and `/health`; container smoke tests in every `Container` job |
 | Login for each role and denied access | Live demonstration (§4); end-to-end tests `tests/e2e/test_login_navigation.py` |
 | A successful pipeline run | Run 43023718453 on `main` at `4c1e068`: `Lint`, `Tests`, `E2E`, `Container`, `Publish` and `Verify image` passed |
-| A failed-check example | Test pull request #209, blocked by failed required checks ([evidence](../testing/us-23-evidence/)); deliberate-failure run 42389719199 with Playwright artifacts |
+| A failed-check example | Test pull request #209, blocked by failed required checks ([evidence](../test-records/us-23-evidence/)); deliberate-failure run 42389719199 with Playwright artifacts |
 | A published image linked to its commit | `ghcr.io/ceciliagalvaoo/hospital-devops:sha-4c1e068`, whose `revision` label is the full SHA of `4c1e068`; tags `main`, `sha-6b0482d`, `sha-4fcbce3`, `sha-d1d025c`, `sha-5f03591` and `sha-4c1e068` in the registry |
 | Test results | Default run: 179 passed and 1 skipped with 100 % line and branch coverage of `app/`; 9 end-to-end, 6 smoke and 7 published-image tests passing in CI |
 
