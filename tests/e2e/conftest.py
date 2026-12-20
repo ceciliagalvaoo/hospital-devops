@@ -20,6 +20,7 @@ from datetime import time as clock
 
 import pytest
 import uvicorn
+from playwright.sync_api import Page
 from sqlalchemy import delete, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -39,6 +40,7 @@ from app.models import (
     Weekday,
 )
 from tests.database import get_test_database_url
+from tests.e2e.browser import log_in
 
 PASSWORD = "synthetic-e2e-password"
 STARTUP_TIMEOUT_SECONDS = 15
@@ -144,6 +146,43 @@ def live_server(db_engine: Engine, e2e_accounts) -> str:
 def base_url(live_server: str) -> str:
     """Point pytest-playwright's relative page.goto() calls at the live server."""
     return live_server
+
+
+@pytest.fixture(scope="session")
+def saved_logins(browser, base_url: str, e2e_accounts, tmp_path_factory) -> dict[Role, str]:
+    """Log in once per role through the form, and save each browser state (the session and
+    CSRF cookies) to a file, as a Playwright setup project does (Lab 12, Task 4.1). The files
+    hold live sessions, so they are written to pytest's temporary directory, never to the
+    repository; the sessions last 8 hours, far longer than a run."""
+    folder = tmp_path_factory.mktemp("saved-logins")
+    paths = {}
+    for role, account in e2e_accounts.items():
+        context = browser.new_context(base_url=base_url)
+        log_in(context.new_page(), account)
+        paths[role] = str(folder / f"{role.value}.json")
+        context.storage_state(path=paths[role])
+        context.close()
+    return paths
+
+
+@pytest.fixture
+def signed_in(browser, base_url: str, saved_logins):
+    """Open a page already logged in as the e2e account of a role, from its saved state, in a
+    browser context of its own: ``page = signed_in(Role.RECEPTIONIST)``. Tests of the login
+    itself, of logging out (which ends the saved session on the server for every later test)
+    and of deactivated or per-test accounts use the empty ``page`` and log in through the form."""
+    contexts = []
+
+    def open_as(role: Role) -> Page:
+        context = browser.new_context(base_url=base_url, storage_state=saved_logins[role])
+        contexts.append(context)
+        page = context.new_page()
+        page.goto("/")  # where the login form leads
+        return page
+
+    yield open_as
+    for context in contexts:
+        context.close()
 
 
 @pytest.fixture
