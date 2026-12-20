@@ -28,6 +28,7 @@ def test_create_an_account_and_log_in_with_its_role(
     page: Page, e2e_accounts, db_engine, new_account_login
 ):
     typed_login = new_account_login.upper()  # stored in lower case
+    # A login of its own, not the saved one: logging out at the end ends the session.
     log_in(page, e2e_accounts[Role.ADMINISTRATOR])
 
     # From the navigation to the form.
@@ -74,8 +75,8 @@ def test_create_an_account_and_log_in_with_its_role(
 
 
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.DOCTOR], ids=str)
-def test_receptionists_and_doctors_cannot_create_accounts(page: Page, e2e_accounts, role):
-    log_in(page, e2e_accounts[role])
+def test_receptionists_and_doctors_cannot_create_accounts(signed_in, role):
+    page = signed_in(role)
 
     navigation = page.get_by_role("navigation", name="Main")
     expect(navigation.get_by_role("link", name="Staff accounts")).to_have_count(0)

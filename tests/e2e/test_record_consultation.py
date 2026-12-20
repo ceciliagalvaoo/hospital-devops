@@ -34,6 +34,7 @@ def yesterdays_appointment(two_doctors, db_engine) -> int:
         return appointment.id
 
 
+@pytest.mark.ui_smoke
 def test_a_doctor_records_a_consultation_and_sees_it_completed(
     page: Page, two_doctors, yesterdays_appointment, db_engine
 ):

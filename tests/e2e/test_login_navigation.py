@@ -31,6 +31,7 @@ def log_in(page: Page, login: str, password: str) -> None:
     page.get_by_role("button", name="Log in").click()
 
 
+@pytest.mark.ui_smoke
 @pytest.mark.parametrize("role", list(Role), ids=str)
 def test_each_role_logs_in_navigates_its_areas_and_logs_out(page: Page, e2e_accounts, role):
     account = e2e_accounts[role]

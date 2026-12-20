@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Patient, Role
 from app.patients import MESSAGES
-from tests.e2e.browser import log_in, register_patient
+from tests.e2e.browser import register_patient
 
 pytestmark = pytest.mark.e2e
 
@@ -33,10 +33,8 @@ def stored_contacts(db_engine: Engine, full_name: str) -> tuple:
 
 
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.ADMINISTRATOR], ids=str)
-def test_edit_contacts_and_reload_the_record(
-    page: Page, e2e_accounts, db_engine, patient_name, role
-):
-    log_in(page, e2e_accounts[role])
+def test_edit_contacts_and_reload_the_record(signed_in, db_engine, patient_name, role):
+    page = signed_in(role)
     register_patient(page, patient_name, phone=OLD_PHONE, email=OLD_EMAIL)
     record_url = page.url.split("?")[0]
 
@@ -77,13 +75,13 @@ def test_edit_contacts_and_reload_the_record(
     assert stored_contacts(db_engine, patient_name) == (NEW_PHONE, None)
 
 
-def test_doctors_cannot_edit_contacts(page: Page, e2e_accounts, db_engine, patient_name):
+def test_doctors_cannot_edit_contacts(signed_in, db_engine, patient_name):
     with Session(db_engine) as session:
         patient = Patient(full_name=patient_name, date_of_birth=date(1990, 5, 17), phone=OLD_PHONE)
         session.add(patient)
         session.commit()
         patient_id = patient.id
-    log_in(page, e2e_accounts[Role.DOCTOR])
+    page = signed_in(Role.DOCTOR)
 
     response = page.goto(f"/patients/{patient_id}/contacts")
 

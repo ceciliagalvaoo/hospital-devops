@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 
 from app.doctors import MESSAGES
 from app.models import Doctor, Role, Specialisation, Weekday
-from tests.e2e.browser import log_in
 
 pytestmark = pytest.mark.e2e
 
@@ -28,10 +27,10 @@ def table_rows(page: Page) -> list[str]:
 
 
 def test_update_a_doctor_and_reload_the_details(
-    page: Page, e2e_accounts, unlinked_doctor_account, doctor_profile, db_engine
+    signed_in, unlinked_doctor_account, doctor_profile, db_engine
 ):
     before = stored(db_engine, doctor_profile)
-    log_in(page, e2e_accounts[Role.ADMINISTRATOR])
+    page = signed_in(Role.ADMINISTRATOR)
 
     # From the doctors area to the profile and its edit form, filled in with the current values.
     page.get_by_role("navigation", name="Main").get_by_role("link", name="Doctors").click()
@@ -89,10 +88,8 @@ def test_update_a_doctor_and_reload_the_details(
 
 
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.DOCTOR], ids=str)
-def test_receptionists_and_doctors_cannot_edit_doctors(
-    page: Page, e2e_accounts, doctor_profile, role
-):
-    log_in(page, e2e_accounts[role])
+def test_receptionists_and_doctors_cannot_edit_doctors(signed_in, doctor_profile, role):
+    page = signed_in(role)
 
     response = page.goto(f"/doctors/{doctor_profile}/edit")
 

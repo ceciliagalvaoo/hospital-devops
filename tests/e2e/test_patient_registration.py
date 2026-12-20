@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 
 from app.models import Patient, Role
 from app.patients import MESSAGES
-from tests.e2e.browser import log_in
 
 pytestmark = pytest.mark.e2e
 
@@ -28,11 +27,10 @@ def focused_field(page: Page) -> str:
     return page.evaluate("document.activeElement.id")
 
 
+@pytest.mark.ui_smoke
 @pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.ADMINISTRATOR], ids=str)
-def test_register_a_patient_and_display_the_saved_record(
-    page: Page, e2e_accounts, db_engine, patient_name, role
-):
-    log_in(page, e2e_accounts[role])
+def test_register_a_patient_and_display_the_saved_record(signed_in, db_engine, patient_name, role):
+    page = signed_in(role)
 
     # From the navigation to the form, as a user would.
     page.get_by_role("navigation", name="Main").get_by_role("link", name="Patients").click()
@@ -72,8 +70,8 @@ def test_register_a_patient_and_display_the_saved_record(
     assert saved_with_name(db_engine, patient_name) == 1
 
 
-def test_doctors_cannot_register_patients(page: Page, e2e_accounts):
-    log_in(page, e2e_accounts[Role.DOCTOR])
+def test_doctors_cannot_register_patients(signed_in):
+    page = signed_in(Role.DOCTOR)
 
     navigation = page.get_by_role("navigation", name="Main")
     expect(navigation.get_by_role("link", name="Patients")).to_have_count(0)
