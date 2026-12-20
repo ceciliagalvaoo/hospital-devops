@@ -6,9 +6,12 @@
 #                 workflow contract); coverage data in test-reports/unit.coverage
 #   integration   tests that use the PostgreSQL test database (TEST_DATABASE_URL, or the
 #                 test-db service of compose.yaml); coverage data in test-reports/integration.coverage
-#   e2e           Playwright browser tests (Chromium must be installed), against BASE_URL when it
-#                 is set (the running container, see ci/container.sh), otherwise against a server
-#                 started in the test process
+#   e2e           Playwright browser tests, against BASE_URL when it is set (the running
+#                 container, see ci/container.sh), otherwise against a server started in the test
+#                 process. E2E_BROWSER chooses the browser (chromium by default; it must be
+#                 installed) and E2E_MARKER the tests (every e2e test by default, for example
+#                 "e2e and ui_smoke"). Reports per browser: test-reports/e2e-<browser>.xml and
+#                 .html; the screenshot, video and trace of failed tests in test-results/<browser>/
 #   smoke         container smoke tests and black-box journeys against SMOKE_IMAGE (needs Docker)
 #   published     checks of the image PUBLISHED_IMAGE pulled from the registry (needs Docker)
 #
@@ -29,10 +32,12 @@ case "$level" in
       -m "$marker and not smoke and not e2e and not published" "$report" "$@"
     ;;
   e2e)
-    echo "end-to-end tests against ${BASE_URL:-a server started in the test process}"
-    python -m pytest -v -m e2e \
+    browser="${E2E_BROWSER:-chromium}"
+    echo "end-to-end tests in $browser against ${BASE_URL:-a server started in the test process}"
+    python -m pytest -v -m "${E2E_MARKER:-e2e}" --browser "$browser" \
       --screenshot only-on-failure --video retain-on-failure --tracing retain-on-failure \
-      --output test-results "$report" "$@"
+      --output "test-results/$browser" --junitxml="test-reports/e2e-$browser.xml" \
+      --html="test-reports/e2e-$browser.html" --self-contained-html "$@"
     ;;
   smoke)
     : "${SMOKE_IMAGE:?set SMOKE_IMAGE to the image to test, for example hospital-devops:local}"
