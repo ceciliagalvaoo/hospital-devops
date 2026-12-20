@@ -391,5 +391,5 @@ the same traffic-splitting infrastructure as the canary.
 
 ## Task 7
 
-Task 7, the deployment of this project, is documented in [deployment.md](deployment.md), with its evidence in
-[lab9-evidence/](lab9-evidence/).
+Task 7, the deployment of this project, is documented in [deployment.md](../../deployment.md), with its evidence in
+[evidence/](evidence/).

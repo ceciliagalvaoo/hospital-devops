@@ -5,7 +5,7 @@ Report for Applied DevOps Lab 8, Tasks 0–4. Task 5 (publishing for this projec
 - Demo repositories: <https://github.com/ceciliagalvaoo/publish-demo> (libraries, Tasks 0, 1, 3) and <https://github.com/ceciliagalvaoo/testing-demo> (Docker image, Task 2)
 - Author: Cecília Galvão (GitHub: `ceciliagalvaoo`)
 
-All links are absolute so that they keep working when this file is copied to another repository. Every command output in this report was captured from a real run on the machine described below; tokens and passwords are redacted (`***`). Screenshots of GitHub and Docker Hub pages are stored in [`docs/lab8-evidence/`](lab8-evidence/), next to this file. Anything that was changed, skipped or behaved differently from the lab sheet is stated explicitly.
+All links are absolute so that they keep working when this file is copied to another repository. Every command output in this report was captured from a real run on the machine described below; tokens and passwords are redacted (`***`). Screenshots of GitHub and Docker Hub pages are stored in [`docs/labs/lab08-publishing/evidence/`](evidence/), next to this file. Anything that was changed, skipped or behaved differently from the lab sheet is stated explicitly.
 
 ---
 
@@ -191,7 +191,7 @@ Both repositories are public, so required reviewers are available on the free pl
 
 The `production` environment of `testing-demo`, with the tag rule `v*`, the environment secret `DOCKERHUB_TOKEN` and the variable `DOCKERHUB_USERNAME`:
 
-![production environment](lab8-evidence/01-environments.png)
+![production environment](evidence/01-environments.png)
 
 ### 2.3 Build once, publish to `dev` automatically
 
@@ -234,11 +234,11 @@ Both `publish-test` and `release.yml` therefore use `imagetools create --prefer-
 
 The merge of pull request #9 (`lab8-publish`) into `main` ran the whole pipeline (run #7, commit `df14197`). The new job `publish dev image` ran last, after all tests and the scan:
 
-![dotnet-ci run on main with publish dev image](lab8-evidence/02-dev-run-green.png)
+![dotnet-ci run on main with publish dev image](evidence/02-dev-run-green.png)
 
 The package page shows the tested image with its build identity (the full commit SHA `df141973…`) and the dev names `0.3.0-dev.7` and `dev`. The package is now **Private**:
 
-![GHCR package with the dev tags](lab8-evidence/03-ghcr-dev-tags.png)
+![GHCR package with the dev tags](evidence/03-ghcr-dev-tags.png)
 
 All three names have the same digest, so nothing was rebuilt:
 
@@ -268,7 +268,7 @@ The last tag in `testing-demo` before this lab is `v0.2.0` (Lab 7), so the first
 
 Account `ceciliagalvaoo` and the public repository `ceciliagalvaoo/lendit`. A personal access token `github-actions-testing-demo` with **Repo Read & Write** (no *Delete*, and not the account password) was saved as the environment secret `DOCKERHUB_TOKEN` of `production` with `gh secret set` (the value was typed at the prompt, so it is not in the shell history). The user name was saved as the environment variable `DOCKERHUB_USERNAME`.
 
-![Docker Hub access token: Read & Write, no Delete](lab8-evidence/10-dockerhub-token-scope.png)
+![Docker Hub access token: Read & Write, no Delete](evidence/10-dockerhub-token-scope.png)
 
 Two honest remarks on the token:
 - It has **no expiration date** ("Never"). For a static secret, an expiry (e.g. 90 days) plus a rotation reminder would be better.
@@ -345,9 +345,9 @@ $ git push origin v1.1.0-rc.1
 
 The `release` workflow (run #1, 36 s) built nothing. `version` computed `1.1.0-rc.1` / `rc`, and `promote in GHCR` ran in the `test` environment (no approval needed for rc). `publish to Docker Hub` was **skipped**, because Docker Hub only receives releases. `GitHub Release` created the pre-release:
 
-![release run for v1.1.0-rc.1](lab8-evidence/05-rc-run.png)
+![release run for v1.1.0-rc.1](evidence/05-rc-run.png)
 
-![v1.1.0-rc.1 as a pre-release with generated notes](lab8-evidence/06-rc-prerelease.png)
+![v1.1.0-rc.1 as a pre-release with generated notes](evidence/06-rc-prerelease.png)
 
 The release notes were generated from the merged pull requests (#1–#6 from Lab 7 and #9 from this lab), because this is the first GitHub Release of the repository. The new rc names point at the same manifest as the dev image:
 
@@ -368,11 +368,11 @@ $ git push origin v1.1.0
 
 The run stopped before `promote in GHCR` and waited for a reviewer of `production`. Nothing was published until the approval:
 
-![review pending deployments for production](lab8-evidence/07-approval.png)
+![review pending deployments for production](evidence/07-approval.png)
 
 Because **two** jobs declare `environment: production` (`promote in GHCR` and `publish to Docker Hub`), GitHub asks for an approval **per job**. The second request appeared after the GHCR promotion had finished:
 
-![second approval for the Docker Hub job](lab8-evidence/07b-approval-dockerhub.png)
+![second approval for the Docker Hub job](evidence/07b-approval-dockerhub.png)
 
 The screenshot also shows a design weakness of the workflow from the sheet. `GitHub Release` depends only on `promote in GHCR`, so the GitHub Release was already published while the Docker Hub job was still waiting. A stricter version would add `publish-dockerhub` to the `needs:` of `github-release` (with `if: always() && …` so that the rc still gets its release when the Docker Hub job is skipped).
 
@@ -384,7 +384,7 @@ Run docker/login-action@v3
 ##[error]Password required
 ```
 
-![the Docker Hub job failed: the secret was empty](lab8-evidence/07c-dockerhub-empty-secret.png)
+![the Docker Hub job failed: the secret was empty](evidence/07c-dockerhub-empty-secret.png)
 
 The cause: `DOCKERHUB_TOKEN` had been set with `gh secret set DOCKERHUB_TOKEN --env production` from a **non-interactive** shell. With no terminal, `gh` could not prompt for the value and stored an **empty** secret without any error, and the GitHub UI only shows that a secret exists, never its value. The fix was to paste the token in Settings → Environments → production → `DOCKERHUB_TOKEN` → *Update secret*, and then **Re-run failed jobs**: the same tag and the same commit, nothing rebuilt, approved again.
 
@@ -394,11 +394,11 @@ Two good properties showed up:
 
 The re-run succeeded:
 
-![release v1.1.0: all jobs green after the re-run](lab8-evidence/07d-release-run-green.png)
+![release v1.1.0: all jobs green after the re-run](evidence/07d-release-run-green.png)
 
 Docker Hub received `1.1.0`, `1.1`, `1` and `latest`, with digest `80bcb1576e44…`:
 
-![Docker Hub tags](lab8-evidence/09-dockerhub-page.png)
+![Docker Hub tags](evidence/09-dockerhub-page.png)
 
 **The central evidence of the lab: one digest from the tested commit to production, in both registries:**
 
@@ -438,7 +438,7 @@ Error: No tested image for commit fa011c4d5b9f94c0bc1703efa5e7214e6dee83ee. Tag 
 Error: Process completed with exit code 1.
 ```
 
-![release of an untested commit fails](lab8-evidence/11-untested-release-failed.png)
+![release of an untested commit fails](evidence/11-untested-release-failed.png)
 
 The step `Promote (retag, no rebuild)` and the jobs `publish to Docker Hub` and `GitHub Release` did not run, so no tag, image or release was created. The test tag was deleted afterwards: `git push origin :refs/tags/v1.1.1-rc.1` (allowed because admins bypass the tag ruleset).
 
@@ -634,11 +634,11 @@ The plan was to put the baseline tag `v1.0.0` on `854af43` (the last library com
 
 **What actually happened on the first run.** The tag had been created locally but not pushed (`git ls-remote --tags origin` was empty). `version.sh` found no `v*` tag and fell back to `v0.0.0`, so run #1 published **`0.1.0-dev.1`** of all three packages. This is the "no tags visible" case from Task 1 (the same symptom as a shallow checkout without `fetch-depth: 0`):
 
-![first run without the baseline tag: 0.1.0-dev.1](lab8-evidence/13a-packages-dev-run-no-tag.png)
+![first run without the baseline tag: 0.1.0-dev.1](evidence/13a-packages-dev-run-no-tag.png)
 
 The fix needed no new commit. After `git push origin v1.0.0` and *Re-run all jobs* (same commit `f2ee173`, same run number 1), the version became `1.1.0-dev.1`:
 
-![publish-packages on main after the re-run: 1.1.0-dev.1](lab8-evidence/13-packages-dev-run.png)
+![publish-packages on main after the re-run: 1.1.0-dev.1](evidence/13-packages-dev-run.png)
 
 ```text
 $ git ls-remote --tags origin
@@ -660,17 +660,17 @@ The stray `0.1.0-dev.1` was left in place. It is a dev pre-release that no stabl
 
 **rc** (no approval needed):
 
-![publish-packages for v1.1.0-rc.1](lab8-evidence/14-packages-rc-run.png)
+![publish-packages for v1.1.0-rc.1](evidence/14-packages-rc-run.png)
 
 **release:** all three publish jobs declare `environment: production`, so the run waited for one review that covered the three jobs:
 
-![v1.1.0 waiting for the production review](lab8-evidence/15-packages-release-approval.png)
+![v1.1.0 waiting for the production review](evidence/15-packages-release-approval.png)
 
-![v1.1.0 published after approval](lab8-evidence/15b-packages-release-run-green.png)
+![v1.1.0 published after approval](evidence/15b-packages-release-run-green.png)
 
 The npm package page on GitHub Packages, with `1.1.0` marked *Latest* and the rc and dev versions below it:
 
-![lendit-pricing on GitHub Packages](lab8-evidence/16-packages-page.png)
+![lendit-pricing on GitHub Packages](evidence/16-packages-page.png)
 
 ```text
 $ npm view @ceciliagalvaoo/lendit-pricing dist-tags versions

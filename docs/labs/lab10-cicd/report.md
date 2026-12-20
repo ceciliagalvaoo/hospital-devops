@@ -1,6 +1,6 @@
 # Lab 10: A complete CI/CD pipeline with GitHub Actions
 
-Report of Lab 10 on the Hospital Management System (issues #309 to #314, Sprint 3). Every number below comes from a recorded run, between 2026-12-10 and the release of `v0.4.0`. The design and the operating guide of the pipeline are in [pipeline.md](pipeline.md), and this report links to its sections instead of repeating them. Evidence files are in [lab10-evidence/](lab10-evidence/). The pages of GitHub (the environments, the ruleset, the package, the releases, the approval and the deployments) are recorded as the output of the GitHub CLI in [task7-github-settings-and-pages.txt](lab10-evidence/task7-github-settings-and-pages.txt). Screenshots: the run graphs (Task 1), the settings of `production` (Task 3), the package page and the pre-release (Task 4), and the approval and the deployments of `production` (Task 5).
+Report of Lab 10 on the Hospital Management System (issues #309 to #314, Sprint 3). Every number below comes from a recorded run, between 2026-12-10 and the release of `v0.4.0`. The design and the operating guide of the pipeline are in [pipeline.md](../../pipeline.md), and this report links to its sections instead of repeating them. Evidence files are in [evidence/](evidence/). The pages of GitHub (the environments, the ruleset, the package, the releases, the approval and the deployments) are recorded as the output of the GitHub CLI in [task7-github-settings-and-pages.txt](evidence/task7-github-settings-and-pages.txt). Screenshots: the run graphs (Task 1), the settings of `production` (Task 3), the package page and the pre-release (Task 4), and the approval and the deployments of `production` (Task 5).
 
 How the lab's names map onto this project:
 
@@ -15,7 +15,7 @@ How the lab's names map onto this project:
 
 ## Task 0: Plan the pipeline
 
-The commands were checked by hand first and then turned into the scripts of `ci/` ([pipeline.md](pipeline.md) §1 and §2): build in 9 s, 274 unit tests, 971 integration tests, 100 % coverage of 1610 statements and 280 branches, the image with its labels, `/health` answering 200 (503 without a database), and 43 browser tests. The design table, with the final job names, is [pipeline.md](pipeline.md) §3.
+The commands were checked by hand first and then turned into the scripts of `ci/` ([pipeline.md](../../pipeline.md) §1 and §2): build in 9 s, 274 unit tests, 971 integration tests, 100 % coverage of 1610 statements and 280 branches, the image with its labels, `/health` answering 200 (503 without a database), and 43 browser tests. The design table, with the final job names, is [pipeline.md](../../pipeline.md) §3.
 
 Two deviations from the lab's design, both deliberate:
 
@@ -24,13 +24,13 @@ Two deviations from the lab's design, both deliberate:
 
 ## Task 1: Continuous Integration: build and test jobs
 
-Evidence: [pipeline.md](pipeline.md) §5.
+Evidence: [pipeline.md](../../pipeline.md) §5.
 
-- Green run [48431520194](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48431520194), graph: [task1-graph-green.png](lab10-evidence/task1-graph-green.png).
-- Red run [48434143076](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48434143076) of the throw-away pull request #330, graph: [task1-graph-red.png](lab10-evidence/task1-graph-red.png).
-- `--log-failed`: [task1-log-failed.txt](lab10-evidence/task1-log-failed.txt).
+- Green run [48431520194](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48431520194), graph: [task1-graph-green.png](evidence/task1-graph-green.png).
+- Red run [48434143076](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48434143076) of the throw-away pull request #330, graph: [task1-graph-red.png](evidence/task1-graph-red.png).
+- `--log-failed`: [task1-log-failed.txt](evidence/task1-log-failed.txt).
 
-The ruleset of `main` requires all eight pull-request jobs ([pipeline.md](pipeline.md) §4). A failed check left #330 and #335 `BLOCKED` (`gh pr view --json mergeStateStatus`), and the merge box of a pull request refuses the merge until every required check has passed: [the ruleset and the merge states](lab10-evidence/task7-github-settings-and-pages.txt), part 2.
+The ruleset of `main` requires all eight pull-request jobs ([pipeline.md](../../pipeline.md) §4). A failed check left #330 and #335 `BLOCKED` (`gh pr view --json mergeStateStatus`), and the merge box of a pull request refuses the merge until every required check has passed: [the ruleset and the merge states](evidence/task7-github-settings-and-pages.txt), part 2.
 
 ### Observations (1.2)
 
@@ -69,10 +69,10 @@ Hand over the output when its identity matters, as with a release artifact. Rebu
 
 ## Task 2: Versioning and the Docker image
 
-Evidence: [pipeline.md](pipeline.md) §6.
+Evidence: [pipeline.md](../../pipeline.md) §6.
 
 - The image is pushed only from `main`, after every check: run [48507573095](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48507573095), where `Publish` started after `Coverage` finished.
-- The labels read back from GHCR: [task2-image-labels.txt](lab10-evidence/task2-image-labels.txt).
+- The labels read back from GHCR: [task2-image-labels.txt](evidence/task2-image-labels.txt).
 - The pull-request runs show the version `X.Y.Z-ci.N` and no image name.
 
 | Rule (2.3) | Where it is implemented |
@@ -101,16 +101,16 @@ If each job computed the version itself, two jobs could disagree: a tag pushed b
    - From job outputs: the version, the channel, the names and the image repository.
 
    The image name is an output so that it is written in one place. A copy in each job can drift (a renamed repository, a typo), and then `Publish` would push a name that `Verify image` or the release does not look for.
-3. **The dev version inside a released image.** The `version` label of `0.4.0-rc.1` is `0.4.0-dev.247`, the version the image was built as ([task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt), part 6). Changing it would need a rebuild, which would release bytes that were never tested. The project keeps the label as it is, and links both through the commit:
+3. **The dev version inside a released image.** The `version` label of `0.4.0-rc.1` is `0.4.0-dev.247`, the version the image was built as ([task4-deploy-drills.txt](evidence/task4-deploy-drills.txt), part 6). Changing it would need a rebuild, which would release bytes that were never tested. The project keeps the label as it is, and links both through the commit:
    - the `revision` label holds the commit;
    - the registry names of that commit (`sha-61f76e3`, `0.4.0-rc.1`) share one digest;
    - the GitHub Release names the commit.
 
-   A running container answers "which release am I" through the name it was started from ([publishing.md](publishing.md) §5).
+   A running container answers "which release am I" through the name it was started from ([publishing.md](../../publishing.md) §5).
 
 ## Task 3: Secrets, variables and environments
 
-The inventory, the environments and the demonstration are in [pipeline.md](pipeline.md) §7, with the log [task3-secrets-demo.txt](lab10-evidence/task3-secrets-demo.txt). The settings of `production` (required reviewer, the tag rule `v*`, the secret `CSRF_SECRET`): [task3-environments.png](lab10-evidence/task3-environments.png); both environments, read with the GitHub CLI: [part 1](lab10-evidence/task7-github-settings-and-pages.txt).
+The inventory, the environments and the demonstration are in [pipeline.md](../../pipeline.md) §7, with the log [task3-secrets-demo.txt](evidence/task3-secrets-demo.txt). The settings of `production` (required reviewer, the tag rule `v*`, the secret `CSRF_SECRET`): [task3-environments.png](evidence/task3-environments.png); both environments, read with the GitHub CLI: [part 1](evidence/task7-github-settings-and-pages.txt).
 
 - **How a secret is printed.** As `***`.
 - **What differed between the two environments.**
@@ -132,18 +132,18 @@ The inventory, the environments and the demonstration are in [pipeline.md](pipel
 
 ## Task 4: Publish and release
 
-- **Dev names.** The merge of #334, run [48539758944](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48539758944), published `sha-61f76e3`, `0.4.0-dev.247` and `dev`. The package page: [task4-package-page.png](lab10-evidence/task4-package-page.png).
+- **Dev names.** The merge of #334, run [48539758944](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48539758944), published `sha-61f76e3`, `0.4.0-dev.247` and `dev`. The package page: [task4-package-page.png](evidence/task4-package-page.png).
 - **The release candidate.** `v0.4.0-rc.1` on `61f76e3`, release run [48540945893](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48540945893):
   - `Promote` added `0.4.0-rc.1` and `rc`;
   - the [pre-release](https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0-rc.1) carries the four bundle files;
   - the rc was deployed to `test`.
 
-  The pre-release: [task4-prerelease.png](lab10-evidence/task4-prerelease.png), with its assets in [task4-prerelease-assets.png](lab10-evidence/task4-prerelease-assets.png).
+  The pre-release: [task4-prerelease.png](evidence/task4-prerelease.png), with its assets in [task4-prerelease-assets.png](evidence/task4-prerelease-assets.png).
 - **The release.** `v0.4.0` on `f6d8cdf`, the merge of the Sprint 3 review (#190, pull request #337), on 2026-12-12 after a second candidate, `v0.4.0-rc.2` (release run [48963443231](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963443231), deployed to `test`). Release run [48963710263](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963710263):
   - `Promote` waited for the first approval of `production`, then added `0.4.0`, `0.4` and `latest` to the image of `sha-f6d8cdf` without a rebuild (digest `sha256:a90c037bcfc093c247fe2ab4a26a7ccf840f002e861e50b16ab7f59685f99943`);
   - the [release](https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0) carries the four bundle files;
   - `Deploy to production` ran after the second approval.
-- **A commit that never ran on `main`.** Release run [48536578875](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48536578875): `Promote` failed with "No tested image", and nothing was released ([pipeline.md](pipeline.md) §9).
+- **A commit that never ran on `main`.** Release run [48536578875](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48536578875): `Promote` failed with "No tested image", and nothing was released ([pipeline.md](../../pipeline.md) §9).
 - **One digest.** `sha-61f76e3`, `dev`, `0.4.0-rc.1` and `rc` all have the digest `sha256:2deb0d25ae36db88746b6320f6a13253c7474b1690cd4e9d7d1d64a721a6f96b`, read with `docker buildx imagetools inspect`.
 
 ### Questions
@@ -168,7 +168,7 @@ The inventory, the environments and the demonstration are in [pipeline.md](pipel
 
 ## Task 5: Deploy locally
 
-The deployment workflow, its inputs, its callers and the options are in [pipeline.md](pipeline.md) §8; the logs are in [task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt).
+The deployment workflow, its inputs, its callers and the options are in [pipeline.md](../../pipeline.md) §8; the logs are in [task4-deploy-drills.txt](evidence/task4-deploy-drills.txt).
 
 | Option | Implemented | Evidence |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ The deployment workflow, its inputs, its callers and the options are in [pipelin
    - `ceciliagalvaoo` approved it;
    - it deployed `0.4.0-rc.1` at 12:06 UTC.
 
-   The **Deployments** page shows who deployed which version to `production` and when: [task5-deployments.png](lab10-evidence/task5-deployments.png), with `v0.4.0-rc.1` deployed by `ceciliagalvaoo` through `Deploy #3`. The approval is on the run: [task5-approval.png](lab10-evidence/task5-approval.png).
+   The **Deployments** page shows who deployed which version to `production` and when: [task5-deployments.png](evidence/task5-deployments.png), with `v0.4.0-rc.1` deployed by `ceciliagalvaoo` through `Deploy #3`. The approval is on the run: [task5-approval.png](evidence/task5-approval.png).
 
 ### Questions
 
@@ -231,20 +231,20 @@ The change: pull request #334, which makes the tests hash passwords with bcrypt 
 
 | Step | Action and time (UTC, 2026-12-10) | What the pipeline did | Evidence |
 | --- | --- | --- | --- |
-| 1 | branch and commits at 10:51, pull request #334 opened at 10:52:45 | run [48529605860](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48529605860), 10:52:51–10:56:20: `Version` (`0.4.0-ci.240`, no image names), build, unit ∥ integration, coverage, image + E2E; `Publish`, `Verify image`, `Deploy to test` skipped | [task1-graph-green.png](lab10-evidence/task1-graph-green.png) shows the same graph for #329 |
-| 2 | merged at 11:52:21 | run [48539758944](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48539758944), 11:52:24–11:58:20: the same checks, then `Publish` (`sha-61f76e3`, `0.4.0-dev.247`, `dev`), `Verify image`, `Deploy to test` | [task4-package-page.png](lab10-evidence/task4-package-page.png); the deployment log of `test` in the run |
-| 3 | `v0.4.0-rc.1` pushed at 11:59 | release run [48540945893](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48540945893), 11:59:39–12:00:36: `Promote` (`0.4.0-rc.1`, `rc`, the same digest), a pre-release with the bundle, `Deploy` to `test` | [task4-prerelease.png](lab10-evidence/task4-prerelease.png), [task4-prerelease-assets.png](lab10-evidence/task4-prerelease-assets.png) |
-| 3b | `deploy.yml` started at 12:01 for `production` from the rc tag | waited for the approval, approved, deployed at 12:06 | [task5-approval.png](lab10-evidence/task5-approval.png), [task5-deployments.png](lab10-evidence/task5-deployments.png) |
-| 4 | 2026-12-12: `v0.4.0-rc.2` and then `v0.4.0` pushed at 10:32:27 on `f6d8cdf`, the merge of #190 (pull request #337) | release run [48963710263](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963710263), 10:32:38–10:34:06: `Version` 10:32:42–10:32:51, `Promote` 10:33:22–10:33:31 after the first approval of `production` (`0.4.0`, `0.4`, `latest`, the digest of `sha-f6d8cdf`), `GitHub Release` 10:33:34–10:33:41, `Deploy to production` 10:33:40–10:34:06 after the second approval | the [release](https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0); rc.2 release run [48963443231](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963443231); [sprint-3.md](sprints/sprint-3.md) §3 |
+| 1 | branch and commits at 10:51, pull request #334 opened at 10:52:45 | run [48529605860](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48529605860), 10:52:51–10:56:20: `Version` (`0.4.0-ci.240`, no image names), build, unit ∥ integration, coverage, image + E2E; `Publish`, `Verify image`, `Deploy to test` skipped | [task1-graph-green.png](evidence/task1-graph-green.png) shows the same graph for #329 |
+| 2 | merged at 11:52:21 | run [48539758944](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48539758944), 11:52:24–11:58:20: the same checks, then `Publish` (`sha-61f76e3`, `0.4.0-dev.247`, `dev`), `Verify image`, `Deploy to test` | [task4-package-page.png](evidence/task4-package-page.png); the deployment log of `test` in the run |
+| 3 | `v0.4.0-rc.1` pushed at 11:59 | release run [48540945893](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48540945893), 11:59:39–12:00:36: `Promote` (`0.4.0-rc.1`, `rc`, the same digest), a pre-release with the bundle, `Deploy` to `test` | [task4-prerelease.png](evidence/task4-prerelease.png), [task4-prerelease-assets.png](evidence/task4-prerelease-assets.png) |
+| 3b | `deploy.yml` started at 12:01 for `production` from the rc tag | waited for the approval, approved, deployed at 12:06 | [task5-approval.png](evidence/task5-approval.png), [task5-deployments.png](evidence/task5-deployments.png) |
+| 4 | 2026-12-12: `v0.4.0-rc.2` and then `v0.4.0` pushed at 10:32:27 on `f6d8cdf`, the merge of #190 (pull request #337) | release run [48963710263](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963710263), 10:32:38–10:34:06: `Version` 10:32:42–10:32:51, `Promote` 10:33:22–10:33:31 after the first approval of `production` (`0.4.0`, `0.4`, `latest`, the digest of `sha-f6d8cdf`), `GitHub Release` 10:33:34–10:33:41, `Deploy to production` 10:33:40–10:34:06 after the second approval | the [release](https://github.com/ceciliagalvaoo/hospital-devops/releases/tag/v0.4.0); rc.2 release run [48963443231](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/48963443231); [sprint-3.md](../../sprints/sprint-3.md) §3 |
 
-The whole chain, with one command per environment, on the computer where the bundle of `v0.4.0-rc.1` was deployed ([task4-deploy-drills.txt](lab10-evidence/task4-deploy-drills.txt), part 7):
+The whole chain, with one command per environment, on the computer where the bundle of `v0.4.0-rc.1` was deployed ([task4-deploy-drills.txt](evidence/task4-deploy-drills.txt), part 7):
 
 - `curl localhost:8101/health` (test) and `curl localhost:8100/health` (production) both answered 200;
 - `docker compose ls` listed `hospital-test` and `hospital-prod`.
 
 ### Failure drills (6.2)
 
-All eight drills are in [pipeline.md](pipeline.md) §9, each with its run, the failed job, the skipped jobs and the final state. The logs are in [task6-drills.txt](lab10-evidence/task6-drills.txt). The pull-request drills were run on the throw-away pull requests #330 and #335, which were closed without merging.
+All eight drills are in [pipeline.md](../../pipeline.md) §9, each with its run, the failed job, the skipped jobs and the final state. The logs are in [task6-drills.txt](evidence/task6-drills.txt). The pull-request drills were run on the throw-away pull requests #330 and #335, which were closed without merging.
 
 Two results differ from the lab's expectations because of this project's design:
 
@@ -253,7 +253,7 @@ Two results differ from the lab's expectations because of this project's design:
 
 ### Working with runs (6.3)
 
-`gh run list`, `gh run watch`, `gh run view --log-failed`, `gh run rerun --failed`, `gh workflow run` (the deployment drills and the production deployment), a re-run with debug logging (356 `##[debug]` lines), and annotations were each used ([pipeline.md](pipeline.md) §9).
+`gh run list`, `gh run watch`, `gh run view --log-failed`, `gh run rerun --failed`, `gh workflow run` (the deployment drills and the production deployment), a re-run with debug logging (356 `##[debug]` lines), and annotations were each used ([pipeline.md](../../pipeline.md) §9).
 
 ### Measure and improve (6.4)
 
@@ -265,7 +265,7 @@ Two results differ from the lab's expectations because of this project's design:
 
 **The longest job and its slowest part.** `Integration tests` took 10 min 36 s, and almost all of it was the test step. The 971 tests averaged 0.62 s each, with no slow outlier. The cause was bcrypt at the application's cost 12, which took about 0.8 s for the one hash and one check that nearly every test does.
 
-**The improvement.** The tests now hash with cost 4. The application keeps cost 12, and the tests that check the cost still use it. Details in [pipeline.md](pipeline.md) §9.
+**The improvement.** The tests now hash with cost 4. The application keeps cost 12, and the tests that check the cost still use it. Details in [pipeline.md](../../pipeline.md) §9.
 
 ### Questions
 
@@ -294,8 +294,8 @@ Two results differ from the lab's expectations because of this project's design:
 
 ## Task 7: Document, hand over and maintain
 
-- **The documentation.** [pipeline.md](pipeline.md) covers the nine points of 7.1; its first table says where each one is.
+- **The documentation.** [pipeline.md](../../pipeline.md) covers the nine points of 7.1; its first table says where each one is.
 - **Dependabot.** `.github/dependabot.yml` checks the actions weekly.
 - **Retention.** Every artifact has a `retention-days`: 1 day for the image, 14 days for the reports. A contract test enforces it.
-- **Dev images.** They stay 30 days, and release versions are never deleted ([pipeline.md](pipeline.md) §14).
-- **The badge and the checks.** The status badge of `ci.yml` is at the top of the README, and the required checks of `main` are in [pipeline.md](pipeline.md) §4.
+- **Dev images.** They stay 30 days, and release versions are never deleted ([pipeline.md](../../pipeline.md) §14).
+- **The badge and the checks.** The status badge of `ci.yml` is at the top of the README, and the required checks of `main` are in [pipeline.md](../../pipeline.md) §4.
