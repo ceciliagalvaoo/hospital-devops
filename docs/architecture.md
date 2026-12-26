@@ -302,3 +302,5 @@ Every required user story is implemented. These optional stories of the backlog 
 
 - Reactivation of a deactivated staff account: US-27 (#275).
 - Filters of the appointment calendar, the medical records and the staff accounts (US-19 #97, US-20 #125, US-21 #24), the calendar of a doctor (US-28, #338) and an addendum to a medical record (US-29, #343).
+
+The Sprint 4 review (`docs/sprints/sprint-4.md` §4.3) found two more, not yet written as stories: pagination of the appointment list, which shows every appointment in one page, and the reactivation of doctor profiles and patient records.
