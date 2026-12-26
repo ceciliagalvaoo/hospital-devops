@@ -6,7 +6,7 @@
 | Goal | Complete the administrative workflows and the export, and verify performance, recovery and monitoring |
 | Planned stories | US-11, US-16, US-17, US-18, US-25, US-26 (29 points) |
 | Planning | Held and recorded on 2026-12-13 (#191) |
-| Review and retrospective | 2026-12-26 (#192) |
+| Review and retrospective | Demonstration on 2026-12-25; review and retrospective recorded on 2026-12-26 (#192) |
 | Release | `v1.0.0` (#192) |
 
 This file is the record of the sprint ceremonies required by [planning.md](../planning.md) §1.3: the planning, the work log that replaces the Daily Scrum, and the review and retrospective. The pull request of each task adds its own work-log entry.
@@ -166,7 +166,7 @@ Each entry records the completed work, the next action and any blockers.
   - #50 T-17.3, the deactivation and access tests (`tests/integration/test_us17_patient_deactivation.py`, 25 tests, each deactivation through the API and the confirmation page, by a receptionist and an administrator), mapped in [us-17-automated-tests.md](../test-records/us-17-automated-tests.md). The record number, name, date of birth and contacts are compared before and after; the record is still opened and found, and a contact edit keeps it inactive. Doctors receive HTTP 403, also the treating doctor who may open the record; without a session, or once the receptionist's account is deactivated, HTTP 401. Eight mutations each made a test fail; after #48, each mutation is now reported as not applied when its text does not match.
   - #51 T-17.4, the history retained and the bookings refused (`tests/integration/test_us17_history_and_bookings.py`, 22 tests, with the hospital clock fixed). The patient's five appointments and two records, by two doctors, are compared before and after a deactivation through the API and the page: nothing is cancelled or deleted. Both treating doctors still read the record and the whole history, one still records the consultation booked for today, and the reception still lists and can cancel the appointments. A booking is accepted while the patient is active and the same request refused afterwards (HTTP 422, "Choose an active patient."), through the API and the form, for receptionists and administrators; the form no longer offers the patient. Six mutations each made a test fail. Both acceptance criteria of US-17 are now mapped.
   - #52 T-17.5, the browser end-to-end test of US-17 (`tests/e2e/test_deactivate_patient.py`): a receptionist registers a patient, who then has a scheduled appointment, finds the record by its number, cancels the confirmation once, then deactivates; the record shows "Inactive" with its number kept, the search still finds it, the appointment stays scheduled with the patient marked inactive, the booking form no longer offers the patient, and in a second browser the treating doctor still opens the record, marked inactive. Doctors have no Patients link and get "Access denied" at the confirmation. Six mutations each made it fail; all 48 E2E tests pass together.
-  - US-17 closed (#47): both acceptance criteria verified by #48–#52. Image `sha-50f000a` (`0.5.0-dev.302`) published to GHCR, verified and deployed to `test` (run 50157245556). 21 of the 29 points are done.
+  - US-17 closed (#47): both acceptance criteria verified by #48–#52. Image `sha-50f000a` (`0.5.0-dev.302`) published to GHCR, verified and deployed to `test` (run 50157245556). 19 of the 29 points are done (corrected in the review: first recorded as 21).
   - #88 T-11.1, updating an appointment (US-11): `POST /api/appointments/<id>` for receptionists and administrators changes the doctor, date, start time and reason of a scheduled appointment, with the rules of a booking and its own patient. A slot left unchanged is not checked again, so the appointment never conflicts with itself and its reason can be corrected after the doctor's availability changed (the US-13 rule: availability changes apply to new and moved slots). The row is locked like a consultation does, and the partial unique index refuses a slot taken at the same moment; completed and cancelled appointments get HTTP 409. `tests/integration/test_appointment_update.py`, 27 tests. A first version also set the appointment apart in the conflict query; two mutations of it survived, because its own row can match the new slot only when the slot is unchanged, which is not checked, so the code was dead and I removed it. A rollback after an invalid change, releasing the lock, was not observable either: a test now checks that the transaction ends.
   - #89 T-11.2, the appointment-edit form: `/appointments/<id>/edit`, linked as "Change" from each scheduled appointment of the list, for receptionists and administrators. It shows the patient, who cannot be changed, and the slot as booked, and offers the doctor, date, start time and reason filled in as they are, with the doctors' availability; saving returns to the list with "Appointment changed: …" and the row highlighted. An invalid change shows the form again with each message and what was typed; an inactive patient or doctor is explained, completed and cancelled appointments explain why they cannot be changed (HTTP 409), doctors get "Access denied". `tests/integration/test_appointment_edit_pages.py`, 16 tests; ten mutations each made a test fail. §9 of architecture.md no longer lists rescheduling and the deactivations as not implemented.
 - **Next:** #90 T-11.3, the update rules and access tests.
@@ -175,11 +175,11 @@ Each entry records the completed work, the next action and any blockers.
 ### 2026-12-20
 
 - **Done:**
-  - Midpoint check (§1.4, the improvement action of the Sprint 2 and Sprint 3 retrospectives): US-26 (8), US-25 (5), US-16 (3) and US-17 (5) are done, 21 of the 29 forecast points, above the target of 16 points, so the fallback of §1.2 is not needed. Remaining: US-11 (5), with #88 and #89 merged, and US-18 (3), 6 tasks and the review. The demonstration script is ready (§1.6), with the export step to be completed when US-18 is done.
+  - Midpoint check (§1.4, the improvement action of the Sprint 2 and Sprint 3 retrospectives): US-26 (8), US-25 (5), US-16 (3) and US-17 (3) are done, 19 of the 29 forecast points, above the target of 16 points, so the fallback of §1.2 is not needed. Remaining: US-11 (5), with #88 and #89 merged, and US-18 (5), 6 tasks and the review. The demonstration script is ready (§1.6), with the export step to be completed when US-18 is done.
   - Lab 12 (automated UI tests with Playwright) added three tasks without story points (§1.3), like the labs of earlier sprints: #378 (the plan and structure of the browser tests), #379 (network control, API data and a second browser) and #380 (the report). Tasks 0 to 4 of the lab are made in a separate repository, `playwright-demo`.
   - #90 T-11.3, the acceptance and access tests of US-11 (`tests/integration/test_us11_appointment_update.py`, 55 cases, each change through the API and the edit form, by a receptionist and an administrator), mapped in [us-11-automated-tests.md](../test-records/us-11-automated-tests.md). Mutations of the unchanged-slot rule, the inactive checks, the status check and the doctors' access each made tests fail. Removing only the conflict check of the rules left every test passing: the partial unique index then refuses the slot and the update reports it with the same message, so the final guard works on its own; removing it together with the translation of the index error made six tests fail. [test-plan.md](../test-plan.md) §2 now names the tests of US-11, US-16 and US-17 instead of their planned tasks.
   - #91 T-11.4, the browser end-to-end test of US-11 (`tests/e2e/test_reschedule_appointment.py`): a receptionist books two patients, opens the edit form of the first from the list, filled in as booked; the slot of the second is refused with its reason, the focus on the start time and what was typed kept; the move to a free slot is confirmed with the row highlighted, and the reason is corrected without moving the appointment. The doctor of the appointment sees no "Change" and gets "Access denied" at the form. Six mutations each made it fail; without the conflict check of the rules it still passes, because the database refuses the slot with the same message (#90).
-  - US-11 closed (#87): all four acceptance criteria verified by #88–#91. Image `sha-ee101ec` (`0.5.0-dev.310`) published to GHCR, verified and deployed to `test` (run 50656854312). 26 of the 29 points are done; US-18 remains.
+  - US-11 closed (#87): all four acceptance criteria verified by #88–#91. Image `sha-ee101ec` (`0.5.0-dev.310`) published to GHCR, verified and deployed to `test` (run 50656854312). 24 of the 29 points are done; US-18 remains.
   - #378 LAB12-02, the plan and structure of the browser tests (Lab 12, Task 5): [ui-tests.md](../ui-tests.md) plans the tests of US-04, US-11 and US-17. The suite now logs in once per role and reuses the saved browser state (`saved_logins`, `signed_in`), page objects hold the locators and actions of the login page, the appointment list and the appointment forms, and the marker `ui_smoke` selects ten cases of the main journeys. The 50 tests took 115 s before and 84 s after. The first run with saved logins failed twice, both lessons of the lab: the page opened from a saved state starts blank, while the tests had relied on the login leaving them on the home page; and one test logged out of the saved administrator session, which ends it on the server, so every later administrator test was logged out. That test logs in through the form again, and the reason is documented.
   - #379 LAB12-03, network control, API data and a second browser (Lab 12, Task 5): `tests/e2e/test_network_and_api.py` checks with `page.route` and `page.expect_request` what the edit form sends (never the patient), that a save answered two seconds late is sent once, and that booking works when the stylesheet fails to load, and creates a patient and an appointment through the JSON API with `page.request` before changing it in the browser. The `E2E` job now also runs the `ui_smoke` subset in Firefox, and `ci/test.sh` writes an HTML report (pytest-html 4.2.0) and a JUnit report per browser, uploaded on every run. The whole suite passed in Firefox locally; WebKit needs system libraries installed with administrator rights, so it is not run. Bug found: with appointments in the list, `/appointments` was 657 px wide on a 320 px screen, because the hidden link texts escaped the scrolling region; the small-screen test had only visited empty lists. Fixed with one CSS rule and a regression test that fails without it; reported in [ui-tests.md](../ui-tests.md) §5. A dead end: a double submission of the booking form behind a slow response could not be reproduced reliably with route interception (Chromium destroys the page context on navigation, and the intercepted response changed the result in Firefox), so it is not claimed as a bug.
   - #121 T-18.1, the doctor-only CSV export (`app/export.py`, `GET /records/export.csv`). Decision of the Product Owner for US-18: one row per consultation the doctor recorded, never other doctors' records, without phone or e-mail, in nine documented columns. Values that begin with `=`, `+`, `-`, `@`, a tab or a carriage return, also after spaces, get a leading quote (CSV injection). 26 tests (unit tests of the neutralisation, integration tests of the rows, the scope, a deactivated patient, an unlinked doctor account and the 401/403 refusals); 14 mutations caught, and a fifteenth showed a redundant check, which was removed.
@@ -198,14 +198,157 @@ Each entry records the completed work, the next action and any blockers.
 - **Next:** #192, the review, the retrospective and the release v1.0.0 on 2026-12-26.
 - **Blockers:** none.
 
+### 2026-12-26
+
+- **Done:**
+  - #192 SPRINT4-02, the review and retrospective of Sprint 4 (§3 to §5): the demonstration of 2026-12-25 to a classmate, with no defect found and feedback 9/10; every story accepted; velocity 29 of 29, which completes the 102 points of the baseline; findings recorded for the optional backlog (pagination of the appointment list, reactivation of doctors and patients); and a summary of the project across the four sprints.
+  - The running totals of the work log of 2026-12-17 to 2026-12-20 counted US-17 as 5 points and US-18 as 3; they are 3 and 5 ([planning.md](../planning.md) §2.6), so the points done were 19 after US-17 and 24 after US-11, not 21 and 26. The entries are corrected; the midpoint check still exceeded its target of 16 points.
+- **Next:** the release `v1.0.0-rc.1` and `v1.0.0` on the merge commit of this review. After the project, the labs that follow are applied to it as tasks without story points (§5.3).
+- **Blockers:** none.
+
 ## 3. Increment
 
-To be completed by the review task (#192).
+The increment of Sprint 4 completes the required scope: with it, every required story of the 102-point baseline is done. It adds the administrative changes of a running hospital and the operational checks of the platform:
+
+- receptionists and administrators change a scheduled appointment under the booking rules instead of cancelling it and booking again;
+- administrators deactivate a doctor, and receptionists and administrators a patient, without losing the appointments or the medical records;
+- doctors export the consultations they recorded to CSV, with only the data needed to analyse them;
+- the response-time and recovery requirements (NFR-01, NFR-02) are verified in every pipeline run, and a dashboard shows the requests, errors, response times and containers.
+
+The implemented architecture is documented in [docs/architecture.md](../architecture.md), with the decisions of the sprint in §8.
+
+| Story | What it added | Pull requests | Documentation |
+| --- | --- | --- | --- |
+| US-26 (#156), 8 points | Request counts, errors and response times by route template on a port that is not published (`app/metrics.py`); Prometheus and cAdvisor in the `monitoring` profile of Compose; a provisioned Grafana dashboard; automated checks of the running stack and a manual check of the dashboard; the defect #355 (Grafana accepted `admin`/`admin` without a real password) found and fixed | #351, #352, #353, #354, #356, #357 | [monitoring.md](../monitoring.md), [us-26-manual-checks.md](../test-records/us-26-manual-checks.md) |
+| US-25 (#150), 5 points | The demo dataset and authenticated load-test scenarios (`scripts/loadtest.py`); NFR-01 asserted with 20 concurrent users; the restart policy of the application, its database and the router; NFR-02 asserted by crashing the process three times | #361, #362, #363, #364, #365 | [performance.md](../performance.md) |
+| US-16 (#66), 3 points | Deactivation of a doctor by an administrator, with a confirmation that counts the appointments ahead, inactive marks, the history kept and new bookings refused | #366, #367, #368, #369, #370 | [us-16-automated-tests.md](../test-records/us-16-automated-tests.md) |
+| US-17 (#47), 3 points | Deactivation of a patient by receptionists and administrators, with the appointments and medical records kept and new bookings refused | #371, #372, #373, #374, #375 | [us-17-automated-tests.md](../test-records/us-17-automated-tests.md) |
+| US-11 (#87), 5 points | Changing a scheduled appointment's doctor, slot or reason under the booking rules, without a conflict with itself, through the API and the edit form | #376, #377, #381, #382 | [us-11-automated-tests.md](../test-records/us-11-automated-tests.md), [ui-tests.md](../ui-tests.md) |
+| US-18 (#120), 5 points | The doctor-only CSV export of the doctor's own consultations, without contact details, with formula values neutralised, and the *Medical records* page with the download | #385, #386, #387, #388 | [us-18-automated-tests.md](../test-records/us-18-automated-tests.md) |
+
+The routes and pages of every story are described in [running-locally.md](../development/running-locally.md).
+
+**Work done during the sprint outside the increment and the velocity:**
+
+- Lab 11 (#349, #350; PRs #358, #359, #360): self-hosted runners, tried in a separate private repository and then used for one deployment of this project to `test` ([Lab 11 report](../labs/lab11-runners/report.md));
+- Lab 12 (#378, #379, #380; PRs #383, #384, #389): saved logins, page objects and a `ui_smoke` subset; network control, data prepared through the API and the subset also run in Firefox, with HTML reports; the report ([Lab 12 report](../labs/lab12-playwright/report.md));
+- #390 DOC-02 (PR #391): the documentation folder reorganised, with a test that checks every relative link of the Markdown files;
+- the planning record #191 (PR #348) and this review (#192).
+
+**Evidence shown in the review** ([planning.md](../planning.md) §2.6):
+
+| Evidence | Where |
+| --- | --- |
+| Rescheduling, and the refusal of a conflicting, unavailable or past slot | Live demonstration (§4.2) |
+| Deactivation of a doctor and a patient with the history kept | Live demonstration |
+| The scoped CSV export | Live demonstration: the file opened in a spreadsheet, a diagnosis `=1+1` shown as text, and a receptionist refused the export |
+| The performance results | [performance.md](../performance.md): 20 users for 60 seconds, no failed request, every page request within 2 seconds; the 95th percentile between 252 ms and 588 ms in the recorded runs |
+| The automatic recovery | Live demonstration: the application process stopped and the container restarted on its own, with the session and data kept |
+| A refreshing metrics dashboard | Live demonstration: the dashboard *Hospital — application and containers* in Grafana |
+| Traceability | US-18 followed from the backlog to #120, its tasks #121–#124, the pull requests #385–#388 with their checks, [us-18-automated-tests.md](../test-records/us-18-automated-tests.md) and the image `sha-7bbde66`, published to GHCR and deployed to `test` |
+| A successful pipeline run | Run [50697272214](https://github.com/ceciliagalvaoo/hospital-devops/actions/runs/50697272214) on `main` at `2ed1d6a`: every job passed, up to `Deploy to test` |
+| A published image linked to its commit | `ghcr.io/ceciliagalvaoo/hospital-devops:sha-2ed1d6a` (`0.5.0-dev.327`), the image tested by `Container` and `E2E` |
+| Test results | In run 50697272214: 450 unit tests passed and 1 skipped; 1,277 integration tests passed; 100 % line and branch coverage of `app/` (1,920 statements, 346 branches); 58 end-to-end tests passed and 1 skipped in Chromium, and the 11 `ui_smoke` tests in Firefox, against the container; 27 container tests, among them the load test and the three crashes; 7 published-image tests |
 
 ## 4. Sprint Review
 
-To be completed by the review task (#192).
+The application was demonstrated on 2026-12-25 to a classmate from the course, in an online meeting with a shared screen (about 35 minutes). The demonstration followed the script of §1.6, ran on the developer's computer with the Docker Compose stack and the `monitoring` profile, the seeded development accounts and the demo dataset, and ended with questions and a short interview. The review is recorded on 2026-12-26.
+
+### 4.1 Stories
+
+| Story | Points | Acceptance criteria and Definition of Done | Result |
+| --- | --- | --- | --- |
+| US-26 Monitoring and metrics dashboard | 8 | All met, including the manual check of the dashboard | Accepted, closed |
+| US-25 Performance and recovery verification | 5 | All met: NFR-01 and NFR-02 asserted in every pipeline run | Accepted, closed |
+| US-16 Deactivate a doctor | 3 | All met | Accepted, closed |
+| US-17 Deactivate a patient | 3 | All met | Accepted, closed |
+| US-11 Update an appointment | 5 | All met | Accepted, closed |
+| US-18 Export authorised data | 5 | All met | Accepted, closed |
+
+**Velocity:** 29 of 29 forecast points ([planning.md](../planning.md) §2.1), 5 points above the average of the earlier sprints (24.3). No work returns to the backlog, and no story is re-estimated. The four velocities are 26, 23, 24 and 29 points: the 102 points of the required baseline.
+
+**Release:** the review considers the application stable for its intended use: every required story is accepted, NFR-01 and NFR-02 are checked in every run, and no defect is open. The release is therefore `v1.0.0` ([development/branching-strategy.md](../development/branching-strategy.md) §4).
+
+### 4.2 Demonstration and feedback
+
+Each step of the script worked as expected; no defect was found. The classmate asked why a doctor reads a patient's whole history but exports only their own consultations, why some exported values start with a quote, whether deactivation deletes anything, how two simultaneous bookings of one slot are prevented, what happens when a new version fails its deployment, how the tests are known to catch errors, and which browsers are tested; each was answered from the decisions in [architecture.md](../architecture.md) §8, [pipeline.md](../pipeline.md), [deployment.md](../deployment.md) and [ui-tests.md](../ui-tests.md). The feedback, in summary:
+
+- **Clear:**
+  - changing an appointment directly, without cancelling it and booking again, and the message that explains each refusal;
+  - the difference between deactivating and deleting: the appointments and the histories are kept;
+  - the export of consultations and the automatic recovery, which make the application more useful and reliable.
+- **Confusing:**
+  - the quote before some values of the CSV file may look like an error to someone who does not know the protection against formulas;
+  - the appointment list shows every appointment in one page, about 7,200 with the demo dataset, so finding one is laborious; its response time is within the requirement (a 95th percentile of 1,083 ms on the developer's machine), but it is the slowest page;
+  - it is not clear how an inactive record could be used again.
+- **Missing:** a weekly calendar of a doctor (US-28), filters by date and doctor on the appointment list (US-19), pagination of that list, reactivating doctors and patients, and an addendum to a medical record that keeps the original (US-29).
+- **Trust:** high: the separation of permissions by role, the clinical data that is never lost, the automatic recovery and the monitoring. The main concern is the number of appointments growing without a way to navigate them.
+- **Evolution since Sprint 3:** Sprint 3 completed the care flow; Sprint 4 adds what a real hospital needs around it: managing changes, keeping the information and keeping the service available.
+- **Overall:** 9/10. The application covers the main functions of the project, with a consistent structure of security, tests and monitoring; filters, pagination and a more intuitive view of the agenda would improve it.
+
+### 4.3 Backlog changes
+
+| Finding | Decision |
+| --- | --- |
+| The quote before formula values looks like an error | The *Medical records* page already states that such values start with a quote; the reason (so that the spreadsheet shows them as text) is to be added to that sentence when the optional backlog is picked up. No change to the export |
+| One page with every appointment, the slowest page | New optional finding, outside the baseline: pagination of the appointment list, to be written as a story together with US-19 (filters) |
+| The free slots are hard to find | Already in the backlog: US-28 (#338), optional |
+| Filters of the appointment list | Already in the backlog: US-19 (#97), optional |
+| Reactivating doctors and patients | New optional finding: US-27 (#275) reactivates staff accounts only; reactivating doctor profiles and patient records is to be written as a story when the optional backlog is picked up |
+| An addendum to a medical record | Already in the backlog: US-29 (#343), optional |
+
+The optional stories stay in the backlog without a sprint; none of the findings blocks the release.
 
 ## 5. Sprint Retrospective
 
-To be completed by the review task (#192).
+Held on 2026-12-26, after the review.
+
+### 5.1 The sprint
+
+**What went well**
+
+- All 29 forecast points were done, 5 above the average velocity, together with Lab 11, Lab 12 and the reorganisation of the documentation, one task at a time through the full cycle.
+- Ordering by risk worked: the least familiar work, the monitoring and the load and recovery tests, came first and was done by 2026-12-17, so the stories that could be deferred never were.
+- The midpoint check was met early: the 16 points of its target were done on 2026-12-17, and 19 points on 2026-12-20.
+- The demonstration script was ready at the midpoint check, completed with the export when US-18 was done, and the demonstration followed it without a defect.
+- Building the dashboard found a defect before any release: Grafana accepted `admin`/`admin` when no password was set (#355), fixed in the same story.
+
+**What went badly**
+
+- The work was again concentrated in a few days: 64 of the 128 commits of the sprint were made on 2026-12-17 and 38 on 2026-12-20, and none between 2026-12-18 and 2026-12-19.
+- The running totals of the work log were wrong for three entries (US-17 counted as 5 points and US-18 as 3); the error was found only in the review.
+- A task's close-out was started before its pull request (#375) was merged: the issue was closed by the project's workflow and deleting the branch closed the pull request. Both were reopened and merged; since then the close-out starts only when the pull request is merged.
+- A self-review comment of another task was posted on a pull request and merged with it, and had to be corrected afterwards.
+- WebKit could not be added to the browser tests: its system libraries need administrator rights to install on the developer's machine, where every step of the pipeline must also run.
+
+**Blockers:** none stopped the work.
+
+**Result of the Sprint 3 improvement action:** **half kept, by decision.**
+
+- Selecting the scope within the measured velocity of 24 points was not kept: the Product Owner kept all 29 points at the planning (§1.2), because this is the last sprint and the stories were the remaining required work. The risk was managed by the order of the work and the midpoint check, and did not materialise.
+- Preparing the demonstration script by the midpoint check was kept (§1.6, the work log of 2026-12-20).
+
+### 5.2 The project across the four sprints
+
+| Sprint | Dates | Velocity | Release | Increment |
+| --- | --- | --- | --- | --- |
+| 1 | 2026-11-01 to 2026-11-14 | 26 | `v0.2.0` (and the patch `v0.2.1`) | A containerised application with secure login, automated checks and published images |
+| 2 | 2026-11-15 to 2026-11-28 | 23 | `v0.3.0` | Patient and doctor registration and the management of staff accounts |
+| 3 | 2026-11-29 to 2026-12-12 | 24 | `v0.4.0` | Appointments, consultations and authorised access to medical histories |
+| 4 | 2026-12-13 to 2026-12-26 | 29 | `v1.0.0` | Changes, deactivation, export, performance, recovery and monitoring |
+
+- **Delivered:** all 102 points of the required baseline, with an average velocity of 25.5 points; none of the 14 points of optional stories was selected.
+- **Quality:** each task was validated by its tests, mutation checks and 100 % line and branch coverage of `app/`; the suite grew to 1,821 tests in unit, integration, end-to-end, container and published-image levels, all run by the pipeline on every pull request.
+- **Delivery:** the pipeline grew from the first automated checks of Sprint 1 to stages run by the scripts of `ci/`, with the image built once, tested, published to GHCR, deployed to `test`, and promoted to a release without a rebuild after the approval of `production`.
+- **What worked through the project:** one task at a time with a fixed cycle, acceptance criteria mapped to tests, decisions recorded with their reasons, and a midpoint check from Sprint 3 on.
+- **What kept repeating:** the work concentrated in a few days of each sprint, and estimates of the work log made by hand. Both are the lessons for the work that follows.
+
+### 5.3 Next steps after the project
+
+The project ends with `v1.0.0`, but the labs of the course continue and are applied to this repository:
+
+- each lab is recorded as tasks without story points, with a label and the same cycle (branch, tests, pull request, self-review), and its report in `docs/labs/labNN-topic/`;
+- a fix is released as a PATCH (`v1.0.1`), and new functionality, such as an optional story or a finding of §4.3, as a MINOR (`v1.1.0`) ([versioning.md](../versioning.md));
+- the optional backlog (US-19, US-20, US-21, US-27, US-28, US-29, 14 points) and the findings of §4.3 are taken in the order of §1.5 when there is time for them.
+
+**Improvement action for the work that follows:** spread the work across the week, with at least one task done every two days, and take the running totals of points from the GitHub Project instead of adding them by hand.
